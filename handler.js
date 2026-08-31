@@ -1,49 +1,48 @@
 import { generateWAMessageFromContent } from '@whiskeysockets/baileys'
 import { smsg } from './lib/simple.js'
 import { format } from 'util'
-import { fileURLToPath } from 'url'
 import path, { join } from 'path'
+import { fileURLToPath } from 'url'
 import { unwatchFile, watchFile } from 'fs'
 import fs from 'fs'
 import chalk from 'chalk'
 
-/**
- * @type {import('@whiskeysockets/baileys')}
- */
 const { proto } = (await import('@whiskeysockets/baileys')).default
 const isNumber = x => typeof x === 'number' && !isNaN(x)
-const delay = ms => isNumber(ms) && new Promise(resolve => setTimeout(function () {
-    clearTimeout(this)
-    resolve()
-}, ms))
+const delay = ms => isNumber(ms) && new Promise(resolve => setTimeout(resolve, ms))
 
-// Inizializzazione sistema anti-spam globale
+// Inizializzazione sicura delle strutture globali
 global.ignoredUsersGlobal = global.ignoredUsersGlobal || new Set()
 global.ignoredUsersGroup = global.ignoredUsersGroup || {}
 global.groupSpam = global.groupSpam || {}
 
 /**
  * Handle messages upsert
- * @param {import('@whiskeysockets/baileys').BaileysEventMap<unknown>['messages.upsert']} groupsUpdate 
+ * @param {import('@whiskeysockets/baileys').BaileysEventMap<unknown>['messages.upsert']} chatUpdate 
  */
 export async function handler(chatUpdate) {
-    // Inizializzazione sicura delle stats
+    if (!chatUpdate || !chatUpdate.messages || !chatUpdate.messages.length) return
+    
+    // Assegnazione sicura del contesto
+    const conn = this
+    conn.msgqueque = conn.msgqueque || []
+    
+    conn.pushMessage(chatUpdate.messages).catch(console.error)
+    let m = chatUpdate.messages[chatUpdate.messages.length - 1]
+    if (!m) return
+    
+    // Inizializzazione controllata del DB
+    if (global.db.data == null) await global.loadDatabase()
     if (!global.db.data.stats) global.db.data.stats = {}
     const stats = global.db.data.stats
 
-    this.msgqueque = this.msgqueque || []
-    if (!chatUpdate) return
-    this.pushMessage(chatUpdate.messages).catch(console.error)
-    let m = chatUpdate.messages[chatUpdate.messages.length - 1]
-    if (!m) return
-    if (global.db.data == null) await global.loadDatabase()
-
-    // Funzione per verificare se è un owner
+    // Verifica dinamica Owner
     const isOwner = (() => {
         try {
-            const isROwner = [conn.decodeJid(global.conn.user.id), ...global.owner.map(([number]) => number)]
-                .filter(Boolean)
-                .map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net')
+            const botJid = conn.decodeJid(conn.user?.id || conn.user?.jid || '')
+            const owners = (global.owner || []).map(([number]) => number).filter(Boolean)
+            const isROwner = [botJid, ...owners]
+                .map(v => String(v).replace(/[^0-9]/g, '') + '@s.whatsapp.net')
                 .includes(m.sender)
             return isROwner || m.fromMe
         } catch { 
@@ -51,41 +50,27 @@ export async function handler(chatUpdate) {
         }
     })()
 
-    // Funzione migliorata per verificare i prefissi
+    // Controllo prefissi robusto
     const hasValidPrefix = (text, prefixes) => {
         if (!text || typeof text !== 'string') return false
+        if (prefixes instanceof RegExp) return prefixes.test(text)
         
-        // Se prefixes è una regex, usa test()
-        if (prefixes instanceof RegExp) {
-            return prefixes.test(text)
-        }
-        
-        // Se prefixes è un array, controlla ogni elemento
         const prefixList = Array.isArray(prefixes) ? prefixes : [prefixes]
-        
         return prefixList.some(p => {
-            if (p instanceof RegExp) {
-                return p.test(text)
-            } else if (typeof p === 'string') {
-                return text.startsWith(p)
-            }
+            if (p instanceof RegExp) return p.test(text)
+            if (typeof p === 'string') return text.startsWith(p)
             return false
         })
     }
 
-    // Sistema anti-spam comandi avanzato (solo per comandi testuali)
+    // Gestione Anti-Spam nei Gruppi con pulizia automatica
     if (m.isGroup && !isOwner && typeof m.text === 'string' && hasValidPrefix(m.text, conn.prefix || global.prefix)) {
+        const now = Date.now()
         if (!global.groupSpam[m.chat]) {
-            global.groupSpam[m.chat] = {
-                count: 0,
-                firstCommandTimestamp: Date.now(),
-                isSuspended: false
-            }
+            global.groupSpam[m.chat] = { count: 0, firstCommandTimestamp: now, isSuspended: false }
         }
 
         const groupData = global.groupSpam[m.chat]
-        const now = Date.now()
-
         if (groupData.isSuspended) return
 
         if (now - groupData.firstCommandTimestamp > 60000) {
@@ -97,103 +82,76 @@ export async function handler(chatUpdate) {
         
         if (groupData.count > 2) {
             groupData.isSuspended = true
-            await this.sendMessage(m.chat, {
-                text: '『 ⚠ 』 Anti-spam comandi\n\nRilevati troppi comandi in un minuto, aspettate 10 secondi prima di riutilizzare i comandi.\n\n> SVILUPPATO DA CESCO',
+            await conn.sendMessage(m.chat, {
+                text: '『 ⚠ 』 Anti-spam comandi\n\nRilevati troppi comandi in un minuto, attendi 10 secondi prima di riprovare.',
                 mentions: [m.sender]
-            })
+            }).catch(() => {})
+            
             setTimeout(() => {
-                groupData.isSuspended = false
-                groupData.count = 0
-                groupData.firstCommandTimestamp = Date.now()
+                if (global.groupSpam[m.chat]) {
+                    global.groupSpam[m.chat].isSuspended = false
+                    global.groupSpam[m.chat].count = 0
+                    global.groupSpam[m.chat].firstCommandTimestamp = Date.now()
+                }
             }, 10000)
             return
         }
     }
 
     try {
-        m = smsg(this, m) || m
+        m = smsg(conn, m) || m
         if (!m) return
         m.exp = 0
         m.limit = false
         
+        // Setup Schema Utente / Chat / Settings
         try {
-            // Inizializzazione dati utente
             let user = global.db.data.users[m.sender]
-            if (typeof user !== 'object') global.db.data.users[m.sender] = {}
-            
-            if (user) {
-                if (!isNumber(user.messaggi)) user.messaggi = 0
-                if (!isNumber(user.blasphemy)) user.blasphemy = 0
-                if (!isNumber(user.exp)) user.exp = 0
-                if (!isNumber(user.money)) user.money = 0 
-                if (!isNumber(user.warn)) user.warn = 0
-                if (!isNumber(user.joincount)) user.joincount = 2   
-                if (!isNumber(user.limit)) user.limit = 20
-                if (!('premium' in user)) user.premium = false
-                if (!isNumber(user.premiumDate)) user.premiumDate = -1
-                if (!('name' in user)) user.name = m.name
-                if (!('muto' in user)) user.muto = false
-            } else {
-                global.db.data.users[m.sender] = {
-                    messaggi: 0,
-                    blasphemy: 0,
-                    exp: 0,
-                    money: 0,
-                    warn: 0,
-                    joincount: 2,
-                    limit: 20,
-                    premium: false,
-                    premiumDate: -1,
-                    name: m.name,
-                    muto: false
-                }
+            if (typeof user !== 'object' || user === null) {
+                global.db.data.users[m.sender] = {}
+                user = global.db.data.users[m.sender]
             }
             
-            // Inizializzazione dati chat
+            user.messaggi = isNumber(user.messaggi) ? user.messaggi : 0
+            user.blasphemy = isNumber(user.blasphemy) ? user.blasphemy : 0
+            user.exp = isNumber(user.exp) ? user.exp : 0
+            user.money = isNumber(user.money) ? user.money : 0 
+            user.warn = isNumber(user.warn) ? user.warn : 0
+            user.joincount = isNumber(user.joincount) ? user.joincount : 2   
+            user.limit = isNumber(user.limit) ? user.limit : 20
+            user.premium = typeof user.premium === 'boolean' ? user.premium : false
+            user.premiumDate = isNumber(user.premiumDate) ? user.premiumDate : -1
+            user.name = user.name || m.name || ''
+            user.muto = typeof user.muto === 'boolean' ? user.muto : false
+
             let chat = global.db.data.chats[m.chat]
-            if (typeof chat !== 'object') global.db.data.chats[m.chat] = {}
-            
-            if (chat) {
-                if (!('isBanned' in chat)) chat.isBanned = false
-                if (!('detect' in chat)) chat.detect = true
-                if (!('delete' in chat)) chat.delete = false
-                if (!('antiLink' in chat)) chat.antiLink = true
-                if (!('antiTraba' in chat)) chat.antiTraba = true
-                if (!isNumber(chat.expired)) chat.expired = 0
-                if (!isNumber(chat.messaggi)) chat.messaggi = 0
-                if (!('name' in chat)) chat.name = this.getName(m.chat)
-                if (!('antispamcomandi' in chat)) chat.antispamcomandi = true
-            } else {
-                global.db.data.chats[m.chat] = {
-                    name: this.getName(m.chat),
-                    isBanned: false,
-                    detect: true,
-                    delete: false,
-                    antiLink: true,
-                    antiTraba: true,
-                    expired: 0,
-                    messaggi: 0,
-                    antispamcomandi: true
-                }
+            if (typeof chat !== 'object' || chat === null) {
+                global.db.data.chats[m.chat] = {}
+                chat = global.db.data.chats[m.chat]
             }
             
-            // Inizializzazione settings
-            let settings = global.db.data.settings[this.user.jid]
-            if (typeof settings !== 'object') global.db.data.settings[this.user.jid] = {}
-            
-            if (settings) {
-                if (!('self' in settings)) settings.self = false
-                if (!('autoread' in settings)) settings.autoread = false
-                if (!('restrict' in settings)) settings.restrict = true
-            } else {
-                global.db.data.settings[this.user.jid] = {
-                    self: false,
-                    autoread: false,
-                    restrict: true
-                }
+            chat.isBanned = typeof chat.isBanned === 'boolean' ? chat.isBanned : false
+            chat.detect = typeof chat.detect === 'boolean' ? chat.detect : true
+            chat.delete = typeof chat.delete === 'boolean' ? chat.delete : false
+            chat.antiLink = typeof chat.antiLink === 'boolean' ? chat.antiLink : true
+            chat.antiTraba = typeof chat.antiTraba === 'boolean' ? chat.antiTraba : true
+            chat.expired = isNumber(chat.expired) ? chat.expired : 0
+            chat.messaggi = isNumber(chat.messaggi) ? chat.messaggi : 0
+            chat.name = chat.name || conn.getName(m.chat) || ''
+            chat.antispamcomandi = typeof chat.antispamcomandi === 'boolean' ? chat.antispamcomandi : true
+
+            let settings = global.db.data.settings[conn.user.jid]
+            if (typeof settings !== 'object' || settings === null) {
+                global.db.data.settings[conn.user.jid] = {}
+                settings = global.db.data.settings[conn.user.jid]
             }
+            
+            settings.self = typeof settings.self === 'boolean' ? settings.self : false
+            settings.autoread = typeof settings.autoread === 'boolean' ? settings.autoread : false
+            settings.restrict = typeof settings.restrict === 'boolean' ? settings.restrict : true
+
         } catch (e) {
-            console.error(e)
+            console.error('Errore inizializzazione schema DB:', e)
         }
 
         if (opts['nyimak']) return
@@ -203,16 +161,15 @@ export async function handler(chatUpdate) {
 
         if (typeof m.text !== 'string') m.text = ''
 
-        // Verifica permessi utente
-        const isROwner = [conn.decodeJid(global.conn.user.id), ...global.owner.map(([number]) => number)]
-            .map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net')
+        const botJid = conn.decodeJid(conn.user?.id || conn.user?.jid || '')
+        const isROwner = [botJid, ...(global.owner || []).map(([number]) => number)]
+            .map(v => String(v).replace(/[^0-9]/g, '') + '@s.whatsapp.net')
             .includes(m.sender)
-        const isOwner = isROwner || m.fromMe
-        const isMods = isOwner || global.mods.map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
-        const isPrems = isROwner || isOwner || isMods || global.db.data.users[m.sender]?.premiumTime > 0
+        const isMods = isROwner || isOwner || (global.mods || []).map(v => String(v).replace(/[^0-9]/g, '') + '@s.whatsapp.net').includes(m.sender)
+        const isPrems = isROwner || isOwner || isMods || global.db.data.users[m.sender]?.premiumDate > 0
 
         if (opts['queque'] && m.text && !(isMods || isPrems)) {
-            let queque = this.msgqueque, time = 1000 * 5
+            let queque = conn.msgqueque, time = 1000 * 5
             const previousID = queque[queque.length - 1]
             queque.push(m.id || m.key.id)
             setInterval(async function () {
@@ -227,16 +184,17 @@ export async function handler(chatUpdate) {
         let usedPrefix
         let _user = global.db.data?.users?.[m.sender]
 
-        const groupMetadata = (m.isGroup ? ((conn.chats[m.chat] || {}).metadata || await this.groupMetadata(m.chat).catch(_ => null)) : {}) || {}
+        // Gestione efficiente metadata gruppi
+        const groupMetadata = (m.isGroup ? ((conn.chats[m.chat] || {}).metadata || await conn.groupMetadata(m.chat).catch(() => null)) : {}) || {}
         const participants = (m.isGroup ? groupMetadata.participants : []) || []
         const user = (m.isGroup ? participants.find(u => conn.decodeJid(u.id) === m.sender) : {}) || {}
-        const bot = (m.isGroup ? participants.find(u => conn.decodeJid(u.id) == this.user.jid) : {}) || {}
-        const isRAdmin = user?.admin == 'superadmin' || false
-        const isAdmin = isRAdmin || user?.admin == 'admin' || false
+        const bot = (m.isGroup ? participants.find(u => conn.decodeJid(u.id) === botJid) : {}) || {}
+        const isRAdmin = user?.admin === 'superadmin' || false
+        const isAdmin = isRAdmin || user?.admin === 'admin' || false
         const isBotAdmin = bot?.admin || false
 
-        // Gestione plugin
         const ___dirname = path.join(path.dirname(fileURLToPath(import.meta.url)), './plugins')
+        
         for (let name in global.plugins) {
             let plugin = global.plugins[name]
             if (!plugin || plugin.disabled) continue
@@ -244,13 +202,9 @@ export async function handler(chatUpdate) {
             
             if (typeof plugin.all === 'function') {
                 try {
-                    await plugin.all.call(this, m, {
-                        chatUpdate,
-                        __dirname: ___dirname,
-                        __filename
-                    })
+                    await plugin.all.call(conn, m, { chatUpdate, __dirname: ___dirname, __filename })
                 } catch (e) {
-                    console.error(e)
+                    console.error(`Errore nel metodo all() di ${name}:`, e)
                 }
             }
 
@@ -267,26 +221,14 @@ export async function handler(chatUpdate) {
                     }) :
                     typeof _prefix === 'string' ? 
                         [[new RegExp(str2Regex(_prefix)).exec(m.text), new RegExp(str2Regex(_prefix))]] :
-                        [[[], new RegExp]]
+                        [[[], new RegExp()]]
             ).find(p => p[1])
 
             if (typeof plugin.before === 'function') {
-                if (await plugin.before.call(this, m, {
-                    match,
-                    conn: this,
-                    participants,
-                    groupMetadata,
-                    user,
-                    bot,
-                    isROwner,
-                    isOwner,
-                    isRAdmin,
-                    isAdmin,
-                    isBotAdmin,
-                    isPrems,
-                    chatUpdate,
-                    __dirname: ___dirname,
-                    __filename
+                if (await plugin.before.call(conn, m, {
+                    match, conn, participants, groupMetadata, user, bot,
+                    isROwner, isOwner, isRAdmin, isAdmin, isBotAdmin, isPrems,
+                    chatUpdate, __dirname: ___dirname, __filename
                 })) continue
             }
 
@@ -300,6 +242,7 @@ export async function handler(chatUpdate) {
                 let text = _args.join` `
                 command = (command || '').toLowerCase()
                 let fail = plugin.fail || global.dfail
+                
                 let isAccept = plugin.command instanceof RegExp ? 
                     plugin.command.test(command) :
                     Array.isArray(plugin.command) ? 
@@ -311,123 +254,105 @@ export async function handler(chatUpdate) {
                 if (!isAccept) continue
                 
                 m.plugin = name
-                if ((m.chat in global.db.data.chats || m.sender in global.db.data.users)) {
+                if (m.chat in global.db.data.chats || m.sender in global.db.data.users) {
                     let chat = global.db.data.chats[m.chat]
                     let user = global.db.data.users[m.sender]
-                    if (name != 'owner-unbanchat.js' && chat?.isBanned) return
-                    if (name != 'owner-unbanuser.js' && user?.banned) return
+                    if (name !== 'owner-unbanchat.js' && chat?.isBanned) return
+                    if (name !== 'owner-unbanuser.js' && user?.banned) return
                 }
 
                 let hl = _prefix 
                 let adminMode = global.db.data.chats[m.chat]?.soloadmin
-                let mystica = `${plugin.botAdmin || plugin.admin || plugin.group || plugin || noPrefix || hl || m.text.slice(0, 1) == hl || plugin.command}`
+                let mystica = `${plugin.botAdmin || plugin.admin || plugin.group || plugin || noPrefix || hl || m.text.slice(0, 1) === hl || plugin.command}`
                 if (adminMode && !isOwner && !isROwner && m.isGroup && !isAdmin && mystica) return
 
-                // Controlli permessi
                 if (plugin.rowner && plugin.owner && !(isROwner || isOwner)) {
-                    fail('owner', m, this)
+                    fail('owner', m, conn)
                     continue
                 }
                 if (plugin.rowner && !isROwner) {
-                    fail('rowner', m, this)
+                    fail('rowner', m, conn)
                     continue
                 }
                 if (plugin.owner && !isOwner) {
-                    fail('owner', m, this)
+                    fail('owner', m, conn)
                     continue
                 }
                 if (plugin.mods && !isMods) {
-                    fail('mods', m, this)
+                    fail('mods', m, conn)
                     continue
                 }
                 if (plugin.premium && !isPrems) {
-                    fail('premium', m, this)
+                    fail('premium', m, conn)
                     continue
                 }
                 if (plugin.group && !m.isGroup) {
-                    fail('group', m, this)
+                    fail('group', m, conn)
                     continue
                 } else if (plugin.botAdmin && !isBotAdmin) {
-                    fail('botAdmin', m, this)
+                    fail('botAdmin', m, conn)
                     continue
                 } else if (plugin.admin && !isAdmin) {
-                    fail('admin', m, this)
+                    fail('admin', m, conn)
                     continue
                 }
                 if (plugin.private && m.isGroup) {
-                    fail('private', m, this)
+                    fail('private', m, conn)
                     continue
                 }
-                if (plugin.register == true && _user?.registered == false) {
-                    fail('unreg', m, this)
+                if (plugin.register === true && _user?.registered === false) {
+                    fail('unreg', m, conn)
                     continue
                 }
 
                 m.isCommand = true
                 let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17
-                if (xp > 2000) m.reply('Exp limit')
+                if (xp > 2000) m.reply('Limit exp raggiunto')
                 else if (plugin.money && global.db.data.users[m.sender]?.money < plugin.money * 1) {
-                    fail('senzasoldi', m, this)
+                    fail('senzasoldi', m, conn)
                     continue
                 }
                 m.exp += xp
 
                 if (!isPrems && plugin.limit && global.db.data.users[m.sender]?.limit < plugin.limit * 1) {
-                    this.reply(m.chat, `diamanti terminati`, m)
+                    conn.reply(m.chat, `Diamanti terminati`, m)
                     continue
                 }
                 if (plugin.level > _user?.level) {
-                    this.reply(m.chat, `livello troppo basso`, m)
+                    conn.reply(m.chat, `Livello troppo basso per usare questo comando`, m)
                     continue
                 }
 
                 let extra = {
-                    match,
-                    usedPrefix,
-                    noPrefix,
-                    _args,
-                    args,
-                    command,
-                    text,
-                    conn: this,
-                    participants,
-                    groupMetadata,
-                    user,
-                    bot,
-                    isROwner,
-                    isOwner,
-                    isRAdmin,
-                    isAdmin,
-                    isBotAdmin,
-                    isPrems,
-                    chatUpdate,
-                    __dirname: ___dirname,
-                    __filename
+                    match, usedPrefix, noPrefix, _args, args, command, text, conn,
+                    participants, groupMetadata, user, bot, isROwner, isOwner,
+                    isRAdmin, isAdmin, isBotAdmin, isPrems, chatUpdate,
+                    __dirname: ___dirname, __filename
                 }
 
                 try {
-                    await plugin.call(this, m, extra)
+                    await plugin.call(conn, m, extra)
                     if (!isPrems) {
                         m.limit = m.limit || plugin.limit || false
                         m.money = m.money || plugin.money || false 
                     }
                 } catch (e) {
                     m.error = e
-                    console.error(e)
+                    console.error(`Errore durante l'esecuzione di ${name}:`, e)
                     if (e) {
                         let text = format(e)
-                        for (let key of Object.values(global.APIKeys))
+                        for (let key of Object.values(global.APIKeys || {})) {
                             text = text.replace(new RegExp(key, 'g'), '#HIDDEN#')
+                        }
                         m.reply(text)
                     }
                 } finally {
                     if (typeof plugin.after === 'function') {
                         try {
-                            await plugin.after.call(this, m, extra)
+                            await plugin.after.call(conn, m, extra)
                         } catch (e) {
-                            console.error(e)
+                            console.error(`Errore nel metodo after() di ${name}:`, e)
                         }
-                        if (m.money) m.reply(+m.money + ' 𝙂𝘼𝙏𝘼𝘾𝙊𝙄𝙉𝙎 🐱 𝙐𝙎𝘼𝘿𝙊(𝙎)') 
                     }
                     if (m.limit) m.reply(+m.limit + ' diamante usato')
                 }
@@ -435,19 +360,17 @@ export async function handler(chatUpdate) {
             }
         }
     } catch (e) {
-        console.error(e)
+        console.error('Critical Handler Error:', e)
     } finally {
-        // Pulizia e aggiornamento dati
         if (opts['queque'] && m.text) {
-            const quequeIndex = this.msgqueque.indexOf(m.id || m.key.id)
-            if (quequeIndex !== -1) this.msgqueque.splice(quequeIndex, 1)
+            const quequeIndex = conn.msgqueque.indexOf(m.id || m.key.id)
+            if (quequeIndex !== -1) conn.msgqueque.splice(quequeIndex, 1)
         }
 
         if (m?.sender) {
-            let user = global.db.data.users[m.sender]
-            let chat = global.db.data.chats[m.chat]
+            let user = global.db.data?.users?.[m.sender]
+            let chat = global.db.data?.chats?.[m.chat]
             
-            // Gestione utenti mutati
             if (user?.muto) {
                 await conn.sendMessage(m.chat, {
                     delete: {
@@ -456,29 +379,22 @@ export async function handler(chatUpdate) {
                         id: m.key.id,
                         participant: m.key.participant
                     }
-                })
+                }).catch(() => {})
             }
             
-            // Aggiornamento statistiche utente/chat
             if (user) {
-                user.exp += m.exp
-                user.limit -= m.limit * 1
-                user.money -= m.money * 1
-                user.messaggi += 1
+                user.exp = (user.exp || 0) + (m.exp || 0)
+                if (m.limit) user.limit = (user.limit || 0) - (m.limit * 1)
+                if (m.money) user.money = (user.money || 0) - (m.money * 1)
+                user.messaggi = (user.messaggi || 0) + 1
             }
-            if (chat) chat.messaggi += 1
+            if (chat) chat.messaggi = (chat.messaggi || 0) + 1
         }
 
-        // Tracciamento statistiche plugin
         if (m?.plugin) {
-            let now = +new Date
+            let now = Date.now()
             if (!stats[m.plugin]) {
-                stats[m.plugin] = {
-                    total: 0,
-                    success: 0,
-                    last: 0,
-                    lastSuccess: 0
-                }
+                stats[m.plugin] = { total: 0, success: 0, last: 0, lastSuccess: 0 }
             }
             const stat = stats[m.plugin]
             stat.total += 1
@@ -490,19 +406,17 @@ export async function handler(chatUpdate) {
         }
 
         try {
-            if (!opts['noprint']) await (await import(`./lib/print.js`)).default(m, this)
+            if (!opts['noprint']) await (await import(`./lib/print.js`)).default(m, conn)
         } catch (e) {
-            console.log(m, m.quoted, e)
+            console.error('Print Error:', e)
         }
-        if (opts['autoread']) await this.readMessages([m.key])
+        if (opts['autoread']) await conn.readMessages([m.key]).catch(() => {})
     }
 }
 
 export async function participantsUpdate({ id, participants, action }) {
-    if (opts['self']) return
-    if (this.isInit) return
-    if (global.db.data == null) await loadDatabase()
-    let chat = global.db.data.chats[id] || {}
+    if (opts['self'] || this.isInit) return
+    if (global.db.data == null) await global.loadDatabase()
 }
 
 export async function groupsUpdate(groupsUpdate) {
@@ -510,37 +424,35 @@ export async function groupsUpdate(groupsUpdate) {
     for (const groupUpdate of groupsUpdate) {
         const id = groupUpdate.id
         if (!id) continue
-        let chats = global.db.data.chats[id], text = ''
-        if (groupUpdate.icon) text = (chats.sIcon || this.sIcon || conn.sIcon || '```immagine modificata```').replace('@icon', groupUpdate.icon)
-        if (groupUpdate.revoke) text = (chats.sRevoke || this.sRevoke || conn.sRevoke || '```link reimpostato, nuovo link:```\n@revoke').replace('@revoke', groupUpdate.revoke)
+        let chats = global.db.data?.chats?.[id], text = ''
+        if (groupUpdate.icon) text = (chats?.sIcon || this.sIcon || '```Immagine modificata```').replace('@icon', groupUpdate.icon)
+        if (groupUpdate.revoke) text = (chats?.sRevoke || this.sRevoke || '```Link reimpostato, nuovo link:```\n@revoke').replace('@revoke', groupUpdate.revoke)
         if (!text) continue
-        await this.sendMessage(id, { text, mentions: this.parseMention(text) })
+        await this.sendMessage(id, { text, mentions: this.parseMention(text) }).catch(() => {})
     }
 }
 
 export async function callUpdate(callUpdate) {
-    let isAnticall = global.db.data.settings[this.user.jid].antiCall
+    let isAnticall = global.db.data?.settings?.[this.user.jid]?.antiCall
     if (!isAnticall) return
     for (let nk of callUpdate) {
-        if (nk.isGroup == false) {
-            if (nk.status == "offer") {
-                let callmsg = await this.reply(nk.from, `ciao @${nk.from.split('@')[0]}, c'è anticall.`, false, { mentions: [nk.from] })
-                let vcard = `BEGIN:VCARD\nVERSION:2.0\nN:;⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦;;;\nFN:⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦\nORG:⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦\nTITLE:\nitem1.TEL;waid=393508364499:+39 3508364499\nitem1.X-ABLabel:⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦\nX-WA-BIZ-DESCRIPTION:ofc\nX-WA-BIZ-NAME:⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦\nEND:VCARD`
-                await this.sendMessage(nk.from, { contacts: { displayName: 'Unlimited', contacts: [{ vcard }] }}, {quoted: callmsg})
-                await this.updateBlockStatus(nk.from, 'block')
-            }
+        if (nk.isGroup === false && nk.status === "offer") {
+            let callmsg = await this.reply(nk.from, `Ciao @${nk.from.split('@')[0]}, l'anti-chiamata è attivo.`, false, { mentions: [nk.from] }).catch(() => {})
+            let vcard = `BEGIN:VCARD\nVERSION:2.0\nN:;⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦;;;\nFN:⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦\nORG:⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦\nTITLE:\nitem1.TEL;waid=393508364499:+39 3508364499\nitem1.X-ABLabel:⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦\nX-WA-BIZ-DESCRIPTION:ofc\nX-WA-BIZ-NAME:⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦\nEND:VCARD`
+            await this.sendMessage(nk.from, { contacts: { displayName: 'Unlimited', contacts: [{ vcard }] }}, { quoted: callmsg }).catch(() => {})
+            await this.updateBlockStatus(nk.from, 'block').catch(() => {})
         }
     }
 }
 
 export async function deleteUpdate(message) {
     try {
-        const { fromMe, id, participant } = message
+        const { fromMe, id } = message
         if (fromMe) return
         let msg = this.serializeM(this.loadMessage(id))
         if (!msg) return
     } catch (e) {
-        console.error(e)
+        console.error('DeleteUpdate Error:', e)
     }
 }
 
@@ -556,19 +468,29 @@ global.dfail = (type, m, conn) => {
         botAdmin: '𝐃𝐞𝐯𝐢 𝐝𝐚𝐫𝐞 𝐚𝐝𝐦𝐢𝐧 𝐚𝐥 𝐛𝐨𝐭 👑',
         restrict: '🔐 𝐑𝐞𝐬𝐭𝐫𝐢𝐜𝐭 𝐞 𝐝𝐢𝐬𝐚𝐭𝐭𝐢𝐯𝐚𝐭𝐨 🔐'
     }[type]
-    if (msg) return conn.sendMessage(m.chat, { 
-        text: ' ', 
-        contextInfo: {
-            "externalAdReply": {
-                "title": `${msg}`, 
-                "body": ``, 
-                "previewType": "PHOTO",
-                "thumbnail": fs.readFileSync('./accessdenied2.png'),
-                "mediaType": 1,
-                "renderLargerThumbnail": true
+    
+    if (msg) {
+        let imagePath = './accessdenied2.png'
+        let hasImage = fs.existsSync(imagePath)
+        
+        let content = { text: msg }
+        if (hasImage) {
+            content = {
+                text: ' ',
+                contextInfo: {
+                    externalAdReply: {
+                        title: msg,
+                        body: '',
+                        previewType: "PHOTO",
+                        thumbnail: fs.readFileSync(imagePath),
+                        mediaType: 1,
+                        renderLargerThumbnail: true
+                    }
+                }
             }
         }
-    }, {quoted: m})
+        return conn.sendMessage(m.chat, content, { quoted: m }).catch(() => {})
+    }
 }
 
 const file = global.__filename(import.meta.url, true)
