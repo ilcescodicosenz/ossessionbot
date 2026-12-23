@@ -27,11 +27,11 @@ export function pannello(bot, wa, radice) {
       if (typeof x.prefisso === 'string' && /^[.!/#$+\-*?&]$/.test(x.prefisso)) c().prefisso = x.prefisso
       for (const k of ['rifiutaChiamate', 'iaPrivato', 'autoAggiorna']) if (typeof x[k] === 'boolean') c()[k] = x[k]
       if (Array.isArray(x.proprietari)) { const p = x.proprietari.map(n => String(n).replace(/\D/g, '').replace(/^00/, '')).map(n => /^3\d{8,9}$/.test(n) ? '39' + n : n).filter(n => n.length >= 9 && n.length <= 15); if (!p.length) throw Error('Serve almeno un numero proprietario valido'); c().proprietari = [...new Set([...c().fondatori, ...p])] }
-      if (x.ia) for (const k of ['groq', 'gemini', 'openrouter']) if (typeof x.ia[k] === 'string') { c().ia[k] = x.ia[k].trim().slice(0, 300); if (bot.ai) { delete bot.ai.modelli[k]; delete bot.ai.fermo[k] } }
+      if (x.ia) for (const k of ['groq', 'gemini', 'openrouter']) if (typeof x.ia[k] === 'string') { c().ia[k] = x.ia[k].trim().slice(0, 300); if (bot.ai) { bot.ai.riparti(k) } }
       if (typeof x.youtube === 'string' && x.youtube.trim()) c().youtube = x.youtube.trim().slice(0, 200)
       bot.salvaCfg(); return { ok: 1 }
     },
-    'POST provaia': async ({ servizio }) => { if (!['groq', 'gemini', 'openrouter'].includes(servizio) || !c().ia[servizio]) throw Error('Prima salva la chiave'); delete bot.ai.modelli[servizio]; try { return { ok: 1, modello: await bot.ai.modello(servizio) } } catch (e) { throw Error(e.stato === 401 || e.stato === 403 || e.stato === 400 ? 'Chiave non valida' : 'Il servizio non risponde') } },
+    'POST provaia': async ({ servizio }) => { if (!['groq', 'gemini', 'openrouter'].includes(servizio) || !c().ia[servizio]) throw Error('Prima salva la chiave'); bot.ai.riparti(servizio); try { return { ok: 1, modello: await bot.ai.modello(servizio) } } catch (e) { throw Error(e.stato === 401 || e.stato === 403 || e.stato === 400 ? 'Chiave non valida' : 'Il servizio non risponde') } },
     'POST telegram': async ({ token }) => { if (!bot.telegram) throw Error('Non disponibile'); return { ok: 1, link: await bot.telegram.imposta(token) } },
     'POST codice': async ({ numero }) => { let n = String(numero || '').replace(/\D/g, '').replace(/^00/, ''); if (/^3\d{8,9}$/.test(n)) n = '39' + n; if (n.length < 9 || n.length > 15) throw Error('Numero non valido'); await wa.conCodice(n); return { ok: 1 } },
     'POST insieme': async ({ si }) => { if (!win.possibile) throw Error('Solo su Windows'); await win.insieme(radice, !!si); return { ok: 1 } },
