@@ -95,11 +95,11 @@ export class Bot {
     const p = this.coda.then(async () => { const r = await f(); await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0)); return r })
     this.coda = p.catch(() => { }); return p.finally(() => this.inCoda--)
   }
-  /** la bacheca di una community avvisa tutti: lì il bot tace sempre, salvo un comando del proprietario */
+  /** la bacheca di una community avvisa tutti: lì niente parte da solo, il bot risponde solo ai comandi degli admin */
   bacheca(id) { const g = this.gruppi.get(id); return !!(g?.isCommunity || g?.isCommunityAnnounce) }
   async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca } = {}) {
     if (typeof cont === 'string') cont = { text: cont }
-    if (this.bacheca(chat) && !bacheca && !cont.delete) return null
+    if (this.bacheca(chat) && !bacheca && !cont.delete && !((this.passa ??= new Map()).get(chat) > Date.now())) return null
     const t = cont.text ?? cont.caption
     if (t !== undefined && !cont.mentions) {
       const s = new Set(menziona.map(j => this.jidMenzione(chat, j)))
@@ -185,7 +185,7 @@ export class Bot {
       this.conta.messaggi++
       if (this.db.leggi('bandito', m.chi) && !m.owner) return
       if (gruppo && m.c.spento && !m.owner) return
-      if (this.bacheca(m.chat)) return
+      if (this.bacheca(m.chat)) { if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
       const P = this.cfg.prefisso
       if (!this.inviati.has(k.id)) for (const f of this.ascolta) if (await f(m) === false) return
       if (vecchio || raw.isGroupStatus) return
