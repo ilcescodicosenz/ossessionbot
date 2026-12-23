@@ -165,7 +165,9 @@ I comandi disponibili includono (ma non sono limitati a):
 
 - `/menu`: Mostra l'elenco dei comandi disponibili.
 - `/sticker <immagine/video/gif/url>`: Crea uno sticker dal media fornito.
-- `/play <nome della canzone/link YouTube>`: Riproduci musica da YouTube.
+- `/play <nome o link YouTube>`: Invia l'audio completo del video trovato.
+- `/ytinfo <nome o link YouTube>`: Mostra titolo, durata e canale senza scaricare il file.
+- `/ytmp4 <nome o link YouTube>`: Scarica il video trovato.
 - `/yt <link YouTube>`: Scarica video da YouTube.
 - `/jadibot`: Attiva la modalità sub-bot.
 - `/tictactoe`: Inizia una partita a tris.
@@ -176,6 +178,7 @@ I comandi disponibili includono (ma non sono limitati a):
 - Comandi di benvenuto (se configurati).
 
 > Digita `/menu` nel bot per vedere l'elenco completo e aggiornato dei comandi.
+> Per usare `/play` e `/ytmp4`, configura `OCEANSAVER_API_KEY` nelle variabili d'ambiente del bot.
 
 ### Configurazione del Gruppo
 

@@ -1,36 +1,38 @@
-let db = {}; // Simulazione database soldi, collegalo al tuo sistema
-
-let handler = async (m, { conn, args, text, mentionedJid }) => {
-    let mittente = m.sender;
-    
-    // Controllo se l'utente ha menzionato qualcuno o ha risposto a un messaggio
-    let destinatario = mentionedJid && mentionedJid.length > 0 ? mentionedJid[0] : m.quoted ? m.quoted.sender : null;
+let handler = async (m, { conn, args, mentionedJid }) => {
+    const mittente = m.sender;
+    const destinatario = mentionedJid?.[0] || m.quoted?.sender;
 
     if (!destinatario) {
         return m.reply("❌ Devi menzionare qualcuno o rispondere a un messaggio per inviare soldi!\n📌 Esempio: .bonifico @utente 500");
     }
+    if (destinatario === mittente) {
+        return m.reply("❌ Non puoi trasferire denaro a te stesso.");
+    }
 
-    // Estrai l'importo dal messaggio, escludendo menzioni
-    let importo = parseInt(args.find(arg => !arg.includes("@")));
-
-    if (!importo || importo <= 0) {
+    const importoText = args.find(arg => /^\d+$/.test(arg));
+    const importo = Number(importoText);
+    if (!Number.isSafeInteger(importo) || importo <= 0) {
         return m.reply("❌ Inserisci un importo valido! \n📌 Esempio: .bonifico @utente 500");
     }
 
-    // Inizializza il database se gli utenti non esistono
-    if (!db[mittente]) db[mittente] = 1000; // Saldo iniziale
-    if (!db[destinatario]) db[destinatario] = 1000;
+    const users = global.db.data.users;
+    const sender = users[mittente];
+    const receiver = users[destinatario];
+    sender.money = Number.isFinite(sender.money) ? sender.money : 0;
+    if (receiver) {
+        receiver.money = Number.isFinite(receiver.money) ? receiver.money : 0;
+    } else {
+        users[destinatario] = { money: 0 };
+    }
 
-    // Controlla se il mittente ha abbastanza soldi
-    if (db[mittente] < importo) {
+    if (sender.money < importo) {
         return m.reply("💰 Non hai abbastanza soldi per effettuare il bonifico!");
     }
 
-    // Effettua il bonifico
-    db[mittente] -= importo;
-    db[destinatario] += importo;
+    sender.money -= importo;
+    users[destinatario].money += importo;
 
-    let messaggio = 🏦 *Bonifico effettuato con successo!*\n\n💸 *Mittente:* @${mittente.split('@')[0]}\n💰 *Destinatario:* @${destinatario.split('@')[0]}\n💲 *Importo:* ${importo}$\n\n📊 *Nuovo saldo di @${mittente.split('@')[0]}:* ${db[mittente]}$\n📊 *Nuovo saldo di @${destinatario.split('@')[0]}:* ${db[destinatario]}$;
+    const messaggio = `🏦 *Bonifico effettuato con successo!*\n\n💸 *Mittente:* @${mittente.split('@')[0]}\n💰 *Destinatario:* @${destinatario.split('@')[0]}\n💲 *Importo:* ${importo} €\n\n📊 *Nuovo saldo:* ${sender.money} €`;
 
     await conn.sendMessage(m.chat, { text: messaggio, mentions: [mittente, destinatario] }, { quoted: m });
 };

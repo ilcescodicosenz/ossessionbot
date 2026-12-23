@@ -2,7 +2,6 @@ import 'os';
 import 'util';
 import '@whiskeysockets/baileys';
 import 'fs';
-import fetch from 'node-fetch';
 import { performance } from 'perf_hooks';
 
 let handler = async (m, { conn, usedPrefix }) => {
@@ -28,7 +27,7 @@ let handler = async (m, { conn, usedPrefix }) => {
       year: 'numeric',
     });
 
-    const message = `🌐 *${⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦}* 🌐\n\n` +
+    const message = `🌐 *${botName}* 🌐\n\n` +
       `⏳ *Tempo di attività:* ${uptimeStr}\n` +
       `🕒 *Attivato il:* ${activationTime}\n` +
       `⚡ *Tempo di risposta:* ${speed} secondi\n` +
