@@ -75,9 +75,20 @@ export default bot => {
       for (const [k, v] of miei()) if (v.chat === c) bot.db.elimina('programma', k); const o = bot.oraLocale(); bot.db.doc('programma', 'g' + Math.random().toString(36).slice(2, 7), { chat: c, ora, ogni: true, giorno1: true, tutti, testo, fatto: o.ora >= ora ? o.giorno : '' }); bot.db.salva(); await bot.gruppo(c, true).catch(() => { })
       const g = bot.gruppi.get(c), chiuso = (g?.announce || bot.bacheca(c)) && !bot.ioAdmin(c); return m.rispondi(`🗓️ Fatto! In *${nome(c)}*, ogni giorno alle *${ora}*, a partire da ${o.ora >= ora ? 'domani' : 'oggi'}${tutti ? ', con il tag a tutti' : ''}:\n\n${testo}${chiuso ? '\n\n⚠️ Lì scrivono solo gli admin e io non lo sono: rimettimi admin.' : ''}\n\nPer fermarlo: *${bot.cfg.prefisso}ognigiorno off*`)
     }
-    if (m.gruppo) return salva(m.chat); await bot.rileggi()
-    const l = [...bot.gruppi.values()], ann = l.filter(g => g.isCommunityAnnounce || g.linkedParent && g.announce); if (ann.length === 1) return salva(ann[0].id); if (!l.length) stop('Non sono in nessun gruppo o community.')
+    return m.gruppo ? salva(m.chat) : dove(m, salva)
+  })
+  const dove = async (m, salva) => {
+    await bot.rileggi(); const l = [...bot.gruppi.values()], ann = l.filter(g => g.isCommunityAnnounce || g.linkedParent && g.announce); if (ann.length === 1) return salva(ann[0].id); if (!l.length) stop('Non sono in nessun gruppo o community.')
     return bot.scegliChat(m, ann.length ? ann : l.sort((a, b) => bot.bacheca(b.id) - bot.bacheca(a.id)), ann.length ? '📣 In quale community?' : '📣 Non riconosco da solo la bacheca. Dove lo mando?', salva)
+  }
+  bot.cmd(['community', 'mandacommunity'], { cat: 'proprietario', owner: 1, desc: 'Manda subito un messaggio nella community', uso: 'tag testo' }, m => {
+    let r = m.resto, tutti = false; const p = [...bot.db.tutti('programma')].map(x => x[1]).find(v => v.giorno1); if (/^tag(\s|$)/i.test(r)) { tutti = true; r = r.replace(/^tag\s*/i, '') }
+    if (!r) { if (!p) stop(`Scrivi il testo: *${bot.cfg.prefisso}community tag Entrate nel gruppo: link*`); r = p.testo; tutti ||= p.tutti }
+    return dove(m, async c => {
+      await bot.gruppo(c, true).catch(() => { }); const n = bot.gruppi.get(c)?.subject; if ((bot.gruppi.get(c)?.announce || bot.bacheca(c)) && !bot.ioAdmin(c)) stop(`⚠️ In *${n}* non sono admin e non posso scrivere. Rimettimi admin e riprova.`)
+      const x = await bot.manda(c, r, { bacheca: true, menziona: tutti ? bot.membri(c).filter(i => !bot.isIo(i)) : [] }); if (!x) stop('⚠️ WhatsApp non ha accettato il messaggio. Riprova tra un minuto.')
+      return m.rispondi(`📣 Mandato in *${n}*${tutti ? ', con il tag a tutti' : ''}.`)
+    })
   })
   bot.cmd(['nota'], { cat: 'gruppo', gruppo: 1, desc: 'Appunti del gruppo (gli admin li salvano)', uso: 'nome testo' }, m => { const [k, ...t] = m.arg, n = pulisci(k), ns = Object.keys(m.c.note); if (!k) return m.rispondi(ns.length ? '📌 *NOTE*\n' + ns.map(x => '▸ ' + x).join('\n') : 'Nessuna nota.'); if (!t.length) return m.rispondi(Object.hasOwn(m.c.note, n) ? m.c.note[n] : 'Questa nota non esiste.'); if (!m.vip) stop('🛡️ Le note le salvano gli admin.'); if (n === '__proto__' || ns.length > 60) stop('Non posso salvarla.'); if (pulisci(t[0]) === 'via') { delete m.c.note[n]; return m.rispondi('🗑️ Nota tolta.') } m.c.note[n] = m.resto.slice(k.length).trim(); return m.rispondi(`📌 Salvata. Si legge con ${bot.cfg.prefisso}nota ${n}`) })
   bot.cmd(['impara', 'risposta'], { ...A, desc: 'Risposta automatica a una frase', uso: 'ciao bot | Ciao a te!' }, m => { const [a, ...b] = m.resto.split('|'), k = pulisci(a), v = b.join('|').trim(); if (!k) return m.rispondi(Object.keys(m.c.risposte).map(x => '▸ ' + x).join('\n') || 'Nessuna risposta automatica.'); if (k === '__proto__' || Object.keys(m.c.risposte).length > 80) stop('Non posso salvarla.'); if (!v) { delete m.c.risposte[k]; return m.rispondi('🗑️ Dimenticata.') } m.c.risposte[k] = v; return m.rispondi('🧠 Imparato!') })
