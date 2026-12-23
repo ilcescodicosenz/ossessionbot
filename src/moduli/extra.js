@@ -27,11 +27,6 @@ export default bot => {
     const cerca = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(pulisci(q)).replace(/%20/g, '+')
     if (!y && !c && !z) return m.rispondi(`🎵 Non la trovo. Prova da qui:\n${cerca(m.resto)}`)
     const tit = c?.trackName || z?.title || y.titolo, art = c?.artistName || z?.artist?.name || y.canale, sec = c?.trackTimeMillis / 1000 || z?.duration
-    const integrale = bot.cercaMusicaCompleta && await bot.cercaMusicaCompleta(`${tit} ${art}`)
-    if (integrale) {
-      await m.rispondi(`🎧 *${integrale.titolo}*\n👤 ${integrale.artista}\n📜 Licenza: ${integrale.licenza}`)
-      return m.scrivi({ audio: integrale.audio, mimetype: 'audio/mpeg', fileName: `${integrale.titolo.replace(/[\\/:*?"<>|]/g, '_')}.mp3` })
-    }
     const t = `🎵 *${tit}*\n👤 ${art}${sec ? ` · ⏱️ ${min(sec)}` : ''}\n\n▶️ *Apri il brano completo*\n${y ? 'https://youtu.be/' + y.id : cerca(art + ' ' + tit)}${!y && z ? `\n\n🎧 *Ascoltalo su Deezer*\n${z.link}` : ''}\n\n🎼 Audio completo con licenza libera: *${P()}playlibera ${taglia(`${art} ${tit}`, 70)}*\n⏱️ Estratto breve, solo se lo chiedi: *${P()}anteprima ${taglia(`${art} ${tit}`, 70)}*`
     const img = await scarica(c?.artworkUrl100?.replace('100x100', '600x600') || y?.img)
     await m.rispondi(img ? { image: img, caption: t } : t)

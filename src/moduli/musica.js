@@ -17,7 +17,7 @@ const somiglianza = (ricerca, testo) => {
   const b = pulisci(testo)
   if (!a.length) return false
   const trovate = a.filter(x => b.includes(x)).length
-  return trovate >= Math.min(2, a.length) && trovate / a.length >= 0.5
+  return trovate / a.length >= 0.8
 }
 const mp3Valido = audio => audio.length >= 3 &&
   (audio.toString('ascii', 0, 3) === 'ID3' || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0))
@@ -54,24 +54,27 @@ export default bot => {
     try {
       const parole = frase.split(/\s+/).slice(0, 8)
       const paroleRicerca = parole.map(p => `(title:${p} OR creator:${p})`).join(' AND ')
-      const q = `mediatype:audio AND licenseurl:*creativecommons* AND ${paroleRicerca}`
+      const q = `collection:netlabels AND mediatype:audio AND licenseurl:*creativecommons* AND ${paroleRicerca}`
       const endpoint = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) +
         '&fl[]=identifier&fl[]=title&fl[]=creator&rows=10&sort[]=downloads%20desc&output=json'
       const risultati = (await bot.prendi(endpoint))?.response?.docs || []
       for (const voce of risultati.slice(0, 3)) {
         if (!/^[a-z0-9._-]{1,120}$/i.test(voce.identifier || '') ||
           !somiglianza(frase, [voce.title, voce.creator].flat().join(' '))) continue
+        // dentro un album si manda solo la traccia chiesta, mai la prima che capita
+        const chiavi = pulisci([voce.creator].flat().join(' ')).split(/\s+/), titolo = parole.filter(p => !chiavi.includes(p))
 
         const info = await bot.prendi('https://archive.org/metadata/' + encodeURIComponent(voce.identifier))
         const meta = info?.metadata || {}
         const licenza = meta.licenseurl || meta.license_url || ''
         if (!licenzaValida(licenza)) continue
-        const file = (info.files || []).find(f =>
+        const mp3 = (info.files || []).filter(f =>
           /\.mp3$/i.test(f.name || '') &&
           Number(f.size) >= 1e6 &&
           Number(f.size) <= LIMITE_AUDIO &&
           !/64kb/i.test(f.format || '')
         )
+        const file = mp3.find(f => titolo.length && titolo.every(p => pulisci(`${f.title || ''} ${f.name}`).includes(p))) || (mp3.length === 1 ? mp3[0] : null)
         if (!file) continue
 
         const parti = file.name.split('/')
@@ -81,7 +84,7 @@ export default bot => {
         if (!audio || !mp3Valido(audio)) continue
         return {
           audio,
-          titolo: taglia(meta.title || voce.title || file.title || 'Brano indipendente', 100),
+          titolo: taglia(file.title || meta.title || voce.title || 'Brano indipendente', 100),
           artista: taglia([meta.creator, file.artist].flat().filter(Boolean)[0] || 'Artista indipendente', 80),
           licenza
         }

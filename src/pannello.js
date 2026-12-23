@@ -1,6 +1,7 @@
 // Pannello di controllo: si apre solo da questo computer (127.0.0.1), non da internet.
 import { createServer } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { extname, join } from 'node:path'
 import * as win from './windows.js'
 import { INTERRUTTORI } from './core.js'
 const TIPI = { html: 'text/html; charset=utf-8', jpg: 'image/jpeg' }
@@ -9,6 +10,10 @@ export function pannello(bot, wa, radice) {
   const ok = (r, x, c = 200) => { r.writeHead(c, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); r.end(JSON.stringify(x)) }
   const leggi = q => new Promise((s, n) => { let b = ''; q.on('data', d => { b += d; if (b.length > 20000) { q.destroy(); n(Error('troppo grande')) } }); q.on('end', () => { try { s(JSON.parse(b || '{}')) } catch { n(Error('dati non validi')) } }); q.on('error', n) })
   const c = () => bot.cfg
+  const EST = ['.mp3', '.m4a', '.ogg', '.opus'], cartella = () => { const d = join(radice, 'musica'); mkdirSync(d, { recursive: true }); return d }
+  const nomeFile = n => { const e = extname(String(n)).toLowerCase(), b = String(n).slice(0, -e.length || undefined).replace(/[^\p{L}\p{N} ._()'-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 120); if (!EST.includes(e) || !b) throw Error('Servono file mp3, m4a o ogg'); return b + e }
+  const audio = b => b.toString('latin1', 0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) || b.toString('latin1', 4, 8) === 'ftyp' || b.toString('latin1', 0, 4) === 'OggS'
+  const ricevi = q => new Promise((s, n) => { const p = []; let t = 0, ko = false; q.on('data', d => { t += d.length; if (t > 30e6) { ko = true; p.length = 0 } else if (!ko) p.push(d) }); q.on('end', () => ko ? n(Error('Massimo 30 MB per canzone')) : s(Buffer.concat(p))); q.on('error', n) })
   const api = {
     'GET stato': () => ({ ...bot.stato, windows: win.possibile, insieme: win.acceso(), iaViva: !!bot.ai?.attiva, nome: c().nome, comandi: bot.comandi.size, acceso: Date.now() - bot.avvio, conta: bot.conta, registro: bot.registro.slice(0, 40), cfg: { nome: c().nome, prefisso: c().prefisso, creatore: c().creatore, proprietari: c().proprietari, citta: c().citta, rifiutaChiamate: c().rifiutaChiamate, iaPrivato: c().iaPrivato, youtube: !!c().youtube, ia: Object.fromEntries(Object.entries(c().ia).map(([k, v]) => [k, !!v])) } }),
     'GET gruppi': () => ({ interruttori: Object.fromEntries(Object.entries(INTERRUTTORI).map(([k, v]) => [k, v[0]])), gruppi: [...bot.gruppi.values()].map(g => { const s = bot.chat(g.id); return { id: g.id, nome: g.subject, membri: g.participants?.length || 0, admin: bot.ioAdmin(g.id), on: s.on, spento: s.spento, punizione: s.punizione, maxwarn: s.maxwarn } }).sort((a, b) => b.membri - a.membri) }),
@@ -31,6 +36,8 @@ export function pannello(bot, wa, radice) {
     'POST insieme': async ({ si }) => { if (!win.possibile) throw Error('Solo su Windows'); await win.insieme(radice, !!si); return { ok: 1 } },
     'POST icona': async () => { if (!win.possibile) throw Error('Solo su Windows'); await win.icona(radice); return { ok: 1 } },
     'POST spegni': () => { setTimeout(() => { bot.db.salva(); process.exit(0) }, 300); return { ok: 1 } },
+    'GET musica': () => ({ brani: readdirSync(cartella()).filter(f => EST.includes(extname(f).toLowerCase())).sort().map(f => ({ nome: f, mb: +(statSync(join(cartella(), f)).size / 1048576).toFixed(1) })) }),
+    'POST togliebrano': ({ nome }) => { const f = nomeFile(nome); if (!readdirSync(cartella()).includes(nome)) throw Error('Non c’è'); rmSync(join(cartella(), f === nome ? f : nome)); return { ok: 1 } },
     'POST scollega': async () => { await wa.scollega(); return { ok: 1 } },
     'POST riavvia': () => { setTimeout(() => { bot.db.salva(); process.exit(77) }, 300); return { ok: 1 } },
   }
@@ -42,7 +49,7 @@ export function pannello(bot, wa, radice) {
       const p = new URL(q.url, 'http://x').pathname
       if (q.method === 'GET' && p === '/') { r.writeHead(200, { 'Content-Type': TIPI.html, 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" }); return r.end(pagina()) }
       if (q.method === 'GET' && p === '/robot.jpg') { r.writeHead(200, { 'Content-Type': TIPI.jpg, 'Cache-Control': 'max-age=3600' }); return r.end(readFileSync(new URL('../media/robot.jpg', import.meta.url))) }
-      if (p.startsWith('/api/')) { if (q.headers['x-ossession'] !== '1') return ok(r, { errore: 'no' }, 403); const f = api[q.method + ' ' + p.slice(5)]; if (!f) return ok(r, { errore: 'non esiste' }, 404); return ok(r, await f(q.method === 'POST' ? await leggi(q) : {})) }
+      if (p.startsWith('/api/')) { if (q.headers['x-ossession'] !== '1') return ok(r, { errore: 'no' }, 403); if (q.method === 'POST' && p === '/api/canzone') { const n = nomeFile(decodeURIComponent(q.headers['x-nome'] || '')), b = await ricevi(q); if (b.length < 1000 || !audio(b)) throw Error('Questo file non è una canzone'); writeFileSync(join(cartella(), n), b); return ok(r, { ok: 1, nome: n }) } const f = api[q.method + ' ' + p.slice(5)]; if (!f) return ok(r, { errore: 'non esiste' }, 404); return ok(r, await f(q.method === 'POST' ? await leggi(q) : {})) }
       ok(r, { errore: 'non esiste' }, 404)
     } catch (e) { if (!r.headersSent) ok(r, { errore: e.message }, 400) }
   })

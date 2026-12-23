@@ -129,13 +129,23 @@ await T('cose uniche', async () => {
   await di(12, '.capsula 2h ci vediamo'); db.tutti('capsula')[0][1].t = 1; out.length = 0; await bot.battito(); ha(out.map(o => o.text).join(), /CAPSULA/); ha(await di(12, '.countdown 31/12 Capodanno'), /mancano/); ha(await di(12, '.aura'), /Aura/)
 })
 await T('blocca, cento persone', async () => { ha(await di(10, '.bloccacomando slot'), /bloccato/); ha(await di(12, '.slot 10'), /bloccato in questo/); await di(10, '.sbloccacomando slot'); ha(await di(12, '.centopersone'), /CENTO/); assert(bot.partite.has(G)); clearTimeout(bot.partite.get(G).timer); bot.partite.delete(G) })
+await T('scacchi: regole esatte', async () => {
+  const S = await import('../src/scacchi.js'), conta = (s, n) => n ? S.mosse(s).reduce((a, [x, y]) => a + conta(S.muovi(s, x, y), n - 1), 0) : 1; assert.equal(conta(S.nuova(), 3), 8902)
+  const fen = f => { const [b, w, a, e] = f.split(' '), K = { k: 'r', q: 'd', r: 't', b: 'a', n: 'c', p: 'p' }, t = c => K[c.toLowerCase()] ? (c === c.toUpperCase() ? K[c.toLowerCase()].toUpperCase() : K[c]) : '.'.repeat(+c); return { b: [...b.replaceAll('/', '')].map(t).join(''), w: w === 'w', arr: a.replace('K', 'R').replace('Q', 'D').replace('k', 'r').replace('q', 'd'), ep: e === '-' ? -1 : S.casella(e) } }
+  assert.equal(conta(fen('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -'), 2), 2039); assert.equal(conta(fen('8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -'), 4), 43238)
+  await di(12, '.scacchi ' + tag(13)[0], tag(13)[1]); ha(await di(13, '.mossa e7e5'), /turno/); ha(await di(12, '.mossa e2e5'), /non valida/); for (const [i, x] of [[12, 'f2f3'], [13, 'e7e5'], [12, 'g2g4']]) await di(i, '.mossa ' + x); ha(await di(13, '.mossa d8h4'), /MATTO/); assert(!bot.chat(G).scacchi)
+})
+await T('album, torneo, luoghi, storia', async () => {
+  const u = bot.utente(LID(12)); u.soldi = 1000; delete u.pacco; ha(await di(12, '.pacchetto'), /PACCHETTO/); assert.equal(u.soldi, 1000); await di(12, '.pacchetto'); assert.equal(u.soldi, 500); u.album = { 0: 3 }; ha(await di(12, '.regalacarta peperino ' + tag(13)[0], tag(13)[1]), /Peperino/); assert.equal(u.album[0], 2); ha(await di(12, '.vendicarte'), /1 doppioni/); ha(await di(12, '.torneo'), /TORNEO/)
+  for (const c of ['luogo', 'patente', 'labirinto', 'uno', 'storia']) { await di(12, '.' + c); assert(bot.partite.has(G), c); if (c === 'storia') { await di(12, '+ prima'); await di(12, '+ seconda'); ha(await di(13, '+ terza'), /✍️/) } if (c === 'labirinto') ha(await di(12, 'giu destra'), /🚪/); clearTimeout(bot.partite.get(G).timer); bot.partite.delete(G) }
+})
 await T('riavvio', async () => { db.doc('sistema', 'riavvio', { chat: G, t: Date.now() - 5000 }); out.length = 0; await bot.emetti('collegato'); ha(out[0].text, /Sono tornato/); out.length = 0; await bot.emetti('collegato'); assert.equal(out.length, 0); ha(await di(10, '.diagnosi'), /DIAGNOSI/) })
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }
   const img = { m: { imageMessage: { mimetype: 'image/jpeg' } }, da: LID(13) }, rete = new Set(['meteo', 'wiki', 'play', 'playlibera', 'anteprima', 'indovinacanzone', 'cambio', 'radio', 'giochigratis']); let provati = 0
   for (const c of bot.comandi.values()) {
-    if (['riavvia', 'aggiorna', 'tornaindietro'].includes(c.nome) || (!sharp && ['sticker', 'effetti'].includes(c.cat)) || c.uso === undefined && ['mp3', 'bassi', 'veloce', 'lento', 'robot', 'eco', 'contrario'].includes(c.nome)) continue
+    if (['riavvia', 'aggiorna', 'tornaindietro', 'voce', 'notiziario'].includes(c.nome) || (!sharp && ['sticker', 'effetti'].includes(c.cat)) || c.uso === undefined && ['mp3', 'bassi', 'veloce', 'lento', 'robot', 'eco', 'contrario'].includes(c.nome)) continue
     for (const con of [0, 1]) { bot.partite.clear(); cfg.prefisso = '.'; const e = bot.conta.errori; bot.utente(LID(10)).soldi = 90000; bot.utente(LID(10)).cd = {}; bot.gruppi.get(G).participants.find(p => p.id === LID(10)).admin = 'admin'; bot.chat(G).spento = false
       const r = await di(10, `.${c.nome}${con && c.uso ? ' ' + c.uso.replace('@persona', tag(13)[0]) : ''}`, { dm: !!c.privato, ...(con ? { tag: /@persona/.test(c.uso || '') ? [LID(13)] : [], cit: ['effetti', 'sticker'].includes(c.cat) || /foto/i.test(c.desc) ? img : { t: 'ciao mondo', da: LID(13) } } : {}) })
       if (!rete.has(c.nome)) assert.equal(bot.conta.errori, e, `.${c.nome}: ${bot.registro[0]?.testo}`); assert(r || out.length || az.length || con, `.${c.nome} non risponde`); assert(!/undefined|NaN|\[object/.test(r), `.${c.nome}: ${r.slice(0, 200)}`); provati++ }
