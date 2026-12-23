@@ -6,23 +6,23 @@ export default bot => {
   const P = () => bot.cfg.prefisso, prof = i => bot.db.leggi('utente', bot.id(i))?.profilo
   const codice = () => { let c; do { c = Array.from({ length: 4 }, () => scegli('ABCDEFGHJKLMNPQRSTUVWXYZ23456789')).join('') } while (bot.db.leggi('codice', c)); return c }
   const perCodice = c => bot.db.leggi('codice', String(c || '').toUpperCase())?.id
-  const scheda = (i, p) => `🪪 *${p.nome}*${maggiorenne(p) ? `, ${p.eta} anni\n📍 ${p.zona || '—'}` : ''}\n✨ ${p.interessi?.join(', ') || '—'}${p.bio ? '\n💬 ' + p.bio : ''}\n🔖 Codice: *${p.codice}*`
+  const scheda = (i, p) => `🪪 *${p.nome}*${maggiorenne(p) ? `, ${p.eta} anni\n📍 ${p.zona || '—'}` : ''}\n✨ ${p.interessi?.join(', ') || '—'}${p.bio ? '\n💬 ' + p.bio : ''}${bot.extraProfilo?.(i) || ''}\n🔖 Codice: *${p.codice}*`
 
   bot.cmd(['presentati', 'reg', 'registrami', 'verify'], { cat: 'community', pausa: 10, desc: 'Crea la tua scheda', uso: 'Marco, 24, Rende, musica, palestra' }, async m => {
     const x = m.resto.split(',').map(s => s.trim()).filter(Boolean), eta = +x[1]
     if (x.length < 3 || !Number.isInteger(eta)) stop(`✍️ Scrivi così:\n*${P()}presentati Marco, 24, Rende, musica, palestra*\n\n(nome, età, zona, e poi quello che ti piace)`)
     if (eta < 14 || eta > 99) stop('🔞 Per la scheda servono almeno 14 anni.')
     const nuovo = !m.u.profilo, c = m.u.profilo?.codice || codice()
-    m.u.profilo = { nome: taglia(x[0].replace(/[@\n*_~]/g, ''), 24), eta, zona: taglia(x[2], 30), interessi: x.slice(3, 9).map(s => taglia(s.toLowerCase(), 24)), codice: c, bio: m.u.profilo?.bio || '' }
+    m.u.profilo = { ...m.u.profilo, nome: taglia(x[0].replace(/[@\n*_~]/g, ''), 24), eta, zona: taglia(x[2], 30), interessi: x.slice(3, 9).map(s => taglia(s.toLowerCase(), 24)), codice: c, bio: m.u.profilo?.bio || '' }
     bot.db.doc('codice', c).id = m.chi; if (nuovo) { m.u.soldi += 500; await bot.emetti('traguardo', m, 'presentato') }
-    await m.rispondi(`${scheda(m.chi, m.u.profilo)}\n\n${nuovo ? '🎁 +500 💎 per esserti presentato!' : '✅ Scheda aggiornata.'}${eta < 18 ? '\n🔒 Sei minorenne: età e zona restano nascoste.' : ''}`)
+    await m.rispondi(`${scheda(m.chi, m.u.profilo)}\n\n${nuovo ? '🎁 +500 💎 per esserti presentato!' : '✅ Scheda aggiornata.'}\n📸 Aggiungi Instagram e il resto: *${P()}modifica*${eta < 18 ? '\n🔒 Sei minorenne: età e zona restano nascoste.' : ''}`)
   })
   bot.cmd(['cancellascheda', 'unreg'], { cat: 'community', desc: 'Elimina la tua scheda e le tue cotte' }, m => { if (!m.u.profilo) stop('Non hai una scheda.'); bot.db.elimina('codice', m.u.profilo.codice); delete m.u.profilo; delete m.u.cotte; return m.rispondi('🗑️ Scheda cancellata del tutto.') })
-  bot.cmd(['bioscheda', 'setig'], { cat: 'community', desc: 'Frase o Instagram nella scheda', uso: '@mioinstagram, amo il mare' }, m => { if (!m.u.profilo) stop(`Prima ${P()}presentati`); m.u.profilo.bio = taglia(m.resto, 120); return m.rispondi('✅ Aggiornata.') })
+  bot.cmd(['bioscheda', 'frase'], { cat: 'community', desc: 'La frase nella tua scheda', uso: 'amo il mare' }, m => { if (!m.u.profilo) stop(`Prima ${P()}presentati`); m.u.profilo.bio = taglia(m.resto, 120); return m.rispondi('✅ Aggiornata.') })
   bot.cmd(['profilo', 'scheda', 'userinfo', 'infoutente'], { cat: 'community', pausa: 4, desc: 'La tua scheda o quella di un altro', uso: '@persona' }, async m => {
-    const i = m.persona(false) || m.chi, u = bot.utente(i), p = u.profilo, L = bot.livello(u.xp)
+    const i = m.persona(false) || m.chi, u = bot.utente(i), p = u.profilo, L = bot.livello(u.xp); bot.visita?.(m, i)
     const t = `${p ? scheda(i, p) : `🪪 *${bot.nome(i)}*\n(non si è ancora presentato/a)`}\n\n⭐ Livello *${L.n}* · ${L.titolo}\n${barra(L.fatti, L.serve)} ${num(L.fatti)}/${num(L.serve)}\n💬 Messaggi: *${num(u.msg)}*\n💎 Patrimonio: *${num(u.soldi + u.banca)}*${u.sposo ? `\n💍 Con: ${bot.nome(u.sposo)}` : ''}${u.clan ? `\n🏰 Clan: ${bot.db.leggi('clan', u.clan)?.nome}` : ''}${m.gruppo ? `\n⚠️ Avvertimenti: ${bot.membro(m.chat, i).warn.length}/${m.c.maxwarn}` : ''}`
-    const img = await bot.carta?.profilo(i, u, L, await bot.foto(i)).catch(() => null); await m.rispondi(img ? { image: img, caption: t } : t)
+    const img = await bot.carta?.profilo(i, u, L, await bot.foto(i)).catch(() => null); const f = i === m.chi ? `${t}\n\n✏️ *${P()}modifica* per cambiarlo` : t; await m.rispondi(img ? { image: img, caption: f } : f)
   })
   bot.cmd(['trova', 'chi'], { cat: 'community', gruppo: 1, desc: 'Cerca persone per zona o interesse', uso: 'palestra' }, m => {
     const q = pulisci(m.resto); if (q.length < 3) stop(`Cosa cerchi? Esempio: *${P()}trova Rende*`)
