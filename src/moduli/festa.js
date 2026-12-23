@@ -71,7 +71,7 @@ export default bot => {
   bot.ogniMessaggio(async m => {
     if (!m.gruppo || m.raw.key.fromMe || m.testo.startsWith(P()) || bot.bacheca(m.chat) || Date.now() - Number(m.raw.messageTimestamp) * 1000 > 12e4) return
     const s = sett(); if (m.mb.sw?.s !== s) m.mb.sw = { s, n: 0 }; m.mb.sw.n++; const l = battito.get(m.chat) || []; l.push([Date.now(), m.chi]); battito.set(m.chat, l.slice(-400))
-    await segnaBingo(m); const T = scatole.get(m.chat); if (T && m.testo) { T.hanno[m.chi] = (T.hanno[m.chi] || 0) + 1; if (pulisci(m.testo).split(/[^a-z0-9]+/).includes(T.p)) { const n = Math.min(50, m.u.soldi); m.u.soldi -= n; T.piatto += n; T.presi[m.chi] = (T.presi[m.chi] || 0) + 1; await m.reagisci('🪤') } }
+    await segnaBingo(m); const T = scatole.get(m.chat); if (T && m.testo && !bot.partite.has(m.chat) /* chi scrive «anche io» per giocare non ci casca */) { T.hanno[m.chi] = (T.hanno[m.chi] || 0) + 1; if (pulisci(m.testo).split(/[^a-z0-9]+/).includes(T.p)) { const n = Math.min(50, m.u.soldi); m.u.soldi -= n; T.piatto += n; T.presi[m.chi] = (T.presi[m.chi] || 0) + 1; await m.reagisci('🪤') } }
   })
 
   /* ---------- la tua figurina ---------- */
