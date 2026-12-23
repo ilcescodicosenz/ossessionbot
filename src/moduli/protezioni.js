@@ -110,7 +110,7 @@ export default bot => {
         } else await bot.emetti('entrato', id, i)
       }
     }
-    if (action === 'remove') for (const i of ids) { delete c.attesa[i]; delete c.muti[i]; if (!a || a === i) await bot.emetti('uscito', id, i) }
+    if (action === 'remove') for (const i of ids) { delete c.attesa[i]; delete c.muti[i]; if (!a || !bot.isIo(a)) await bot.emetti('uscito', id, i) }
     if (c.on.avvisi && a && !bot.isIo(a) && (action === 'promote' || action === 'demote'))
       await bot.manda(id, `${action === 'promote' ? '👑 Nuovo admin' : '📉 Non è più admin'}: ${ids.map(tag).join(' ')}\nDeciso da ${tag(a)}`, { menziona: [...ids, a] })
     /* antinuke */

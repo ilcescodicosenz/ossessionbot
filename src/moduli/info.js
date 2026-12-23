@@ -18,21 +18,27 @@ export const SEZIONI = [
 export const NASCOSTI = new Set('winx animale teletrasporto bus saluta solletico coccola cuscinata capovolgi morse labirinto mascotte sayan puzza clown menuadmin menugruppo menugiochi menuowner funzionitotali id contaparole dado accetto rifiuto carta stai combatti accettocarte vabene attacca fine mossa arrendi lasciabuio segnalabuio'.split(' '))
 const cop = {}; const copertina = k => { try { return cop[k] ??= readFileSync(new URL(`../../media/${k}.jpg`, import.meta.url)) } catch { return null } }
 export default bot => {
-  const P = () => bot.cfg.prefisso, I = { cat: 'gruppo' }, aperti = new Map(), PER = 14
+  const P = () => bot.cfg.prefisso, I = { cat: 'gruppo' }, aperti = new Map()
   const viste = m => SEZIONI.filter((x, i) => i < 7 || i === 7 && m.vip || i === 8 && m.owner)
   const corto = t => { if (t.length <= 58) return t; const i = t.search(/[:(,]/); return i > 14 && i <= 58 ? t.slice(0, i).trim() : t.slice(0, 56).replace(/\s+\S*$/, '') + '…' }, nome = x => '`' + P() + x.nome + '`'
+  /* prima quelli che vale la pena provare, poi gli altri */
+  const PRIMA = 'fanta delitto pronostico intervistadoppia chidivoi accoppiata borsa stasera conosci iosono modifica profilo setig uscita boss conquista quiz spia impiccato indovinacanzone duello forza4 paghetta lavoro crimine slot blackjack top rank sposa play radio s cita brat bot memoria riassunto trascrivi meteo voce regole percorso errore idea animatore ognigiorno community aggiorna'.split(' '), peso = c => { const i = PRIMA.indexOf(c.nome); return i < 0 ? 999 : i }
   const righe = k => {
-    const c = [...bot.comandi.values()].filter(c => c.cat === k && !NASCOSTI.has(c.nome) && !bot.spentoOra(c)), fila = [['Quanto sei…', x => x.desc.startsWith('Quanto sei ')], ['Fallo a qualcuno', x => k === 'divertimento' && / qualcuno$/.test(x.desc)], ['La top 5 di oggi', x => x.desc.startsWith('I 5 più ')], ['Con una foto', x => x.desc.endsWith('(con una foto)')]], r = [], presi = new Set()
-    for (const [t, f] of fila) { const l = c.filter(x => f(x) && !presi.has(x)); if (l.length > 3) { l.forEach(x => presi.add(x)); r.push(`_${t}_\n${l.map(nome).join(' ')}`) } }
-    return [...r, ...c.filter(x => !presi.has(x)).map(x => `${nome(x)}  ${corto(x.desc)}`)]
+    const c = [...bot.comandi.values()].filter(c => c.cat === k && !NASCOSTI.has(c.nome) && !bot.spentoOra(c)).sort((a, b) => peso(a) - peso(b)), fila = [['Quanto sei…', x => x.desc.startsWith('Quanto sei ')], ['Fallo a qualcuno', x => k === 'divertimento' && / qualcuno$/.test(x.desc)], ['La top 5 di oggi', x => x.desc.startsWith('I 5 più ')], ['Con una foto', x => x.desc.endsWith('(con una foto)')]], r = [], presi = new Set()
+    for (const [t, f] of fila) { const l = c.filter(x => f(x) && !presi.has(x)); if (l.length > 3) { l.forEach(x => presi.add(x)); r.push({ t, nomi: l.map(x => P() + x.nome), p: 1 + Math.ceil(l.length / 5) }) } }
+    const altri = c.filter(x => !presi.has(x)).map(x => ({ n: P() + x.nome, d: corto(x.desc), p: 1 })); return k === 'divertimento' ? [...r, ...altri] : [...altri, ...r]
   }
-  const pagine = z => { const t = z[4].flatMap(k => righe(k).map(r => [k, r])), p = []; for (let i = 0; i < t.length; i += PER) p.push(t.slice(i, i + PER)); return p }
+  /* una pagina = un solo argomento, massimo otto righe: si legge senza strizzare gli occhi */
+  const pagine = z => { const p = []; for (const k of z[4]) { let q = null, w = 0; for (const r of righe(k)) { if (!q || w + r.p > 8 && w) { q = { k, r: [] }; w = 0; p.push(q) } q.r.push(r); w += r.p } } return p }
   const segna = (m, n, pag) => { if (aperti.size > 2000) aperti.clear(); aperti.set(m.chat + m.chi, { t: Date.now(), n, pag }) }
-  const apri = (m, n, pag = 0) => {
+  const apri = async (m, n, pag = 0) => {
     const z = viste(m)[n]; if (!z) return; const p = pagine(z); if (pag >= p.length) pag = 0; segna(m, n, pag)
-    let ult = ''; const t = `▌ *${z[1]}*   ${pag + 1}/${p.length}\n${p[pag].map(([k, r]) => { const h = k !== ult && z[4].length > 1 ? `\n*${CATEGORIE[k][1].toUpperCase()}*\n` : ''; ult = k; return h + r }).join('\n')}\n\n${p.length > 1 ? `*+* ${pag + 1 < p.length ? 'avanti' : 'da capo'}   ` : ''}*0* menu   \`${P()}aiuto nome\` spiega`
-    const i = pag ? null : copertina(z[0]); return m.rispondi(i ? { image: i, caption: t } : t)
+    const q = p[pag], tit = z[4].length > 1 && pulisci(CATEGORIE[q.k][1]) !== pulisci(z[1]) ? CATEGORIE[q.k][1] : '', nav = `${p.length > 1 ? `*+* ${pag + 1 < p.length ? 'avanti' : 'da capo'}  ·  ` : ''}*0* menu`, testa = `▌ *${z[1]}*${tit ? ` · ${tit}` : ''}   ${pag + 1}/${p.length}`
+    const img = await bot.carta?.pagina(z, tit, q.r, pag + 1, p.length).catch(e => { bot.log('errore', 'pagina: ' + e.message); return null })
+    if (img) return m.rispondi({ image: img, caption: `${testa}\n\n${q.r.map(r => r.n ? '`' + r.n + '`' : r.nomi.map(x => '`' + x + '`').join(' ')).join('  ')}\n\n${nav}\nCome si usa: \`${P()}aiuto nome\`` })
+    return m.rispondi(`${testa}\n\n${q.r.map(r => r.n ? `*${r.n}*\n> ${r.d}` : `*${r.t}*\n${r.nomi.map(x => '`' + x + '`').join(' ')}`).join('\n\n')}\n\n${nav}\nCome si usa: \`${P()}aiuto nome\``)
   }
+  const paginaDi = (m, i, t) => { const q = pulisci(t), z = viste(m)[i], k = z[4].find(k => k === q || pulisci(CATEGORIE[k]?.[1]) === q || q.length > 2 && k.startsWith(q)); return k ? Math.max(0, pagine(z).findIndex(p => p.k === k)) : 0 }
   const home = async m => {
     const v = viste(m), L = bot.livello(m.u.xp), pr = bot.percorso?.(m.u), g = bot.oraLocale(); segna(m, -1, 0)
     const dati = { nome: m.nome, livello: L.n, titolo: L.titolo, prog: L.fatti / L.serve, gemme: m.u.soldi + m.u.banca, provati: pr ? `${pr.n}/${pr.tot}` : '', ora: g.ora }
@@ -48,12 +54,12 @@ export default bot => {
   }, true)
   const cerca = (m, t) => { const q = pulisci(t), v = viste(m); if (/^[1-9]$/.test(q)) return v[q - 1] ? q - 1 : -1; const i = v.findIndex(z => pulisci(z[1]) === q || z[4].some(k => k === q || pulisci(CATEGORIE[k]?.[1]) === q)); return i >= 0 ? i : v.findIndex(z => q.length > 2 && z[4].some(k => k.startsWith(q) || distanza(k, q) < 2)) }
   bot.cmd(['menu', 'comandi', 'help', 'start'], { ...I, pausa: 3, desc: 'Il menu: scrivi un numero e si apre', uso: '2' }, m => {
-    if (!m.arg[0]) return home(m); const i = cerca(m, m.resto); if (i >= 0) return apri(m, i)
+    if (!m.arg[0]) return home(m); const i = cerca(m, m.resto); if (i >= 0) return apri(m, i, paginaDi(m, i, m.resto))
     const c = bot.alias.get(pulisci(m.arg[0])); if (c && (!c.owner || m.owner)) return spiega(m, c); stop(`Non esiste. Scrivi solo *${P()}menu*`)
   })
   const spiega = (m, c) => m.rispondi(`📖 *${P()}${c.nome}*\n\n${c.desc}\n${c.uso ? `\n✍️ Esempio: *${P()}${c.nome} ${c.uso}*` : ''}${c.alias.length ? `\n🔁 Vale anche: ${c.alias.map(a => P() + a).join(', ')}` : ''}${c.owner ? '\n👑 Solo proprietario' : c.admin ? '\n🛡️ Solo admin' : ''}${c.privato ? '\n🤫 Si usa in privato' : ''}`)
   bot.cmd(['aiuto', 'come'], { ...I, desc: 'Spiega un comando', uso: 'quiz' }, m => { const c = bot.alias.get(pulisci(m.arg[0] || '').replace(/^\W+/, '')); if (!c || c.owner && !m.owner) stop(`Esempio: *${P()}aiuto quiz*`); return spiega(m, c) })
-  for (const [n, k] of [['menuadmin', 'admin'], ['menugruppo', 'gruppo'], ['menugiochi', 'giochi'], ['menuowner', 'proprietario']]) bot.cmd(n === 'menuadmin' ? [n, 'menuadm', 'admin'] : [n], { ...I, desc: `Scorciatoia per il menu ${k}` }, m => { const i = cerca(m, k); if (i < 0) stop('🔒 Non è per te.'); return apri(m, i) })
+  for (const [n, k] of [['menuadmin', 'admin'], ['menugruppo', 'gruppo'], ['menugiochi', 'giochi'], ['menuowner', 'proprietario']]) bot.cmd(n === 'menuadmin' ? [n, 'menuadm', 'admin'] : [n], { ...I, desc: `Scorciatoia per il menu ${k}` }, m => { const i = cerca(m, k); if (i < 0) stop('🔒 Non è per te.'); return apri(m, i, paginaDi(m, i, k)) })
   bot.cmd(['ping', 'stato', 'info', 'botinfo', 'speed'], { ...I, pausa: 5, desc: 'Se il bot è sveglio e come sta' }, async m => { const t = Date.now(); await m.reagisci('🏓'); return m.rispondi(`🏓 *${Date.now() - t} ms*\n⏱️ Acceso da ${durata(Date.now() - bot.avvio)}\n👥 Gruppi: ${bot.gruppi.size}\n💬 Messaggi letti: ${num(bot.conta.messaggi)}\n⚡ Comandi eseguiti: ${num(bot.conta.comandi)}\n🧠 IA: ${bot.ai?.attiva ? 'accesa' : 'spenta'}\n💾 Memoria: ${Math.round(process.memoryUsage().rss / 1048576)} MB`) })
   bot.cmd(['funzionitotali', 'functions'], { ...I, desc: 'Quanti comandi ha il bot' }, m => m.rispondi(`⚡ *${bot.comandi.size}* comandi, più ${bot.alias.size - bot.comandi.size} nomi alternativi.`))
   bot.cmd(['supporto', 'creatore'], { ...I, desc: 'Chi gestisce il bot' }, m => m.rispondi(`👑 *${bot.cfg.nome}* è gestito da *${bot.cfg.creatore}*.\nPer un problema: *${P()}ticket messaggio*`))

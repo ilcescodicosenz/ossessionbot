@@ -52,7 +52,7 @@ export default bot => {
   }, true)
 
   const voce = k => CAMPI.find(c => c[0] === k)
-  bot.cmd(['setig', 'setinstagram', 'setinsta'], { ...C, desc: 'Aggiunge il tuo Instagram al profilo, col link', uso: 'marco.rossi' }, m => { if (!m.resto) stop(`Così: *${P()}setig marco.rossi*\nPer toglierlo: *${P()}setig via*`); return imposta(m, voce('ig'), m.resto) })
+  bot.cmd(['setig', 'setinstagram', 'setinsta', 'seting', 'setting'], { ...C, desc: 'Aggiunge il tuo Instagram al profilo, col link', uso: 'marco.rossi' }, m => { if (!m.resto) stop(`Così: *${P()}setig marco.rossi*\nPer toglierlo: *${P()}setig via*`); return imposta(m, voce('ig'), m.resto) })
   bot.cmd(['settiktok', 'settt'], { ...C, desc: 'Aggiunge il tuo TikTok al profilo, col link', uso: 'marco.rossi' }, m => { if (!m.resto) stop(`Così: *${P()}settiktok marco.rossi*`); return imposta(m, voce('tt'), m.resto) })
   bot.cmd(['ig', 'instagram'], { ...C, pausa: 3, desc: 'Il link Instagram tuo o di un altro', uso: '@persona' }, m => { const i = m.persona(false) || m.chi, p = prof(i), x = adulto(p) && p.x?.ig; return m.rispondi(x ? `📸 *${p.nome}*\n${linkIg(x)}` : i === m.chi ? `📸 Non l’hai ancora messo: *${P()}setig nome*` : '📸 Non l’ha messo nel profilo. Chiediglielo tu.') })
   bot.cmd(['umore', 'mood'], { ...C, pausa: 5, desc: 'Come stai oggi: resta sul profilo 24 ore', uso: 'voglia di uscire' }, m => { mia(m); if (!m.resto) stop(`Così: *${P()}umore voglia di uscire*`); if (pulisci(m.resto) === 'via') { delete m.u.umore; return m.rispondi('👌 Tolto.') } m.u.umore = { v: testo(50)(m.resto), t: Date.now() }; return m.rispondi(`🌡️ *${m.nome}* oggi: ${m.u.umore.v}`) })

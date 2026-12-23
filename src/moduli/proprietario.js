@@ -38,6 +38,10 @@ export default bot => {
     const p = Math.round(process.memoryUsage().rss / 1048576), l = m.gruppo && pulisci(m.arg[0]) !== 'tutto' ? [m.chat] : [...bot.gruppi.keys()], r = await bot.svuota(l); globalThis.gc?.()
     return m.rispondi(`🧹 *SESSIONI PULITE*\n\n🔑 Chiavi rifatte in ${r.chiavi} ${r.chiavi === 1 ? 'gruppo' : 'gruppi'}\n💬 Messaggi tolti dalla memoria: ${r.memoria}\n⏳ Attese azzerate: ${r.attese}\n🎮 Partite bloccate chiuse: ${r.partite}\n🖥️ Memoria usata: ${p} MB\n\nIl bot è rimasto collegato. Utile se qualcuno vede «In attesa del messaggio».`)
   })
+  bot.cmd(['riparami', 'errori'], { ...O, desc: 'Gli errori del bot, e come farli arrivare a chi lo cura', uso: 'codice GitHub' }, async m => {
+    const S = bot.segnala; if (m.arg[0]) { if (!S) stop('Non disponibile qui.'); if (m.gruppo) { await bot.sock.sendMessage(m.chat, { delete: m.raw.key }).catch(() => { }); stop('🔐 Mai nel gruppo: annulla quel codice su GitHub, creane un altro e mandamelo in privato.') } try { await S.imposta(m.arg[0]) } catch (e) { stop('⚠️ ' + e.message) } return m.rispondi('🔧 Fatto: da adesso ogni errore del bot arriva da solo su GitHub, senza nomi, numeri o messaggi.\n\n🔐 Ora cancella il messaggio col codice.') }
+    const l = [...bot.db.tutti('guasti')].map(x => x[1]).filter(x => Date.now() - x.t < 7 * 864e5).sort((a, b) => b.t - a.t).slice(0, 12); return m.rispondi(`🔧 *ERRORI DEGLI ULTIMI 7 GIORNI*\n\n${l.length ? l.map(x => `▸ *${x.dove}* ×${x.n}\n${x.msg.slice(0, 120)}`).join('\n') : 'Nessuno. Tutto liscio.'}\n\n${S?.attiva ? '🟢 Arrivano da soli su GitHub.' : '⚪ Non arrivano ancora da soli su GitHub.'}`)
+  })
   let occupato = false
   bot.cmd(['aggiorna', 'update', 'aggiornabot'], { ...O, desc: 'Scarica da GitHub la versione nuova e riavvia' }, async m => {
     if (!bot.aggiornatore) stop('Non disponibile qui.'); if (occupato) stop('⏳ Sto già aggiornando.'); occupato = true

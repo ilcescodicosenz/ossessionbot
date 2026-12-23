@@ -23,6 +23,7 @@ export const INTERRUTTORI = {
   captcha: ['Chi entra deve dimostrare di essere una persona', false],
   benvenuto: ['Saluta chi entra', true],
   addio: ['Saluta chi esce', true],
+  cronologia: ['Chi entra riceve gli ultimi messaggi del gruppo', false],
   avvisi: ['Annuncia nuovi admin e admin rimossi', true],
   ia: ['Risponde con l’IA a chi lo tagga o gli risponde', true],
   sorprese: ['Ogni tanto cade un pacco: vince il più veloce', true],
@@ -155,6 +156,7 @@ export class Bot {
   async emetti(ev, ...a) { for (const f of this.eventi[ev] || []) try { await f(...a) } catch (e) { this.guasto(ev, e) } }
   guasto(dove, e) {
     if (e?.muto) return
+    this.segnala?.manda(dove, e).catch(() => { })
     const t = `${dove}: ${e?.message || e}`.slice(0, 300), ora = Date.now(), v = this.detti ??= new Map() // il problema lo sa solo il proprietario, senza ripetizioni
     if (!(v.get(t) > ora - 216e5) && !(v.get('') > ora - 6e5)) { v.set(t, ora); v.set('', ora); if (v.size > 200) v.clear(); setTimeout(() => this.avvisaOwner?.(`🛠️ *Problema nel bot*\n${t}\n\nNel gruppo non ho scritto niente.`)?.catch(() => { }), 0) } this.conta.errori++; this.log('errore', `${dove}: ${e?.message || e}`); if (process.env.DEBUG) console.error(e) }
   async battito() { for (const f of this.minuto) try { await f() } catch (e) { this.guasto('orologio', e) } }
@@ -218,6 +220,7 @@ export class Bot {
   }
   async rispondiErrore(m, e, dove) {
     if (e instanceof ErroreUtente) return m?.rispondi(e.message).catch(() => { })
+    if (/fetch failed|network|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted|^rete$/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) { this.log('rete', `${dove}: ${e.message}`); if (m && dove !== 'messaggio') await m.rispondi('🌐 Il servizio esterno non risponde. Riprova tra poco.').catch(() => { }); return }
     this.guasto(dove, e)
     if (dove !== 'messaggio' && m?.gruppo) return m.reagisci('⚠️')
     if (dove !== 'messaggio' && m) await m.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.' + (m.owner ? `\n\nMotivo: ${String(e?.message || e).slice(0, 200)}` : '')).catch(() => { })
@@ -234,6 +237,8 @@ export class Bot {
       const q = 'boh' + m.chat; if ((this.cd.get(q) || 0) > Date.now()) return; this.cd.set(q, Date.now() + 5000)
       this.log('sconosciuto', this.cfg.prefisso + nome.slice(0, 30))
       const v = nome.length < 4 ? null : [...this.alias].filter(([a, c]) => a.length > 3 && (m.owner || !c.owner)).map(x => x[0]).map(a => [distanza(nome, a), a]).sort((a, b) => a[0] - b[0])[0]
+      /* sbagliato di una lettera sola e comando innocuo: si capisce e si fa */
+      if (v && v[0] === 1 && nome.length > 4) { const k = this.alias.get(v[1]); if (!k.admin && !k.owner && !['soldi', 'relazioni'].includes(k.cat) && !/^(cancella|annulla|dimentica|lascia)/.test(k.nome)) { m.testo = this.cfg.prefisso + v[1] + corpo.slice(parola.length); return this.esegui(m) } }
       if (m.gruppo && !(v && v[0] <= (nome.length > 6 ? 2 : 1))) return m.reagisci('❓')
       return m.rispondi(v && v[0] <= (nome.length > 6 ? 2 : 1) ? `🤔 Forse volevi *${this.cfg.prefisso}${v[1]}*?` : `❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
     }
