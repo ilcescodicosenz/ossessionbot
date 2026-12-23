@@ -8,6 +8,7 @@ import { Bot } from './src/core.js'
 import { carica } from './src/carica.js'
 import { pannello } from './src/pannello.js'
 import { Aggiornatore } from './src/aggiorna.js'
+import { Segnala } from './src/segnala.js'
 import { Telegram } from './src/telegram.js'
 import { lib, Collegamento } from './src/wa.js'
 
@@ -19,6 +20,7 @@ bot.cartella = radice
 bot.aggiornatore = new Aggiornatore(radice, cfg.aggiornaDa)
 const wa = new Collegamento(bot, dati)
 let esco; bot.esci = async c => { if (esco) return; esco = true; setTimeout(() => process.exit(c), 8000); try { db.salva() } catch { } await wa.chiudi(); try { db.chiudi() } catch { } process.exit(c) }
+new Segnala(bot, cfg.aggiornaDa.split('/').slice(0, 2).join('/'))
 const tele = new Telegram(bot, wa); tele.avvia(); setInterval(() => tele.guarda().catch(() => { }), 20000)
 const apri = u => { if (process.env.NIENTE_BROWSER || process.env.TERMUX_VERSION) return; const [c, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', u]] : process.platform === 'darwin' ? ['open', [u]] : ['xdg-open', [u]]; spawn(c, a, { stdio: 'ignore', detached: true }).on('error', () => { }).unref() }
 

@@ -11,25 +11,34 @@ export default bot => {
   let pronto = false; const elenco = chat => bot.membri(chat).filter(i => !bot.isIo(i))
   bot.presenti = () => { if (!pronto) return; for (const [id, g] of bot.gruppi) if (!bot.bacheca(id) && g.participants?.length > 1) { const D = bot.db.doc('presenti', id), l = elenco(id); if (l.length !== D.l?.length || l.some((x, i) => x !== D.l[i])) D.l = l } }
   bot.recupera = async () => { for (const id of [...bot.gruppi.keys()]) { const l = bot.db.leggi('presenti', id)?.l; if (!l || bot.bacheca(id)) continue; const c = new Set(l.map(x => bot.id(x))), n = elenco(id).filter(x => !c.has(x)); if (n.length && n.length < Math.max(60, l.length)) await bot.emetti('membri', { id, participants: n.map(x => ({ id: x })), action: 'add' }) } pronto = true; bot.presenti() }
+  /* WhatsApp non segnala tutti gli ingressi e le uscite (per esempio dalla community): ogni tanto rilegge l'elenco e si accorge da solo */
+  let rivede = false
+  bot.rivedi = async id => { if (!pronto || rivede) return; rivede = true; try { const L = id ? [id] : [...bot.gruppi.keys()].filter(x => !bot.bacheca(x) && !bot.chat(x).spento && (bot.chat(x).on.benvenuto || bot.chat(x).on.addio)).slice(0, 8)
+    for (const x of L) { const vecchi = bot.db.leggi('presenti', x)?.l; if (!vecchi) continue; const g = await bot.gruppo(x, true).catch(() => null), ora = g && elenco(x); if (!ora || ora.length < vecchi.length * .7) continue /* lettura a metà: non fidarsi */; const V = new Set(vecchi.map(y => bot.id(y))), O = new Set(ora), n = ora.filter(y => !V.has(y)), u = [...V].filter(y => !O.has(y)); if (n.length && n.length < 60) await bot.emetti('membri', { id: x, participants: n.map(y => ({ id: y })), action: 'add' }); if (u.length && u.length < 60) await bot.emetti('membri', { id: x, participants: u.map(y => ({ id: y })), action: 'remove' }) } } finally { rivede = false } }
+  let ultimo = 0; bot.ogniMinuto(() => { if (Date.now() - ultimo < 40000) return; ultimo = Date.now(); return bot.rivedi() })
+  bot.ogniMessaggio(m => { if (m.gruppo && !m.raw.key.fromMe && !bot.parte(m.chat, m.chi) && Date.now() - (bot.visto?.get(m.chi) || 0) > 6e4) { (bot.visto ??= new Map()).set(m.chi, Date.now()); if (bot.visto.size > 500) bot.visto.clear(); bot.rivedi(m.chat).catch(() => { }) } })
   bot.su('collegato', () => bot.recupera()); bot.su('membri', () => bot.presenti()); bot.ogniMinuto(() => bot.presenti())
   const metti = (t, id, chat) => { const g = bot.gruppi.get(chat), u = bot.db.leggi('utente', id), mb = bot.db.leggi('membro', chat + '|' + id); return t.replaceAll('{nome}', tag(id)).replaceAll('{gruppo}', g?.subject || '').replaceAll('{numero}', num(g?.participants?.length || 0)).replaceAll('{regole}', bot.chat(chat).regole || '').replaceAll('{messaggi}', num(mb?.msg || 0)).replaceAll('{tempo}', mb?.entrato ? durata(Date.now() - mb.entrato) : 'un po’').replaceAll('{p}', P()) }
   /* chi entra o esce insieme viene salutato insieme: un messaggio solo */
-  const inCoda = (tipo, chat, id, fai) => { const k = tipo + chat; let q = code.get(k); if (q) { if (!q.includes(id)) q.push(id); return } q = [id]; code.set(k, q); const via = async () => { code.delete(k); try { await fai(chat, q) } catch (e) { bot.guasto(tipo, e) } }; if (!bot.attesaSaluti) return via(); setTimeout(via, bot.attesaSaluti).unref?.() }
-  const manda = async (chat, ids, t, carta) => { const img = await carta?.catch(e => { bot.log('errore', 'saluto: ' + e.message); return null }); await bot.manda(chat, img ? { image: img, caption: t, mentions: ids.map(i => bot.jidMenzione(chat, i)) } : t, { menziona: ids, auto: true }) }
+  const inCoda = (tipo, chat, id, fai) => { const k = tipo + chat; let q = code.get(k); if (q) { if (!q.includes(id)) q.push(id); return }
+    /* il primo viene salutato subito; se nei secondi dopo ne arrivano altri, escono in un messaggio solo */
+    q = []; code.set(k, q); const via = async l => { try { await fai(chat, l) } catch (e) { bot.guasto(tipo, e) } }; setTimeout(() => { code.delete(k); if (q.length) via(q) }, bot.attesaSaluti).unref?.(); return via([id]) }
+  const foto = i => Promise.race([bot.foto(i).catch(() => null), new Promise(r => setTimeout(() => r(null), bot.attesaFoto ?? 2500).unref?.())])
+  const manda = async (chat, ids, t, carta) => { const img = await carta?.catch(e => { bot.log('errore', 'saluto: ' + e.message); return null }); await bot.manda(chat, img ? { image: img, caption: t, mentions: ids.map(i => bot.jidMenzione(chat, i)) } : t, { menziona: ids, auto: true, urgente: true }) }
   const inizio = c => `\n\n*Per cominciare*\n🪪 *${P()}iosono* · quattro domande e hai il profilo\n📸 *${P()}setig nome* · il tuo Instagram, col link\n🎲 *${P()}menu* · tutto quello che si può fare${c.regole ? `\n📜 *${P()}regole* · due minuti, poi sei a posto` : ''}`
-  bot.su('entrato', (chat, id) => { const c = bot.chat(chat); if (!c.on.benvenuto || bot.bacheca(chat)) return; const g = bot.oraLocale().giorno; if (c.arrivi?.g !== g) c.arrivi = { g, n: 0 }; const mb = bot.membro(chat, id); if (Date.now() - (mb.accolto || 0) < 6e5) return; mb.accolto = Date.now(); c.arrivi.n++
+  bot.su('entrato', (chat, id) => { const c = bot.chat(chat); if (!c.on.benvenuto || bot.bacheca(chat)) return; bot.membro(chat, id).salutato = 0; const g = bot.oraLocale().giorno; if (c.arrivi?.g !== g) c.arrivi = { g, n: 0 }; const mb = bot.membro(chat, id); if (Date.now() - (mb.accolto || 0) < 9e4) return; mb.accolto = Date.now(); c.arrivi.n++
     return inCoda('benvenuto', chat, id, async (chat, ids) => {
       ids = ids.filter(i => bot.parte(chat, i)); if (!ids.length) return; const G = bot.gruppi.get(chat), n = G?.participants?.length || 0
       if (ids.length > 1) return manda(chat, ids, `👋 *Benvenuti* ${ids.map(tag).join(' ')}!\nSiete arrivati in ${ids.length}: ora siamo *${num(n)}*.\n\n💬 ${scegli(DOMANDE)}${inizio(c)}`)
       const t = c.testoBenvenuto ? metti(c.testoBenvenuto, ids[0], chat) : `👋 *Benvenuto/a* ${tag(ids[0])}!\n${scegli(ARRIVO)}\n\n💬 ${scegli(DOMANDE)}${inizio(c)}`
-      return manda(chat, ids, t, bot.foto(ids[0]).then(f => bot.carta?.saluto(ids[0], G, f, { su: 'Benvenuto/a', celle: [[num(n), 'persone qui'], [num(c.arrivi.n), 'arrivi di oggi']] })))
+      return manda(chat, ids, t, foto(ids[0]).then(f => bot.carta?.saluto(ids[0], G, f, { su: 'Benvenuto/a', celle: [[num(n), 'persone qui'], [num(c.arrivi.n), 'arrivi di oggi']] })))
     }) })
-  bot.su('uscito', (chat, id) => { const c = bot.chat(chat); if (!c.on.addio || bot.bacheca(chat) || bot.isIo(id)) return
+  bot.su('uscito', (chat, id) => { const c = bot.chat(chat); if (!c.on.addio || bot.bacheca(chat) || bot.isIo(id)) return; const mu = bot.membro(chat, id); if (Date.now() - (mu.salutato || 0) < 9e4) return; mu.salutato = Date.now(); mu.accolto = 0
     return inCoda('addio', chat, id, async (chat, ids) => {
       ids = ids.filter(i => !bot.parte(chat, i)); if (!ids.length) return; const G = bot.gruppi.get(chat), n = G?.participants?.length || 0
       if (ids.length > 1) return manda(chat, ids, `👋 Ci salutano in ${ids.length}: ${ids.slice(0, 20).map(tag).join(' ')}\nRestiamo in *${num(n)}*, i migliori.`)
       const mb = bot.db.leggi('membro', chat + '|' + ids[0]), t = c.testoAddio ? metti(c.testoAddio, ids[0], chat) : `👋 ${tag(ids[0])} ha lasciato il gruppo.\n${scegli(ADDIO)}`
-      return manda(chat, ids, t, bot.foto(ids[0]).then(f => bot.carta?.saluto(ids[0], G, f, { su: 'Ci saluta', tinta: '#ff9d3c', celle: [[num(mb?.msg || 0), 'messaggi scritti'], [mb?.entrato ? durata(Date.now() - mb.entrato).split(' ')[0] : num(n), mb?.entrato ? 'nel gruppo' : 'persone qui']] })))
+      return manda(chat, ids, t, foto(ids[0]).then(f => bot.carta?.saluto(ids[0], G, f, { su: 'Ci saluta', tinta: '#ff9d3c', celle: [[num(mb?.msg || 0), 'messaggi scritti'], [mb?.entrato ? durata(Date.now() - mb.entrato).split(' ')[0] : num(n), mb?.entrato ? 'nel gruppo' : 'persone qui']] })))
     }) })
 
   /* ---------- errori e idee ---------- */

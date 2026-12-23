@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, copyFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-export const BASE = { nome: 'Ossession Bot', creatore: 'Cesco', proprietari: [], fondatori: [], aggiornaDa: 'ilcescodicosenz/ossessionbot/v3', prefisso: '.', fuso: 'Europe/Rome', citta: 'Cosenza', rifiutaChiamate: true, autoAggiorna: true, privatoAltri: false, iaPrivato: false, porta: 3330, numeroBot: '', telegram: { token: '', chat: 0, segreto: '', nome: '' }, youtube: '', ia: { groq: '', gemini: '', openrouter: '' } }
+export const BASE = { nome: 'Ossession Bot', creatore: 'Cesco', proprietari: [], fondatori: [], aggiornaDa: 'ilcescodicosenz/ossessionbot/v3', prefisso: '.', fuso: 'Europe/Rome', citta: 'Cosenza', rifiutaChiamate: true, autoAggiorna: true, privatoAltri: false, iaPrivato: false, porta: 3330, numeroBot: '', telegram: { token: '', chat: 0, segreto: '', nome: '' }, youtube: '', github: '', ia: { groq: '', gemini: '', openrouter: '' } }
 export function apriConfig(file, fond) {
   let c = {}
   if (existsSync(file)) try { c = JSON.parse(readFileSync(file, 'utf8')) } catch { copyFileSync(file, file + '.rotto'); console.log('⚠️ Impostazioni illeggibili: riparto da quelle di base (copia in ' + file + '.rotto)') }
