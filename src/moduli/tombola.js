@@ -1,0 +1,38 @@
+// La tombola con la smorfia: ognuno la sua cartella, il bot estrae, segna e paga.
+import { stop } from '../core.js'
+import { tag, mescola, num, pulisci } from '../util.js'
+const S = 'l’Italia|la bambina|la gatta|il maiale|la mano|occhi bassi|il vaso|la Madonna|la figliata|i fagioli|i topolini|il soldato|Sant’Antonio|l’ubriaco|il ragazzo|il sedere|la disgrazia|il sangue|la risata|la festa|la donna|il pazzo|lo scemo|le guardie|Natale|Nannina|il pitale|la scollatura|il padre dei bambini|le palle del tenente|il padrone di casa|il capitone|gli anni di Cristo|la testa|l’uccellino|le nacchere|il monaco|le botte|la corda al collo|la noia|il coltello|il caffè|la donna al balcone|la prigione|il vino buono|i soldi|il morto|il morto che parla|la carne|il pane|il giardino|la mamma|il vecchio|il cappello|la musica|la caduta|il gobbo|il pacco|i peli|il lamento|il cacciatore|il morto ammazzato|la sposa|la marsina|il pianto|le due zitelle|il totano nella chitarra|la zuppa cotta|sottosopra|il palazzo|l’uomo da poco|la meraviglia|l’ospedale|la grotta|Pulcinella|la fontana|le gambe delle donne|la bella figliola|il ladro|la bocca|i fiori|la tavola imbandita|il maltempo|la chiesa|le anime del purgatorio|la bottega|i pidocchi|i caciocavalli|la vecchia|la paura'.split('|')
+const PREMI = [['Ambo', 2, .1], ['Terno', 3, .15], ['Quaterna', 4, .2], ['Cinquina', 5, .25], ['Tombola', 15, .3]]
+/** una cartella vera: 3 righe da 5 numeri, colonne per decina, numeri in ordine */
+export function cartella() {
+  for (; ;) {
+    const righe = [0, 1, 2].map(() => new Set(mescola([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 5))), c = [[], [], []]
+    if ([0, 1, 2, 3, 4, 5, 6, 7, 8].some(k => !righe.some(r => r.has(k)))) continue
+    for (let k = 0; k < 9; k++) { const da = k ? k * 10 : 1, a = k === 8 ? 90 : k * 10 + 9, q = righe.map((r, i) => r.has(k) ? i : -1).filter(i => i >= 0), n = mescola(Array.from({ length: a - da + 1 }, (_, i) => da + i)).slice(0, q.length).sort((x, y) => x - y); q.forEach((i, j) => { c[i][k] = n[j] }) }
+    return c.map(r => Array.from({ length: 9 }, (_, k) => r[k] || 0))
+  }
+}
+export default bot => {
+  const P = () => bot.cfg.prefisso, d = '💎', COSTO = 100
+  bot.tombolaPausa = 13000
+  const testo = (c, u) => '```' + c.map(r => r.map(n => n ? (u.has(n) ? '●'.padStart(2) : String(n).padStart(2)) : ' ·').join(' ')).join('\n') + '```'
+  bot.cmd(['tombola', 'tombolata'], { cat: 'serate', gruppo: 1, pausa: 20, desc: 'La tombola con la smorfia: ambo, terno e via' }, async m => {
+    const g = bot.gara(m, 75, () => inizia()), gio = new Map(), usciti = new Set(); let sacco = mescola(Array.from({ length: 90 }, (_, i) => i + 1)), fase = 0, piatto = 500, partita = false
+    const entra = x => { if (gio.has(x.chi)) return false; if (gio.size >= 40 || x.u.soldi < COSTO) return null; x.u.soldi -= COSTO; piatto += COSTO; gio.set(x.chi, cartella()); return true }
+    const vedi = async x => { const c = gio.get(x.chi); if (!c) return; const img = await bot.carta?.tombola(x.nome, c, usciti).catch(() => null), t = `🎟️ *Cartella di ${x.nome}*`; await x.rispondi(img ? { image: img, caption: t } : `${t}\n${testo(c, usciti)}`) }
+    g.testo = async (x, t) => { if (!partita && /^(io|gioco|cartella|ci sto)$/.test(t)) { const r = entra(x); if (r === null) return x.reagisci('💸'); if (r) { await x.reagisci('🎟️') } if (t === 'cartella') await vedi(x); return } if (partita && t === 'cartella') return vedi(x) }
+    g.fine = () => { clearTimeout(g.timer) }
+    async function inizia() { if (gio.size < 2) { for (const i of gio.keys()) bot.utente(i).soldi += COSTO; g.via(); return bot.manda(m.chat, '🎟️ Tombola annullata: servono almeno due persone. Gemme restituite.') } partita = true; await bot.manda(m.chat, `🎟️ *SI PARTE!* ${gio.size} cartelle, piatto da *${num(piatto)}* ${d}\n\nSegno io i numeri. Per vedere la tua cartella scrivi *cartella*.`); prossimo() }
+    const prossimo = () => { g.timer = setTimeout(() => { if (g.vivo()) estrai().catch(e => { g.via(); bot.guasto('tombola', e) }) }, bot.tombolaPausa); g.timer.unref?.() }
+    async function estrai() {
+      const n = [], vinti = []
+      for (let i = 0; i < 5 && sacco.length && fase < PREMI.length; i++) {
+        const x = sacco.pop(); usciti.add(x); n.push(x)
+        for (; fase < PREMI.length;) { const [nome, q, quota] = PREMI[fase], v = [...gio].filter(([, c]) => q === 15 ? c.flat().every(z => !z || usciti.has(z)) : c.some(r => r.filter(z => z && usciti.has(z)).length >= q)).map(z => z[0]); if (!v.length) break; const p = Math.floor(piatto * quota / v.length); v.forEach(z => { bot.utente(z).soldi += p }); vinti.push([nome, v, p]); fase++; if (q !== 15) break }
+      }
+      const fine = fase >= PREMI.length; if (fine) g.via()
+      await bot.manda(m.chat, `🔢 ${n.map(x => `*${x}* ${S[x - 1]}`).join('\n🔢 ')}${vinti.length ? '\n\n' + vinti.map(([nome, v, p]) => `🎉 *${nome.toUpperCase()}!* ${v.map(tag).join(' ')} · +${num(p)} ${d}${v.length > 1 ? ' a testa' : ''}`).join('\n') : ''}\n\n${fine ? `🏁 Finita in ${usciti.size} numeri. Rivincita? *${P()}tombola*` : `Usciti ${usciti.size}, si gioca per: *${PREMI[fase][0].toLowerCase()}*`}`, { menziona: vinti.flatMap(x => x[1]), auto: true }); if (!fine) prossimo()
+    }
+    entra(m); await m.scrivi(`🎟️ *TOMBOLA!* Apre ${m.nome}\n\nScrivi *io* per una cartella (${COSTO} ${d}, tutte nel piatto).\nIl banco ci mette 500 ${d}. Si parte tra 75 secondi.`)
+  })
+}

@@ -3,8 +3,8 @@ import { stop } from '../core.js'
 import { tag, scegli, mescola, num, barra } from '../util.js'
 import { SEZIONI, NASCOSTI } from './info.js'
 const GRADI = [[10, 'Curioso', 300], [25, 'Esploratore', 800], [50, 'Intenditore', 2000], [100, 'Maestro', 5000], [150, 'Ossessionato', 10000]]
-const GIORNO = 'fanta intervistadoppia censimento oroscopo pianob arrostiscimi iosono modifica conosci umore delitto bluff pronostico accoppiata interrogatorio tabu chidivoi borsa stasera conquista spia boss pacchetto wrapped giornale giuria storia affini forza4 duello scacchi uno impiccato quiz bandiera centopersone indovinacanzone sorte aura amore crimine rigore miniera brat cita voce luogo meteo'.split(' ')
-const SERE = [['Domenica', 'borsa', 'Come ha chiuso la borsa del gruppo'], ['Lunedì', 'chidivoi', 'Chi di voi…?'], ['Martedì', 'delitto', 'Delitto di mezzanotte'], ['Mercoledì', 'preferisci', 'Preferiresti…'], ['Giovedì', 'accoppiata', 'Accoppiata del giorno'], ['Venerdì', 'stasera', 'Chi esce stasera?'], ['Sabato', 'delitto', 'Delitto di mezzanotte']]
+const GIORNO = 'tombola cincin fanta legami fiamme processo cacciafoto stima proverbio annunci intervistadoppia censimento oroscopo pianob arrostiscimi iosono modifica conosci umore delitto bluff pronostico accoppiata interrogatorio tabu chidivoi borsa stasera conquista spia boss pacchetto wrapped giornale giuria storia affini forza4 duello scacchi uno impiccato quiz bandiera centopersone indovinacanzone sorte aura amore crimine rigore miniera brat cita voce luogo meteo'.split(' ')
+const SERE = [['Domenica', 'borsa', 'Come ha chiuso la borsa del gruppo'], ['Lunedì', 'stima', 'Chi si avvicina di più?'], ['Martedì', 'delitto', 'Delitto di mezzanotte'], ['Mercoledì', 'preferisci', 'Preferiresti…'], ['Giovedì', 'accoppiata', 'Accoppiata del giorno'], ['Venerdì', 'stasera', 'Chi esce stasera?'], ['Sabato', 'delitto', 'Delitto di mezzanotte']]
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', I = { cat: 'gruppo' }
   const buoni = () => [...bot.comandi.values()].filter(c => !c.owner && !c.admin && !['admin', 'protezioni', 'proprietario'].includes(c.cat) && !NASCOSTI.has(c.nome) && !bot.spentoOra(c) && c.nome !== 'cancellascheda')
@@ -25,7 +25,7 @@ export default bot => {
   bot.cmd(['palinsesto', 'settimana'], { cat: 'serate', gruppo: 1, desc: 'Cosa succede ogni sera nel gruppo' }, m => { const o = new Date(bot.oraLocale().giorno).getUTCDay(); return m.rispondi(`🌙 *OGNI SERA ALLE 21:30*\n\n${[1, 2, 3, 4, 5, 6, 0].map(i => `${i === o ? '▸ *' : '   '}${SERE[i][0]}: ${SERE[i][2]}${i === o ? '*' : ''}`).join('\n')}\n\nParte solo se il gruppo è sveglio.${m.c.on.serate ? '' : `\n🔴 Ora è spento: *${P()}attiva serate*`}`) })
 
   /* lancia un comando come se l'avesse scritto il gruppo */
-  bot.lancia = async (chat, nome) => { const c = bot.comandi.get(nome), io = bot.id(bot.sock.user.lid || bot.sock.user.id), manda = (x, o) => bot.manda(chat, x, o); await c.fai({ chat, chi: io, gruppo: true, c: bot.chat(chat), u: {}, mb: {}, arg: [], resto: '', testo: '', citati: [], nome: bot.cfg.nome, tag: tag(io), persona: () => null, scrivi: manda, rispondi: manda, reagisci: async () => { } }) }
+  bot.lancia = async (chat, nome, resto = '') => { const c = bot.comandi.get(nome), io = bot.id(bot.sock.user.lid || bot.sock.user.id), manda = (x, o) => bot.manda(chat, x, o); await c.fai({ chat, chi: io, gruppo: true, c: bot.chat(chat), u: {}, mb: {}, arg: resto.split(/\s+/).filter(Boolean), resto, testo: '', citati: [], nome: bot.cfg.nome, tag: tag(io), persona: () => null, scrivi: manda, rispondi: manda, reagisci: async () => { } }) }
   const sveglio = (chat, ore) => bot.membri(chat).some(i => !bot.isIo(i) && Date.now() - (bot.db.leggi('membro', chat + '|' + i)?.ultimo || 0) < ore * 36e5)
   bot.serata = async () => {
     const l = bot.oraLocale(), min = l.h * 60 + l.min
