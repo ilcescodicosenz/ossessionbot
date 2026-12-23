@@ -88,7 +88,7 @@ export default bot => {
   const SCUSE = 'Scusate per i messaggi di prima: è stato un errore del bot, non volevamo fare spam. Il problema è risolto e qui non scriverà più. Grazie della pazienza!'
   bot.attesaStoria = 20000; let ritira = false
   bot.cmd(['puliscicommunity', 'pulisci'], { cat: 'proprietario', owner: 1, desc: 'Cancella i messaggi del bot nella community', uso: 'scuse' }, async m => {
-    if (ritira) stop('⏳ Lo sto già facendo.'); const b = [...bot.gruppi.values()].filter(g => bot.bacheca(g.id)); if (!b.length) stop('Non vedo nessuna community.')
+    if (ritira) stop('⏳ Lo sto già facendo.'); await bot.rileggi(); const b = [...bot.gruppi.values()].filter(g => bot.bacheca(g.id)); if (!b.length) stop('Non vedo nessuna community.')
     const fermi = b.filter(g => !bot.ioAdmin(g.id)); for (const g of fermi) await bot.gruppo(g.id, true).catch(() => { }); const ok = b.filter(g => bot.ioAdmin(g.id)); if (!ok.length) stop('🔒 Nella community non sono admin e non posso cancellare. Rimettimi admin solo per un minuto e riscrivi il comando: adesso lì non scrivo più da solo.')
     ritira = true; const chat = new Set(ok.map(g => g.id)), trovati = new Map(), vecchio = new Map(), mio = k => k?.fromMe && /^3EB0[0-9A-F]{18,}$/.test(k.id || '')
     const note = [], prova = async (cosa, f) => { try { return await f() } catch (e) { note.push(`${cosa}: ${String(e?.message || e).slice(0, 120)}`); bot.log('errore', `pulizia, ${cosa}: ${e?.message || e}`) } }
