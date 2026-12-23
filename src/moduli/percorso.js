@@ -30,7 +30,7 @@ export default bot => {
   bot.serata = async () => {
     const l = bot.oraLocale(), min = l.h * 60 + l.min
     for (const id of bot.gruppi.keys()) {
-      const c = bot.db.leggi('chat', id); if (!c || c.spento || !c.on.serate || !c.on.giochi || c.on.modoadmin) continue; const f = bot.db.doc('fatti', id)
+      if (!bot.daSolo(id, 'serate') || !bot.chat(id).on.giochi) continue; const f = bot.db.doc('fatti', id)
       if (min >= 800 && min < 860 && f.delg !== l.giorno) { f.delg = l.giorno; if (!sveglio(id, 24)) continue; const x = bot.delGiorno(), v = bot.aggiornatore?.qui(), nuovo = v?.versione && f.ver !== v.versione && v.novita; if (v) f.ver = v.versione; await bot.manda(id, `🎯 *OGGI SI PROVA*\n*${P()}${x.nome}${x.uso ? ' ' + x.uso : ''}*\n${x.desc}\n\n+300 ${d} a chi lo usa entro mezzanotte.${nuovo ? `\n\n✨ *Novità nel bot*\n${v.novita}` : ''}`) }
       if (min >= 1290 && min < 1330 && f.sera !== l.giorno && sveglio(id, 2)) { if (bot.partite.has(id)) continue; f.sera = l.giorno; try { await bot.lancia(id, SERE[new Date(l.giorno).getUTCDay()][1]) } catch (e) { bot.log('errore', 'serata: ' + e.message) } }
     }

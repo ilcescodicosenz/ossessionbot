@@ -41,7 +41,6 @@ export default bot => {
   bot.animaAttesa = () => tra(4000, 11000)
   const ora = () => { const l = bot.oraLocale(); return { ...l, min: l.h * 60 + l.min } }
   const sveglio = l => l.min >= 540 || l.min < 30
-  const acceso = c => c && !c.spento && c.on.animatore && !c.on.modoadmin
   const liv = c => LIVELLI[c.anima] || LIVELLI.medio
   const nuovoGiorno = a => { const g = bot.oraLocale(Date.now() - 5 * 36e5).giorno; if (a.g !== g) Object.assign(a, { g, oggi: 0, ignorati: 0 }) }
   const pulita = t => { t = String(t || '').trim().replace(/^["«]|["»]$/g, '').replace(new RegExp('^' + bot.cfg.nome + '\\s*:\\s*', 'i'), ''); return !t || /\bSALTA\b/.test(t) || /https?:|www\.|(?:\d[\s.-]?){7,}|@/i.test(t) || t.startsWith(P()) ? '' : taglia(t, 320) }
@@ -55,7 +54,7 @@ export default bot => {
 
   /* si infila nel discorso, continua se gli danno corda, risponde quando lo nominano */
   bot.ogniMessaggio(async m => {
-    if (!m.gruppo || m.raw.key.fromMe || !m.testo || m.testo.startsWith(P()) || !acceso(m.c)) return; const a = D(m.chat), L = liv(m.c); nuovoGiorno(a); a.n++; a.ignorati = 0; a.ult = Date.now()
+    if (!m.gruppo || m.raw.key.fromMe || !m.testo || m.testo.startsWith(P()) || !bot.daSolo(m.chat, 'animatore')) return; const a = D(m.chat), L = liv(m.c); nuovoGiorno(a); a.n++; a.ignorati = 0; a.ult = Date.now()
     if (bot.partite.has(m.chat) || !sveglio(ora()) || m.citati.some(i => bot.isIo(i)) || m.cit?.io || Date.now() - Number(m.raw.messageTimestamp) * 1000 > 9e4) return
     if (/(ahah|hahah|😂|🤣){1,}/i.test(m.testo) && caso(14) === 0 && Date.now() - (a.r || 0) > 3e5) { a.r = Date.now(); return m.reagisci(scegli(['😂', '💀', '🔥', '👀'])) }
     if (!bot.ai?.attiva || teso(m.chat)) return; const min = (Date.now() - a.t) / 6e4, nome = pulisci(bot.cfg.nome).split(' ')[0], chiamato = new RegExp(`\\b(bot|${nome.replace(/\W/g, '')})\\b`).test(pulisci(m.testo))
@@ -68,7 +67,7 @@ export default bot => {
   bot.anima = async () => {
     const l = ora(); if (!(l.min >= 600 && l.min < 1410) || l.min >= 790 && l.min < 870 || l.min >= 1275 && l.min < 1330) return
     for (const id of bot.gruppi.keys()) {
-      const c = bot.db.leggi('chat', id); if (!acceso(c) || bot.partite.has(id)) continue; const a = D(id), L = liv(c); nuovoGiorno(a)
+      if (!bot.daSolo(id, 'animatore') || bot.partite.has(id)) continue; const c = bot.chat(id); const a = D(id), L = liv(c); nuovoGiorno(a)
       const ult = Math.max(a.t, a.ult || 0, ...bot.membri(id).filter(i => !bot.isIo(i)).map(i => bot.db.leggi('membro', id + '|' + i)?.ultimo || 0))
       if (!ult) { a.ult = Date.now(); continue } if (Date.now() - ult < L.silenzio * 6e4 || a.oggi >= L.max || a.ignorati >= 2 || teso(id) && Date.now() - ult < 12 * 36e5) continue
       await una(id, async () => {
@@ -81,8 +80,27 @@ export default bot => {
   const vivi = chat => bot.membri(chat).filter(i => !bot.isIo(i) && !bot.db.leggi('utente', i)?.noTag && Date.now() - (bot.db.leggi('membro', chat + '|' + i)?.ultimo || 0) < 2 * 864e5)
   bot.ogniMinuto(() => bot.anima())
   bot.cmd(['animatore', 'interagisci'], { cat: 'admin', gruppo: 1, admin: 1, desc: 'Quanto il bot parla da solo: poco, medio, tanto, off', uso: 'tanto' }, m => {
-    const a = pulisci(m.arg[0]); if (LIVELLI[a]) { m.c.on.animatore = true; m.c.anima = a } else if (['off', 'on'].includes(a)) m.c.on.animatore = a === 'on'; else if (a) stop(`Scegli: *${P()}animatore poco*, *medio*, *tanto* oppure *off*`)
-    return m.rispondi(m.c.on.animatore ? `🗣️ Parlo da solo: *${m.c.anima || 'medio'}*, fino a ${liv(m.c).max} volte al giorno.\nSe nessuno mi risponde due volte, sto zitto.${bot.ai?.attiva ? '\n\n🧠 Per stare nel discorso leggo gli ultimi messaggi con l’IA.' : `\n\n🧠 Senza IA lancio solo spunti pronti. Accendila: *${P()}chiaveia*`}\n\n*${P()}animatore poco · medio · tanto · off*` : `🤐 Parlo solo se mi chiamate. Per riaccendermi: *${P()}animatore medio*`)
+    const a = pulisci(m.arg[0]); if (LIVELLI[a]) { m.c.on.animatore = m.c.on.serate = true; m.c.anima = a } else if (['off', 'on'].includes(a)) m.c.on.animatore = m.c.on.serate = a === 'on'; else if (a) stop(`Scegli: *${P()}animatore poco*, *medio*, *tanto* oppure *off*`)
+    return m.rispondi(m.c.on.animatore ? `🗣️ Qui parlo da solo: *${m.c.anima || 'medio'}*, fino a ${liv(m.c).max} volte al giorno.\nSe nessuno mi risponde due volte, sto zitto.${bot.ai?.attiva ? '\n\n🧠 Per stare nel discorso leggo gli ultimi messaggi con l’IA.' : `\n\n🧠 Senza IA lancio solo spunti pronti. Accendila: *${P()}chiaveia*`}\n\n*${P()}animatore poco · medio · tanto · off*` : `🤐 Parlo solo se mi chiamate. Per riaccendermi: *${P()}animatore medio*`)
+  })
+  bot.cmd(['zittoovunque', 'zitto'], { cat: 'proprietario', owner: 1, desc: 'Ferma i messaggi automatici in tutti i gruppi' }, m => { let n = 0; for (const id of bot.gruppi.keys()) { const c = bot.chat(id); if (c.on.animatore || c.on.serate) n++; c.on.animatore = c.on.serate = c.on.domanda = c.on.resoconto = false } bot.db.salva(); return m.rispondi(`🤐 Non scrivo più da solo in nessun gruppo${n ? ` (era acceso in ${n})` : ''}. Dove mi vuoi, scrivi lì *${P()}animatore medio*.`) })
+  /* ---------- cancella ciò che il bot ha scritto nelle bacheche delle community ---------- */
+  const SCUSE = 'Scusate per i messaggi di prima: è stato un errore del bot, non volevamo fare spam. Il problema è risolto e qui non scriverà più. Grazie della pazienza!'
+  bot.attesaStoria = 20000; let ritira = false
+  bot.cmd(['puliscicommunity', 'pulisci'], { cat: 'proprietario', owner: 1, desc: 'Cancella i messaggi del bot nella community', uso: 'scuse' }, async m => {
+    if (ritira) stop('⏳ Lo sto già facendo.'); const b = [...bot.gruppi.values()].filter(g => bot.bacheca(g.id)); if (!b.length) stop('Non vedo nessuna community.')
+    const fermi = b.filter(g => !bot.ioAdmin(g.id)); for (const g of fermi) await bot.gruppo(g.id, true).catch(() => { }); const ok = b.filter(g => bot.ioAdmin(g.id)); if (!ok.length) stop('🔒 Nella community non sono admin e non posso cancellare. Rimettimi admin solo per un minuto e riscrivi il comando: adesso lì non scrivo più da solo.')
+    ritira = true; const chat = new Set(ok.map(g => g.id)), trovati = new Map(), vecchio = new Map(), mio = k => k?.fromMe && /^3EB0[0-9A-F]{18,}$/.test(k.id || '')
+    try {
+      await m.rispondi('🧹 Cerco i miei messaggi nella community…'); let sveglia
+      bot.storiaArrivata = l => { let nuovi = 0; for (const x of l) { const k = x.key, t = Number(x.messageTimestamp || 0); if (!chat.has(k?.remoteJid)) continue; if (!vecchio.has(k.remoteJid) || t < vecchio.get(k.remoteJid).t) vecchio.set(k.remoteJid, { k, t }); if (mio(k) && x.message && !x.message.protocolMessage && Date.now() / 1000 - t < 2.4 * 86400 && !trovati.has(k.id)) { trovati.set(k.id, { remoteJid: k.remoteJid, id: k.id, fromMe: true }); nuovi++ } } if (nuovi || l.length) sveglia?.() }
+      const chiedi = async f => { let t; const a = new Promise(r => { sveglia = r; t = setTimeout(r, bot.attesaStoria) }); await f(); await a; clearTimeout(t) }
+      await chiedi(() => bot.sock.fetchRecentConversations(40, 50)); await attendi(bot.attesaStoria / 10)
+      for (const id of chat) for (let i = 0; i < 8 && vecchio.has(id); i++) { const v = vecchio.get(id); if (Date.now() / 1000 - v.t > 2.4 * 86400) break; await chiedi(() => bot.sock.fetchMessageHistory(50, v.k, v.t * 1000)); if (vecchio.get(id) === v) break }
+      let n = 0; for (const k of trovati.values()) try { await bot.manda(k.remoteJid, { delete: k }); n++ } catch (e) { bot.log('errore', 'ritira: ' + e.message) }
+      const scuse = pulisci(m.arg[0]) === 'scuse', annunci = ok.find(g => g.isCommunityAnnounce); let dette = false; if (scuse && annunci) { await bot.manda(annunci.id, SCUSE, { bacheca: true }); dette = true }
+      await m.rispondi(`${n ? `🧹 Cancellati *${n}* messaggi nella community.` : '🧹 Il telefono non mi ha dato i messaggi vecchi: vanno cancellati a mano dal telefono del bot (tieni premuto, selezionali tutti, Elimina per tutti).'}${dette ? '\n🙏 Scuse mandate, una volta sola.' : scuse ? '\nNon ho trovato la bacheca annunci per le scuse.' : ''}\n\nOra puoi togliermi da admin della community.`)
+    } finally { ritira = false; bot.storiaArrivata = null }
   })
   bot.cmd(['nontaggarmi'], { cat: 'gruppo', desc: 'Il bot smette di tirarti in mezzo (o ricomincia)' }, m => { m.u.noTag = !m.u.noTag; return m.rispondi(m.u.noTag ? '🤫 Non ti chiamo più in causa.' : '😏 Bentornato/a nella mischia.') })
 
