@@ -92,7 +92,7 @@ export class Bot {
     if (urgente) return f()
     if (this.inCoda > 60) return Promise.resolve()            // meglio perdere una risposta che farsi bannare
     this.inCoda++
-    const p = this.coda.then(async () => { const r = await f(); await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0)); return r })
+    const p = this.coda.then(async () => { let t; const r = await Promise.race([f(), new Promise((_, no) => { t = setTimeout(() => no(Error('WhatsApp non ha risposto in tempo')), 60000); t.unref?.() })]).finally(() => clearTimeout(t)); await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0)); return r })
     this.coda = p.catch(() => { }); return p.finally(() => this.inCoda--)
   }
   /** la bacheca di una community avvisa tutti: lì niente parte da solo, il bot risponde solo ai comandi degli admin */
@@ -109,7 +109,7 @@ export class Bot {
   /** in privato il bot scrive solo al proprietario: i messaggi a chi non lo conosce sono la prima causa di blocco del numero */
   muto(chat) { return !this.cfg.privatoAltri && /@(s\.whatsapp\.net|lid|c\.us)$/.test(chat) && !this.isOwner(chat) && !this.isIo(chat) }
   spentoOra(c) { return !this.cfg.privatoAltri && !!(c.privato || ['spia', 'uno', 'tabu', 'lasciabuio', 'segnalabuio'].includes(c.nome)) }
-  async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca } = {}) {
+  async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca, auto } = {}) {
     if (this.muto(chat)) throw Object.assign(new ErroreUtente('🤫 In privato non scrivo a nessuno.'), { muto: true })
     if (typeof cont === 'string') cont = { text: cont }
     if (this.bacheca(chat) && !bacheca && !cont.delete && !((this.passa ??= new Map()).get(chat) > Date.now())) return null
@@ -118,6 +118,12 @@ export class Bot {
       const s = new Set(menziona.map(j => this.jidMenzione(chat, j)))
       for (const [, n] of t.matchAll(/@(\d{6,20})/g)) for (const d of ['@lid', '@s.whatsapp.net']) if (this.db.leggi('utente', n + d) || this.db.leggi('alias', n + d)) { s.add(n + d); break }
       if (s.size) cont.mentions = [...s]
+    }
+    /* avvisare tante persone insieme è ciò che fa segnalare un numero: mai due volte di fila senza volerlo davvero */
+    if (cont.mentions?.length > 30 && chat.endsWith('@g.us')) {
+      const M = this.db.doc('massa', chat), ora = Date.now()
+      if (!auto && ora - (M.t || 0) < 216e5 && !(ora - (M.chiesto || 0) < 12e4)) { M.chiesto = ora; throw new ErroreUtente(`⚠️ Hai già taggato tutti qui ${durata(ora - M.t)} fa. Farlo spesso è la prima causa di scollegamento del numero.\nPer farlo lo stesso riscrivi il comando entro 2 minuti.`) }
+      M.t = ora; M.chiesto = 0
     }
     return this.accoda(async () => {
       const m = await this.sock.sendMessage(chat, cont, rispondi ? { quoted: rispondi } : undefined)

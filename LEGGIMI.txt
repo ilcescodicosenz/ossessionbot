@@ -19,4 +19,4 @@ Scrivi al bot in privato: .chiaveia
 Ti dice come prendere la chiave gratuita e accende l'IA.
 
 AGGIORNAMENTI
-Il bot si aggiorna da solo (controlla ogni ora). Per farlo subito: .aggiorna
+Il bot si aggiorna da solo (controlla ogni notte). Per farlo subito: .aggiorna
