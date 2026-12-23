@@ -17,13 +17,14 @@ import serate from './moduli/serate.js'
 import percorso from './moduli/percorso.js'
 import animatore from './moduli/animatore.js'
 import profilo from './moduli/profilo.js'
+import memoria from './moduli/memoria.js'
 import nuovi from './moduli/nuovi.js'
 import fondatore from './moduli/fondatore.js'
 import info from './moduli/info.js'
 import proprietario from './moduli/proprietario.js'
 export function carica(bot) {
   bot.carta = Carta(bot)
-  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo]) f(bot)
+  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria]) f(bot)
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   return bot
 }
