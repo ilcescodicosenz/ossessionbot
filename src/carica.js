@@ -25,13 +25,14 @@ import tombola from './moduli/tombola.js'
 import legami from './moduli/legami.js'
 import piazza from './moduli/piazza.js'
 import lingua from './moduli/lingua.js'
+import calamita from './moduli/calamita.js'
 import nuovi from './moduli/nuovi.js'
 import fondatore from './moduli/fondatore.js'
 import info from './moduli/info.js'
 import proprietario from './moduli/proprietario.js'
 export function carica(bot) {
   bot.carta = Carta(bot)
-  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, lingua]) f(bot)
+  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, lingua, calamita]) f(bot)
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   return bot
 }
