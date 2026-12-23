@@ -1,6 +1,6 @@
 {
  "versione": "3.6.0",
- "novita": "Musica integrale libera, anteprima su richiesta, coda condivisa e votazioni",
+ "novita": "Musica libera, coda condivisa e duelli di carte originali",
  "file": {
   "LEGGIMI.txt": "66618230ceac6a0222030f117fa487f14335069ce838302e22577a02404a4bf4",
   "avvia.sh": "05b85ee79f796449af4982f6589fcc3548e22493b8a17e3ebc8f50587a307165",
@@ -11,7 +11,7 @@
   "media/robot.jpg": "cea17a22525855c92b190ff3dd60681d13a90ed4531f17ef26e92b7073f4eeca",
   "package.json": "19b4f6868ac79ae4653d1a225b7cbb6d6afc1c312e6826d346f36c897a7e962d",
   "prove/controllo.js": "e1054b931e96a326d438625a6b40e14a38435fa1504995042a078c714d5a4873",
-  "prove/prova.js": "ef399ef2bb223da1e294ce94c2ff4db5f78bb0e2cbc4cadfeb3faada32a5ab5d",
+  "prove/prova.js": "4a1211cb07cf1cf18b55a8054feaccea938d6612b58ee792ffe0c77aeae5a3e8",
   "prove/versione.js": "cde7fbbfe6d7edd28382f0200b3e076e2a4f79cfa0892af4765879b803126c3f",
   "src/aggiorna.js": "c6ca64595b364d3706395cf8b77aa8c90f27bb1fe3e7e00ff8dcbe5ac70ee47a",
   "src/ai.js": "17aafa70a526f06692e9c1256775b2b0fef43fb8185eb4073150dd8a14a4fab5",
@@ -27,7 +27,7 @@
   "src/moduli/divertimento.js": "54c5d84d94dda44edeb7b8737438fafddaf1579cfab3f8016db8c0569c37b13e",
   "src/moduli/extra.js": "86a9f6b75cfce032ecaaf2a81564a9e2586e20d4dea079b3e7e3f8e9e3d5f7c8",
   "src/moduli/fondatore.js": "0f622fbdbe07e1e53bb7ffc5d677d3b244e9760bd641a52bf5f02c9e5368b592",
-  "src/moduli/giochi.js": "e1a48224ca723b43016b20d2925f8ef647607a3c634216ca7589fd776217f817",
+  "src/moduli/giochi.js": "7d7e86036380b0acba918c7aa3aa2347e414540a175f8bb4ee76d73d491a3636",
   "src/moduli/info.js": "f3539739dd815e8638a5358fd42d980148921132fac555dbffb50d8824093184",
   "src/moduli/musica.js": "721b8fd7f6a9ced0cd860c16029de6ae7329cbf482933e01d0e46ca90109efe8",
   "src/moduli/proprietario.js": "12c315e57fc1b54a865ea600cabc896007548242989256eb37bace35a51ce3f1",

@@ -44,6 +44,26 @@ await T('tris', async () => { await di(12, '.tris'); await di(13, '.tris'); for 
 await T('forza 4', async () => { await di(12, '.forza4 ' + tag(13)[0], tag(13)[1]); for (let i = 0; i < 3; i++) { await di(12, '1'); await di(13, '2') } ha(await di(12, '1'), /Vince/) })
 await T('altri giochi si aprono e si chiudono', async () => { for (const c of ['bandiera', 'matematica', 'anagramma', 'numero', 'impiccato', 'parola', 'bomba', 'mine 10']) { bot.cd.clear(); bot.flood.clear(); bot.utente(LID(12)).soldi = 500; const r = await di(12, '.' + c); assert(bot.partite.has(G), c + ': ' + r); await di(12, 'e'); await di(12, 'gatto'); await di(12, '5'); if (bot.partite.has(G)) ha(await di(12, '.fine'), /chiusa/) } })
 await T('duello', async () => { bot.utente(LID(12)).soldi = bot.utente(LID(13)).soldi = 500; await di(12, '.duello ' + tag(13)[0] + ' 200', tag(13)[1]); ha(await di(13, '.combatti'), /Vince/); assert.equal(bot.utente(LID(12)).soldi + bot.utente(LID(13)).soldi >= 1000, true) })
+await T('carte collezionabili originali', async () => {
+  const a = bot.utente(LID(12)), b = bot.utente(LID(13))
+  a.soldi = 99
+  ha(await di(12, '.pacchettocarte'), /Servono 100 gemme/)
+  assert.equal(a.inv.carte, undefined)
+  a.soldi = 500; b.soldi = 500
+  ha(await di(12, '.pacchettocarte'), /PACCHETTO APERTO[\s\S]*Collezione: \*2\*/)
+  ha(await di(13, '.pacchettocarte'), /PACCHETTO APERTO/)
+  ha(await di(12, '.albumcarte'), /ALBUM DELLE CREATURE[\s\S]*\d\/8 tipi · 2 carte/)
+  ha(await di(12, '.menu giochi'), /pacchettocarte[\s\S]*albumcarte[\s\S]*sfidacarte[\s\S]*accettacarte/)
+  ha(await di(14, '.sfidacarte ' + tag(13)[0], tag(13)[1]), /Prima raccogli una carta/)
+  ha(await di(12, '.sfidacarte ' + tag(14)[0], tag(14)[1]), /avere almeno una carta/)
+  ha(await di(12, '.sfidacarte ' + tag(13)[0], tag(13)[1]), /ti sfida a carte/)
+  ha(await di(12, '.accettacarte'), /Non hai una sfida/)
+  const primaA = a.soldi, primaB = b.soldi
+  const esito = await di(13, '.accettacarte')
+  ha(esito, /DUELLO DELLE CREATURE[\s\S]*forza/)
+  assert(a.soldi >= primaA && b.soldi >= primaB)
+  assert(esito.includes('Pareggio!') ? a.soldi + b.soldi === primaA + primaB : a.soldi + b.soldi >= primaA + primaB + 50)
+})
 await T('nozze', async () => { bot.utente(LID(12)).inv.anello = 1; await di(12, '.sposa ' + tag(13)[0], tag(13)[1]); ha(await di(14, '.accetto'), /Nessuna proposta/); ha(await di(13, '.accetto'), /SPOSI/); ha(await di(12, '.divorzia'), /firmato/) })
 await T('note e risposte', async () => { ha(await di(12, '.nota orari 9-18'), /admin/); await di(11, '.nota orari dalle 9 alle 18'); ha(await di(11, '.nota orari'), /./); await di(10, '.nota orari dalle 9'); ha(await di(12, '.nota orari'), /dalle 9/); await di(10, '.impara buongiorno | Buongiorno a te!'); ha(await di(12, 'Buongiorno!'), /a te/); ha(await di(12, '.nota toString'), /non esiste/) })
 await T('programma e notte', async () => { const l = bot.oraLocale(); await di(10, '.programma ogni 23:59 ciao'); const [id, p] = db.tutti('programma')[0]; p.ora = l.ora; p.fatto = ''; out.length = 0; await bot.battito(); ha(out.map(o => o.text).join(), /ciao/); out.length = 0; await bot.battito(); assert(!out.some(o => o.text === 'ciao')); db.elimina('programma', id); const c = bot.chat(G); c.notte = { chiudi: '00:00', apri: '23:59', dorme: false }; az.length = 0; await bot.battito(); assert.deepEqual(az, l.ora === '23:59' ? [] : [['announcement']]); delete c.notte })
