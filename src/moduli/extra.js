@@ -21,17 +21,21 @@ export default bot => {
   /** Deezer dà il link esatto del brano senza chiavi */
   const deezer = async q => { try { const r = (await bot.prendi('https://api.deezer.com/search?limit=1&q=' + encodeURIComponent(q)))?.data?.[0]; return r?.link && r.type === 'track' ? r : null } catch { return null } }
   const min = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
-  bot.cmd(['play', 'musica', 'cercamusica', 'spotify', 'canzone'], { cat: 'utilita', pausa: 8, desc: 'Cerca una canzone: copertina, link per ascoltarla intera e anteprima', uso: 'artista titolo' }, async m => {
+  bot.cmd(['play', 'musica', 'cercamusica', 'spotify', 'canzone'], { cat: 'musica', pausa: 8, desc: 'Cerca una canzone: copertina e link per ascoltarla intera', uso: 'artista titolo' }, async m => {
     if (!m.resto) stop(`🎵 Che canzone? Esempio: *${P()}play Lucio Battisti Il mio canto libero*`)
     await m.reagisci('🔎'); const [y, c, z] = await Promise.all([tubo(m.resto), canzone(m.resto).catch(() => null), deezer(m.resto)])
     const cerca = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(pulisci(q)).replace(/%20/g, '+')
     if (!y && !c && !z) return m.rispondi(`🎵 Non la trovo. Prova da qui:\n${cerca(m.resto)}`)
     const tit = c?.trackName || z?.title || y.titolo, art = c?.artistName || z?.artist?.name || y.canale, sec = c?.trackTimeMillis / 1000 || z?.duration
-    const t = `🎵 *${tit}*\n👤 ${art}${sec ? ` · ⏱️ ${min(sec)}` : ''}\n\n▶️ *Ascoltala intera*\n${y ? 'https://youtu.be/' + y.id : cerca(art + ' ' + tit)}${!y && z ? `\n\n🎧 *Link diretto (Deezer)*\n${z.link}` : ''}`
+    const integrale = bot.cercaMusicaCompleta && await bot.cercaMusicaCompleta(`${tit} ${art}`)
+    if (integrale) {
+      await m.rispondi(`🎧 *${integrale.titolo}*\n👤 ${integrale.artista}\n📜 Licenza: ${integrale.licenza}`)
+      return m.scrivi({ audio: integrale.audio, mimetype: 'audio/mpeg', fileName: `${integrale.titolo.replace(/[\\/:*?"<>|]/g, '_')}.mp3` })
+    }
+    const t = `🎵 *${tit}*\n👤 ${art}${sec ? ` · ⏱️ ${min(sec)}` : ''}\n\n▶️ *Apri il brano completo*\n${y ? 'https://youtu.be/' + y.id : cerca(art + ' ' + tit)}${!y && z ? `\n\n🎧 *Ascoltalo su Deezer*\n${z.link}` : ''}\n\n🎼 Audio completo con licenza libera: *${P()}playlibera ${taglia(`${art} ${tit}`, 70)}*\n⏱️ Estratto breve, solo se lo chiedi: *${P()}anteprima ${taglia(`${art} ${tit}`, 70)}*`
     const img = await scarica(c?.artworkUrl100?.replace('100x100', '600x600') || y?.img)
     await m.rispondi(img ? { image: img, caption: t } : t)
     if (!y && m.owner && !bot.db.leggi('sistema', 'dettoyt')) { bot.db.doc('sistema', 'dettoyt').t = Date.now(); await m.scrivi('💡 Con la chiave gratuita di YouTube (pannello, Impostazioni, Musica) qui arriva il video esatto: si tocca e parte intero dentro WhatsApp.') }
-    if (!y && c?.previewUrl) { const a = await scarica(c.previewUrl); if (a) await m.scrivi({ audio: a, mimetype: 'audio/mp4' }) }
   })
   const HIT = 'Volare Domenico Modugno|Azzurro Adriano Celentano|Felicità Al Bano Romina|Sarà perché ti amo Ricchi e Poveri|Albachiara Vasco Rossi|Certe notti Ligabue|Caruso Lucio Dalla|La solitudine Laura Pausini|Più bella cosa Eros Ramazzotti|Gloria Umberto Tozzi|Zitti e buoni Maneskin|Soldi Mahmood|Notti magiche Bennato Nannini|Nel blu dipinto di blu|Con te partirò Andrea Bocelli|50 special Lunapop|Tanta voglia di lei Pooh|Il ballo del mattone Rita Pavone|Ti amo Umberto Tozzi|L’italiano Toto Cutugno|Sapore di sale Gino Paoli|Vita spericolata Vasco Rossi|Andamento lento Tullio De Piscopo|Occidentali’s karma Gabbani'.split('|')
   bot.cmd(['indovinacanzone', 'ica'], { cat: 'giochi', gruppo: 1, pausa: 15, desc: 'Ascolta 30 secondi e indovina il titolo' }, async m => {
