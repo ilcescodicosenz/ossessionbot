@@ -97,7 +97,9 @@ export class Bot {
     this.coda = p.catch(() => { }); return p.finally(() => this.inCoda--)
   }
   /** la bacheca di una community avvisa tutti: lì niente parte da solo, il bot risponde solo ai comandi degli admin */
-  bacheca(id) { const g = this.gruppi.get(id); return !!(g?.isCommunity || g?.isCommunityAnnounce || g?.linkedParent && g.announce) }
+  bacheca(id) { const g = this.gruppi.get(id); return !!(g?.isCommunity || g?.isCommunityAnnounce) } // un gruppo normale chiuso ai soli admin NON è una bacheca
+  /** le chat in cui il proprietario può far agire il bot: gruppi e bacheche annunci, senza il doppione della community */
+  chatPossibili() { const t = [...this.gruppi.values()]; return t.filter(g => !g.isCommunity || g.isCommunityAnnounce || !t.some(x => x.linkedParent === g.id && x.isCommunityAnnounce)) }
   /** rilegge da WhatsApp gruppi e community (se una lettura non va, tiene quelli che ha) */
   async rileggi() { for (const f of ['groupFetchAllParticipating', 'communityFetchAllParticipating']) if (typeof this.sock?.[f] === 'function') try { for (const g of Object.values(await this.sock[f]() || {})) { const v = this.gruppi.get(g.id); this.mettiGruppo(v ? { ...v, ...g, isCommunity: g.isCommunity || v.isCommunity, isCommunityAnnounce: g.isCommunityAnnounce || v.isCommunityAnnounce, participants: g.participants?.length ? g.participants : v.participants } : g) } } catch (e) { this.log('errore', f + ': ' + e.message) } }
   /** chiede al proprietario in quale chat agire: risponde col numero */
@@ -255,7 +257,7 @@ export class Bot {
     if (c.cat === 'proprietario' && m.gruppo) { const a = m.raw.key.fromMe ? this.cfg.proprietari[0] && this.cfg.proprietari[0] + '@s.whatsapp.net' : m.chi; if (a) { m.pv = a; m.rispondi = t => this.manda(a, t); m.reagisci('📩') } }
     if (c.gruppo && !m.gruppo && m.owner) {
       if (![...this.gruppi.values()].some(g => this.bacheca(g.id))) await this.rileggi()
-      const tutti = [...this.gruppi.values()], l = tutti.filter(g => !g.isCommunity || g.isCommunityAnnounce || !tutti.some(x => x.linkedParent === g.id && this.bacheca(x.id))).sort((x, y) => this.bacheca(x.id) - this.bacheca(y.id)); if (!l.length) return m.rispondi('👥 Non sono ancora in nessun gruppo.')
+      const l = this.chatPossibili().sort((x, y) => this.bacheca(x.id) - this.bacheca(y.id)); if (!l.length) return m.rispondi('👥 Non sono ancora in nessun gruppo.')
       return l.length === 1 ? this.daLontano(m, l[0].id) : this.scegliChat(m, l, `👥 *${this.cfg.prefisso}${c.nome}*: dove lo faccio?`, id => this.daLontano(m, id))
     }
     if (c.gruppo && !m.gruppo) return m.rispondi('👥 Questo comando funziona solo nei gruppi.')

@@ -79,8 +79,8 @@ export default bot => {
     return m.gruppo ? salva(m.chat) : dove(m, salva)
   })
   const dove = async (m, salva) => {
-    await bot.rileggi(); const l = [...bot.gruppi.values()], ann = l.filter(g => g.isCommunityAnnounce || g.linkedParent && g.announce); if (ann.length === 1) return salva(ann[0].id); if (!l.length) stop('Non sono in nessun gruppo o community.')
-    return bot.scegliChat(m, ann.length ? ann : l.sort((a, b) => bot.bacheca(b.id) - bot.bacheca(a.id)), ann.length ? '📣 In quale community?' : '📣 Non riconosco da solo la bacheca. Dove lo mando?', salva)
+    await bot.rileggi(); const l = bot.chatPossibili().sort((a, b) => bot.bacheca(b.id) - bot.bacheca(a.id)); if (!l.length) stop('Non sono in nessun gruppo o community.')
+    return l.length === 1 ? salva(l[0].id) : bot.scegliChat(m, l, '📣 Dove lo mando?', salva)
   }
   bot.cmd(['community', 'mandacommunity'], { cat: 'proprietario', owner: 1, desc: 'Manda subito un messaggio nella community', uso: 'tag testo' }, m => {
     let r = m.resto, tutti = false; const p = [...bot.db.tutti('programma')].map(x => x[1]).find(v => v.giorno1); if (/^tag(\s|$)/i.test(r)) { tutti = true; r = r.replace(/^tag\s*/i, '') }
