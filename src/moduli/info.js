@@ -1,6 +1,5 @@
 import { stop } from '../core.js'
 import { durata, num, pulisci, distanza } from '../util.js'
-import { readFileSync } from 'node:fs'
 export const CATEGORIE = { serate: ['🍸', 'Serate', 'Delitto, pronostici, borsa delle persone'], gruppo: ['👥', 'Gruppo', 'Regole, link, note, scheda del gruppo'], community: ['🤝', 'Community', 'Schede, uscite, cotte segrete, compleanni'], unici: ['🌋', 'Solo su Ossession', 'Giornale, conquista di Cosenza, boss, spia'], giochi: ['🎮', 'Giochi', 'Quiz, impiccato, tris, bomba…'], soldi: ['💎', 'Soldi', 'Lavoro, miniera, negozio, casinò'], classifiche: ['🏆', 'Classifiche', 'Chi scrive, chi è ricco, livelli'], relazioni: ['💍', 'Coppie e clan', 'Matrimoni e squadre'], divertimento: ['🎭', 'Divertimento', 'Scherzi e percentuali'], ia: ['🧠', 'Intelligenza artificiale', 'Chat, riassunti, vocali in testo'], sticker: ['✨', 'Sticker', 'Foto, scritte, citazioni, meme'], effetti: ['🎨', 'Effetti', 'Per foto e audio'], utilita: ['🧰', 'Utilità', 'Meteo, musica, Wikipedia, QR'], admin: ['🛡️', 'Admin', 'Gestire persone e gruppo'], protezioni: ['🔐', 'Protezioni', 'Antilink, antispam, antinuke…'], proprietario: ['👑', 'Proprietario', 'Solo per te'] }
 /* il menu: poche sezioni grandi, si aprono scrivendo il numero */
 export const SEZIONI = [
@@ -16,7 +15,6 @@ export const SEZIONI = [
 ]
 /* funzionano ancora, ma non riempiono più il menu */
 export const NASCOSTI = new Set('winx animale teletrasporto bus saluta solletico coccola cuscinata capovolgi morse labirinto mascotte sayan puzza clown menuadmin menugruppo menugiochi menuowner funzionitotali id contaparole dado accetto rifiuto carta stai combatti accettocarte vabene attacca fine mossa arrendi lasciabuio segnalabuio'.split(' '))
-const cop = {}; const copertina = k => { try { return cop[k] ??= readFileSync(new URL(`../../media/${k}.jpg`, import.meta.url)) } catch { return null } }
 export default bot => {
   const P = () => bot.cfg.prefisso, I = { cat: 'gruppo' }, aperti = new Map()
   const viste = m => SEZIONI.filter((x, i) => i < 7 || i === 7 && m.vip || i === 8 && m.owner)
@@ -42,7 +40,7 @@ export default bot => {
   const home = async m => {
     const v = viste(m), L = bot.livello(m.u.xp), pr = bot.percorso?.(m.u), g = bot.oraLocale(); segna(m, -1, 0)
     const dati = { nome: m.nome, livello: L.n, titolo: L.titolo, prog: L.fatti / L.serve, gemme: m.u.soldi + m.u.banca, provati: pr ? `${pr.n}/${pr.tot}` : '', ora: g.ora }
-    const img = await bot.carta?.menu(dati, v, copertina('robot')).catch(e => { bot.log('errore', 'menu: ' + e.message); return null }), giorno = bot.delGiorno?.()
+    const img = await bot.carta?.menu(dati, v).catch(e => { bot.log('errore', 'menu: ' + e.message); return null }), giorno = bot.delGiorno?.()
     const t = `▌ *${bot.cfg.nome.toUpperCase()}*\n${v.map((z, i) => `*${i + 1}* ${z[1].toLowerCase()}`).join(' · ')}\n\nScrivi *un numero* e si apre.${giorno ? `\n🎯 Oggi +300 💎 se provi ${nome(giorno)}` : ''}\n🔎 Cerchi qualcosa? \`${P()}cerca foto\`\n🎲 Non sai che fare? \`${P()}sorprendimi\`\n🛠️ Un errore o un’idea? \`${P()}errore .comando cosa non va\` · \`${P()}idea ...\``
     return m.rispondi(img ? { image: img, caption: t } : `${t}\n\n${v.map((z, i) => `*${i + 1}* ${z[1]}: ${z[2]}`).join('\n')}`)
   }

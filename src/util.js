@@ -3,7 +3,7 @@ export const caso = n => randomInt(0, n)                       // 0..n-1
 export const tra = (a, b) => a + randomInt(0, b - a + 1)
 export const scegli = a => a[caso(a.length)]
 export const mescola = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = caso(i + 1);[a[i], a[j]] = [a[j], a[i]] } return a }
-export const num = n => Math.floor(n).toLocaleString('it-IT')
+export const num = n => Math.floor(n).toLocaleString('it-IT', { useGrouping: 'always' })
 export const attendi = ms => new Promise(r => setTimeout(r, ms))
 export const pulisci = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 export const taglia = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s }
