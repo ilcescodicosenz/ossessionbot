@@ -67,6 +67,57 @@ export default bot => {
   const sfide = new Map()
   bot.cmd(['duello', 'sfida'], { ...G, pausa: 10, desc: 'Sfida qualcuno e punta', uso: '@persona 200' }, m => { const i = m.persona(); if (i === m.chi || bot.isIo(i)) stop('Scegli un avversario.'); const n = bot.punta(m, m.arg.filter(a => !a.startsWith('@')).at(-1)); sfide.set(m.chat + i, { da: m.chi, n, t: Date.now() }); return m.rispondi(`⚔️ ${tag(i)}, ${m.nome} ti sfida per *${num(n)}* ${d}!\nScrivi *${P()}combatti* entro 2 minuti`, { menziona: [i] }) })
   bot.cmd(['combatti'], { ...G, desc: 'Accetti il duello' }, async m => { const k = m.chat + m.chi, s = sfide.get(k); sfide.delete(k); if (!s || Date.now() - s.t > 12e4) stop('Nessuna sfida per te.'); const a = bot.utente(s.da); if (a.soldi < s.n || m.u.soldi < s.n) stop('Uno dei due non ha abbastanza gemme.'); let va = 100, vb = 100; const r = []; while (va > 0 && vb > 0) { const x = tra(12, 40); if (r.length % 2 ^ 0) { va -= x; r.push(`${scegli(['⚔️', '🔥', '🥊'])} ${m.nome} colpisce: −${x}`) } else { vb -= x; r.push(`${scegli(['🏹', '⚡', '🗡️'])} ${bot.nome(s.da)} colpisce: −${x}`) } } const vin = va > 0 ? s.da : m.chi, per = vin === m.chi ? s.da : m.chi; bot.utente(vin).soldi += s.n; bot.utente(per).soldi -= s.n; if (vin === m.chi) await bot.emetti('vittoria', m); await m.scrivi(`⚔️ *DUELLO*\n\n${r.join('\n')}\n\n🏆 Vince ${tag(vin)}: +${num(s.n)} ${d}`, { menziona: [vin] }) })
+  /* carte collezionabili originali: niente marchi o personaggi esistenti */
+  const CARTE = [
+    { nome: 'Volpe del Vento', rarita: 'Comune', potenza: 22, emoji: '🦊' },
+    { nome: 'Custode dei Funghi', rarita: 'Comune', potenza: 25, emoji: '🍄' },
+    { nome: 'Orso delle Nuvole', rarita: 'Comune', potenza: 28, emoji: '☁️' },
+    { nome: 'Sirena di Smeraldo', rarita: 'Rara', potenza: 43, emoji: '🧜' },
+    { nome: 'Golem di Rame', rarita: 'Rara', potenza: 47, emoji: '🗿' },
+    { nome: 'Fenice di Vetro', rarita: 'Epica', potenza: 62, emoji: '🔥' },
+    { nome: 'Lupo delle Comete', rarita: 'Epica', potenza: 67, emoji: '🐺' },
+    { nome: 'Drago di Nebbia', rarita: 'Leggendaria', potenza: 82, emoji: '🐉' }
+  ]
+  const sfideCarte = new Map()
+  const possedute = u => CARTE.flatMap((c, i) => Array.from({ length: Math.min(20, Math.max(0, Number(u.inv.carte?.[i]) || 0)) }, () => ({ ...c, id: i })))
+  const pescaCarta = () => { const tiro = tra(1, 100), fascia = tiro <= 60 ? CARTE.slice(0, 3) : tiro <= 88 ? CARTE.slice(3, 5) : tiro <= 98 ? CARTE.slice(5, 7) : CARTE.slice(7); return scegli(fascia) }
+  bot.cmd(['pacchettocarte'], { ...G, pausa: 10, desc: 'Apri un pacchetto di due carte originali' }, async m => {
+    const prezzo = 100
+    if (m.u.soldi < prezzo) stop(`💎 Servono ${prezzo} gemme per un pacchetto.`)
+    m.u.soldi -= prezzo
+    m.u.inv.carte ??= {}
+    const trovate = [pescaCarta(), pescaCarta()]
+    for (const carta of trovate) {
+      const id = CARTE.indexOf(carta)
+      m.u.inv.carte[id] = (Number(m.u.inv.carte[id]) || 0) + 1
+    }
+    return m.rispondi(`🎴 *PACCHETTO APERTO*\n${trovate.map(c => `${c.emoji} *${c.nome}* · ${c.rarita}`).join('\n')}\n\n💎 −${prezzo} · Collezione: *${possedute(m.u).length}* carte`)
+  })
+  bot.cmd(['albumcarte'], { ...G, desc: 'Mostra l’album delle carte originali raccolte' }, m => {
+    const raccolte = m.u.inv.carte || {}, totale = possedute(m.u).length, tipi = CARTE.filter((_, i) => Number(raccolte[i]) > 0).length
+    return m.rispondi(`📚 *ALBUM DELLE CREATURE*\n${CARTE.map((c, i) => `${Number(raccolte[i]) > 0 ? c.emoji : '⬜'} ${c.nome} · ${c.rarita} · ${Number(raccolte[i]) || 'da scoprire'}`).join('\n')}\n\n${tipi}/${CARTE.length} tipi · ${totale} carte · Pacchetto: *${P()}pacchettocarte*`)
+  })
+  bot.cmd(['sfidacarte'], { ...G, pausa: 5, desc: 'Sfida una persona a un duello di carte', uso: '@persona' }, m => {
+    const avversario = m.persona()
+    if (avversario === m.chi || bot.isIo(avversario)) stop('🎴 Scegli un avversario diverso da te.')
+    if (!possedute(m.u).length) stop(`🎴 Prima raccogli una carta con *${P()}pacchettocarte*.`)
+    if (!possedute(bot.utente(avversario)).length) stop('🎴 L’avversario deve avere almeno una carta nel suo album.')
+    for (const [k, s] of sfideCarte) if (Date.now() - s.t > 12e4) sfideCarte.delete(k)
+    if (sfideCarte.size >= 500) stop('🎴 Ci sono troppe sfide in attesa. Riprova tra poco.')
+    sfideCarte.set(`${m.chat}|${avversario}`, { da: m.chi, chat: m.chat, t: Date.now() })
+    return m.rispondi(`🎴 ${tag(avversario)}, ${m.nome} ti sfida a carte!\nAccetta con *${P()}accettacarte* entro 2 minuti.`, { menziona: [avversario] })
+  })
+  bot.cmd(['accettacarte'], { ...G, desc: 'Accetta il duello di carte' }, async m => {
+    const chiave = `${m.chat}|${m.chi}`, sfida = sfideCarte.get(chiave)
+    if (!sfida || Date.now() - sfida.t > 12e4) { sfideCarte.delete(chiave); stop('🎴 Non hai una sfida di carte valida in questo gruppo.') }
+    sfideCarte.delete(chiave)
+    const carteA = possedute(bot.utente(sfida.da)), carteB = possedute(m.u)
+    if (!carteA.length || !carteB.length) stop('🎴 Per giocare, entrambi dovete avere almeno una carta.')
+    const a = scegli(carteA), b = scegli(carteB), forzaA = a.potenza + tra(0, 20), forzaB = b.potenza + tra(0, 20)
+    const vincitore = forzaA === forzaB ? null : forzaA > forzaB ? sfida.da : m.chi
+    if (vincitore) { const u = bot.utente(vincitore); u.soldi += 50; u.xp += 20; if (vincitore === m.chi) await bot.emetti('vittoria', m) }
+    return m.scrivi(`🎴 *DUELLO DELLE CREATURE*\n${tag(sfida.da)}: ${a.emoji} *${a.nome}* · forza ${forzaA}\n${m.tag}: ${b.emoji} *${b.nome}* · forza ${forzaB}\n\n${vincitore ? `🏆 Vince ${tag(vincitore)}: +50 ${d}` : '🤝 Pareggio!'}`, { menziona: [sfida.da, m.chi] })
+  })
   /* giochi da serata */
   bot.cmd(['verita'], { ...G, desc: 'Una domanda di verità' }, m => m.rispondi(`🗣️ *VERITÀ* per ${m.nome}\n\n${scegli(VERITA)}`))
   bot.cmd(['obbligo'], { ...G, desc: 'Un obbligo da fare' }, m => m.rispondi(`🎬 *OBBLIGO* per ${m.nome}\n\n${scegli(OBBLIGHI)}`))
