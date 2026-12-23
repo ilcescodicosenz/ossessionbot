@@ -185,7 +185,7 @@ export class Bot {
       this.conta.messaggi++
       if (this.db.leggi('bandito', m.chi) && !m.owner) return
       if (gruppo && m.c.spento && !m.owner) return
-      if (this.bacheca(m.chat)) { if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
+      if (this.bacheca(m.chat)) { Object.assign(this.db.doc('segno', m.chat), { k: { remoteJid: m.chat, id: k.id, fromMe: !!k.fromMe, ...(k.participant ? { participant: k.participant } : {}) }, t: Number(raw.messageTimestamp) || Math.floor(Date.now() / 1000) }); if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
       const P = this.cfg.prefisso
       if (!this.inviati.has(k.id)) for (const f of this.ascolta) if (await f(m) === false) return
       if (vecchio || raw.isGroupStatus) return
@@ -195,7 +195,7 @@ export class Bot {
   async rispondiErrore(m, e, dove) {
     if (e instanceof ErroreUtente) return m?.rispondi(e.message).catch(() => { })
     this.guasto(dove, e)
-    if (dove !== 'messaggio') await m?.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.').catch(() => { })
+    if (dove !== 'messaggio') await m?.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.' + (m.owner && !m.gruppo ? `\n\nMotivo: ${String(e?.message || e).slice(0, 200)}` : '')).catch(() => { })
   }
   async esegui(m) {
     const corpo = m.testo.slice(this.cfg.prefisso.length).trimStart(), parola = corpo.split(/\s/, 1)[0], nome = pulisci(parola)
