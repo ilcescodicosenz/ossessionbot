@@ -218,7 +218,7 @@ export class Bot {
       if (nome.length < 2 || !/^[a-z]/.test(nome)) return
       const q = 'boh' + m.chat; if ((this.cd.get(q) || 0) > Date.now()) return; this.cd.set(q, Date.now() + 5000)
       this.log('sconosciuto', this.cfg.prefisso + nome.slice(0, 30))
-      const v = nome.length < 4 ? null : [...this.alias.keys()].filter(a => a.length > 3).map(a => [distanza(nome, a), a]).sort((a, b) => a[0] - b[0])[0]
+      const v = nome.length < 4 ? null : [...this.alias].filter(([a, c]) => a.length > 3 && (m.owner || !c.owner)).map(x => x[0]).map(a => [distanza(nome, a), a]).sort((a, b) => a[0] - b[0])[0]
       return m.rispondi(v && v[0] <= (nome.length > 6 ? 2 : 1) ? `🤔 Forse volevi *${this.cfg.prefisso}${v[1]}*?` : `❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
     }
     const ora = Date.now()
