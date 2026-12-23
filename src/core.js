@@ -96,7 +96,16 @@ export class Bot {
     this.coda = p.catch(() => { }); return p.finally(() => this.inCoda--)
   }
   /** la bacheca di una community avvisa tutti: lì niente parte da solo, il bot risponde solo ai comandi degli admin */
-  bacheca(id) { const g = this.gruppi.get(id); return !!(g?.isCommunity || g?.isCommunityAnnounce) }
+  bacheca(id) { const g = this.gruppi.get(id); return !!(g?.isCommunity || g?.isCommunityAnnounce || g?.linkedParent && g.announce) }
+  /** rilegge da WhatsApp gruppi e community (se una lettura non va, tiene quelli che ha) */
+  async rileggi() { for (const f of ['groupFetchAllParticipating', 'communityFetchAllParticipating']) if (typeof this.sock?.[f] === 'function') try { for (const g of Object.values(await this.sock[f]() || {})) { const v = this.gruppi.get(g.id); this.mettiGruppo(v ? { ...v, ...g, isCommunity: g.isCommunity || v.isCommunity, isCommunityAnnounce: g.isCommunityAnnounce || v.isCommunityAnnounce, participants: g.participants?.length ? g.participants : v.participants } : g) } } catch (e) { this.log('errore', f + ': ' + e.message) } }
+  /** chiede al proprietario in quale chat agire: risponde col numero */
+  async scegliChat(m, l, domanda, fai) {
+    l = l.slice(0, 40); (this.scelte ??= new Map()).set(m.chat + m.chi, { t: Date.now(), l: l.map(g => g.id), fai })
+    return m.rispondi(`${domanda}\n\n${l.map((g, i) => `*${i + 1}.* ${g.subject || 'senza nome'}${g.isCommunityAnnounce ? ' · annunci community' : g.isCommunity ? ' · community' : ''}`).join('\n')}\n\nRispondi solo col numero.`)
+  }
+  /** il proprietario dà in privato un comando di gruppo: vale per il gruppo scelto, le risposte restano in privato */
+  async daLontano(m, id) { const raw = { ...m.raw, key: { ...m.raw.key, remoteJid: id, participant: m.raw.key.fromMe ? undefined : m.chi } }, x = this.prepara(raw); Object.assign(x, { arg: m.arg, resto: m.resto, usato: m.usato, rispondi: m.rispondi, reagisci: m.reagisci, media: m.media }); if (this.bacheca(id)) (this.passa ??= new Map()).set(id, Date.now() + 12e4); return this.esegui(x) }
   async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca } = {}) {
     if (typeof cont === 'string') cont = { text: cont }
     if (this.bacheca(chat) && !bacheca && !cont.delete && !((this.passa ??= new Map()).get(chat) > Date.now())) return null
@@ -185,6 +194,7 @@ export class Bot {
       this.conta.messaggi++
       if (this.db.leggi('bandito', m.chi) && !m.owner) return
       if (gruppo && m.c.spento && !m.owner) return
+      const sc = this.scelte?.get(m.chat + m.chi); if (sc && !vecchio && /^\d{1,2}$/.test(m.testo.trim())) { this.scelte.delete(m.chat + m.chi); const id = sc.l[m.testo.trim() - 1]; if (id && Date.now() - sc.t < 3e5) return await sc.fai(id) }
       if (this.bacheca(m.chat)) { Object.assign(this.db.doc('segno', m.chat), { k: { remoteJid: m.chat, id: k.id, fromMe: !!k.fromMe, ...(k.participant ? { participant: k.participant } : {}) }, t: Number(raw.messageTimestamp) || Math.floor(Date.now() / 1000) }); if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
       const P = this.cfg.prefisso
       if (!this.inviati.has(k.id)) for (const f of this.ascolta) if (await f(m) === false) return
@@ -220,12 +230,17 @@ export class Bot {
     }
     if (m.gruppo && m.c.bloccati?.includes(c.nome) && !m.owner) return m.rispondi('🚫 Questo comando è bloccato in questo gruppo.')
     if (c.owner && !m.owner) return m.rispondi('🔒 Questo comando è solo per il proprietario del bot.')
+    if (c.gruppo && !m.gruppo && m.owner) {
+      const l = [...this.gruppi.values()].filter(g => !this.bacheca(g.id)), u = this.usa?.get(m.chi); if (!l.length) return m.rispondi('👥 Non sono ancora in nessun gruppo.')
+      if (l.length === 1) return this.daLontano(m, l[0].id); if (u && Date.now() - u.t < 9e5 && this.gruppi.has(u.id)) return this.daLontano(m, u.id)
+      return this.scegliChat(m, l, `👥 *${this.cfg.prefisso}${c.nome}* in quale gruppo? (poi uso quello per 15 minuti)`, async id => { (this.usa ??= new Map()).set(m.chi, { id, t: Date.now() }); return this.daLontano(m, id) })
+    }
     if (c.gruppo && !m.gruppo) return m.rispondi('👥 Questo comando funziona solo nei gruppi.')
     if (c.privato && m.gruppo) return m.rispondi('🤫 Questo comando si usa in privato: scrivimi in chat.')
     if (c.admin && !m.vip) return m.rispondi('🛡️ Questo comando è solo per gli admin.')
     if (m.gruppo && m.c.on.modoadmin && !m.vip) return
-    if (m.gruppo && ['giochi', 'soldi', 'unici', 'serate'].includes(c.cat) && !m.c.on.giochi) return m.rispondi('🎮 I giochi sono spenti in questo gruppo.')
-    if (m.gruppo && c.cat === 'divertimento' && !m.c.on.divertimento) return m.rispondi('🎭 I comandi scherzosi sono spenti in questo gruppo.')
+    if (!m.owner && m.gruppo && ['giochi', 'soldi', 'unici', 'serate'].includes(c.cat) && !m.c.on.giochi) return m.rispondi('🎮 I giochi sono spenti in questo gruppo.')
+    if (!m.owner && m.gruppo && c.cat === 'divertimento' && !m.c.on.divertimento) return m.rispondi('🎭 I comandi scherzosi sono spenti in questo gruppo.')
     if (c.ioAdmin && !this.ioAdmin(m.chat)) { await this.gruppo(m.chat, true); if (!this.ioAdmin(m.chat)) return m.rispondi('⚙️ Per farlo devo essere *admin* del gruppo.') }
     if (c.pausa && !m.owner) {
       const q = c.nome + m.chi, fine = this.cd.get(q) || 0
