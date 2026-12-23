@@ -3,7 +3,7 @@ import { stop } from '../core.js'
 import { tag, caso, tra, scegli, mescola, num, pulisci, taglia, attendi } from '../util.js'
 const LIVELLI = { poco: { ogni: 80, pausa: 180, silenzio: 300, max: 3 }, medio: { ogni: 35, pausa: 60, silenzio: 150, max: 8 }, tanto: { ogni: 18, pausa: 25, silenzio: 75, max: 16 } }
 /* argomenti in cui una battuta del bot farebbe solo male: qui tace */
-const DELICATO = /\b(mort[oaie]|decedut|lutto|funeral|condoglian|suicid|ammazzar|uccider|autolesion|tumore|cancro|ospedale|incidente|ambulanza|violenz|stupr|abus[oi]|aborto|depress|ansia|panico|licenziat|denunci|carabinier|polizia|terremoto|r\.?i\.?p)\w*/i
+export const DELICATO = /\b(mort[oaie]|decedut|lutto|funeral|condoglian|suicid|ammazzar|uccider|autolesion|tumore|cancro|ospedale|incidente|ambulanza|violenz|stupr|abus[oi]|aborto|depress|ansia|panico|licenziat|denunci|carabinier|polizia|terremoto|r\.?i\.?p)\w*/i
 const SPUNTI = `Troppo silenzio. O dormite tutti o state scrivendo in privato. Confessate.
 Domanda secca: primo appuntamento, si divide il conto sì o no?
 Raccontate la scusa più assurda che avete usato per non uscire.
