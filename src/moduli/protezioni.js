@@ -161,7 +161,7 @@ export default bot => {
     if (!bot.cfg.rifiutaChiamate || call.status !== 'offer' || call.isGroup) return
     const id = bot.id(call.from); if (bot.isOwner(id)) return
     await bot.sock.rejectCall(call.id, call.from)
-    if (Date.now() - (chiamato.get(id) || 0) > 36e5) { chiamato.set(id, Date.now()); await bot.manda(call.from, '📵 Sono un bot, non posso rispondere alle chiamate. Scrivimi pure!') }
+    if (bot.cfg.privatoAltri && Date.now() - (chiamato.get(id) || 0) > 36e5) { chiamato.set(id, Date.now()); await bot.manda(call.from, '📵 Sono un bot, non posso rispondere alle chiamate. Scrivimi pure!') }
   })
 
   /* --- comandi --- */
