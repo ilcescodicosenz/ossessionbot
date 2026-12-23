@@ -4,13 +4,14 @@ import { spawn } from 'node:child_process'
 import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-let sharp, FF
+import { cerca, pronto } from '../ffmpeg.js'
+let sharp, registra = () => { }
 const S = async () => { try { return sharp ??= (await import('sharp')).default } catch { stop('🧩 Manca il componente per le immagini. Riavvia il bot con il file di avvio.') } }
 /** ffmpeg con limiti di tempo e senza passare da una shell */
 async function ffmpeg(dati, args, est, ingresso = 'dat') {
-  FF ??= await import('ffmpeg-static').then(x => x.default).catch(() => null) || 'ffmpeg'
+  let FF; try { FF = await pronto(t => registra(t)) } catch (e) { registra('video: ' + e.message); stop('🎬 Mi manca il programma per lavorare video e audio e non riesco a scaricarlo. Il proprietario controlli internet e riprovi tra due minuti.') }
   const dir = await mkdtemp(join(tmpdir(), 'oss-')), a = join(dir, 'in.' + ingresso), b = join(dir, 'out.' + est)
-  try { await writeFile(a, dati); await new Promise((ok, ko) => { const p = spawn(FF, ['-hide_banner', '-loglevel', 'error', '-y', '-i', a, ...args, b]), t = setTimeout(() => p.kill('SIGKILL'), 60000); let e = ''; p.stderr.on('data', x => { e = (e + x).slice(-300) }); p.on('error', () => { clearTimeout(t); ko(Error('ffmpeg non disponibile')) }); p.on('close', c => { clearTimeout(t); c === 0 ? ok() : ko(Error('ffmpeg: ' + e)) }) }); return await readFile(b) } finally { await rm(dir, { recursive: true, force: true }) }
+  try { await writeFile(a, dati); await new Promise((ok, ko) => { const p = spawn(FF, ['-hide_banner', '-loglevel', 'error', '-y', '-i', a, ...args, b], { windowsHide: true }), t = setTimeout(() => p.kill('SIGKILL'), 60000); let e = ''; p.stderr.on('data', x => { e = (e + x).slice(-300) }); p.on('error', () => { clearTimeout(t); ko(Error('ffmpeg non disponibile')) }); p.on('close', c => { clearTimeout(t); c === 0 ? ok() : ko(Error('ffmpeg: ' + e)) }) }); return await readFile(b) } finally { await rm(dir, { recursive: true, force: true }) }
 }
 /** scrive nome del pacchetto e autore dentro lo sticker (formato WebP, sezione EXIF) */
 export function firma(webp, pacchetto, autore) {
@@ -27,13 +28,18 @@ const righe = (t, n) => { const r = []; let c = ''; for (let p of t.split(/\s+/)
 export { ffmpeg, esc, righe }
 export default bot => {
   const P = () => bot.cfg.prefisso, U = { cat: 'sticker', pausa: 5 }
+  registra = t => bot.log('video', t)
+  /* si prepara da solo appena acceso, così il primo sticker non fa aspettare */
+  if (bot.lib.reale) bot.su('collegato', () => { setTimeout(() => pronto(registra).then(() => registra('pronto per sticker animati e audio')).catch(e => registra(e.message)), 20000).unref?.() })
+  const avvisa = async m => { if (!await cerca()) await m.rispondi('⏳ È la prima volta: scarico il programma per i video, ci vuole un minuto. Poi ti mando tutto, non riscrivere.') }
+  const animato = async dati => { let w; for (const [q, fps, sec, lato] of [[55, 14, 6, 512], [40, 12, 6, 512], [28, 10, 5, 512], [18, 9, 5, 384], [10, 8, 4, 320]]) { w = await ffmpeg(dati, ['-t', String(sec), '-an', '-vf', `fps=${fps},scale=${lato}:${lato}:force_original_aspect_ratio=decrease,format=rgba,pad=${lato}:${lato}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,scale=512:512`, '-c:v', 'libwebp', '-loop', '0', '-q:v', String(q), '-preset', 'default'], 'webp', 'mp4'); if (w.length <= 5e5) break } if (w.length > 1e6) stop('🎬 Questo video si muove troppo: prova con un pezzo più corto.'); return w }
   const attacca = (m, w, a) => m.rispondi({ sticker: firma(w, bot.cfg.nome, a || m.nome) })
   const foto = async (m, tipi = ['imageMessage', 'stickerMessage']) => { const f = await m.media(); if (!f || !tipi.includes(f.tipo)) stop('🖼️ Manda una foto con scritto il comando, oppure rispondi a una foto.'); return f }
   const peso = f => { if (Number(f?.info?.fileLength || 0) > 25e6) stop('📦 File troppo pesante.') }
   const aSticker = async (dati, tondo) => { const s = await S(); let i = s(dati, { limitInputPixels: 5e7 }).rotate().resize(512, 512, { fit: tondo ? 'cover' : 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).ensureAlpha(); if (tondo) i = s(await i.png().toBuffer()).composite([{ input: Buffer.from('<svg width="512" height="512"><circle cx="256" cy="256" r="256"/></svg>'), blend: 'dest-in' }]); return i.webp({ quality: 80 }).toBuffer() }
-  bot.cmd(['s', 'sticker', 'adesivo'], { ...U, desc: 'Foto, GIF o video (max 7 secondi) in sticker' }, async m => {
+  bot.cmd(['s', 'sticker', 'adesivo'], { ...U, desc: 'Foto, GIF o video in sticker (del video i primi 6 secondi)' }, async m => {
     const f = m.tipo || m.cit?.tipo; const info = m.tipo ? m.cont[m.tipo] : m.cit?.cont?.[m.cit.tipo]; peso({ info })
-    if (f === 'videoMessage') { if (info.seconds > 10) stop('🎬 Video troppo lungo: massimo 10 secondi.'); const x = await m.media(); let w, q = 55; do { w = await ffmpeg(x.dati, ['-t', '7', '-an', '-vf', `fps=${q > 40 ? 14 : 9},scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000`, '-c:v', 'libwebp', '-loop', '0', '-q:v', String(q), '-preset', 'default'], 'webp', 'mp4'); q -= 20 } while (w.length > 9e5 && q > 0); return attacca(m, w) }
+    if (f === 'videoMessage') { if (info.seconds > 90) stop('🎬 Video troppo lungo: massimo un minuto e mezzo, prendo i primi 6 secondi.'); await avvisa(m); await m.reagisci('⏳'); const w = await animato((await m.media()).dati); await attacca(m, w); return m.reagisci('✅') }
     const x = await foto(m); if (x.tipo === 'stickerMessage') return attacca(m, x.dati); return attacca(m, await aSticker(x.dati))
   })
   bot.cmd(['cerchio', 'scircle', 'tondo'], { ...U, desc: 'Sticker rotondo' }, async m => attacca(m, await aSticker((await foto(m)).dati, true)))
@@ -58,7 +64,7 @@ export default bot => {
   })
   /* audio */
   const AU = { mp3: ['Da video o vocale ad audio', []], bassi: ['Bassi pompati', ['-af', 'bass=g=14:f=90:w=0.6,alimiter=limit=0.9']], veloce: ['Voce veloce da scoiattolo', ['-af', 'asetrate=48000*1.35,aresample=48000']], lento: ['Voce lenta e profonda', ['-af', 'asetrate=48000*0.78,aresample=48000']], robot: ['Voce da robot', ['-af', "afftfilt=real='hypot(re,im)*sin(0)':imag='hypot(re,im)*cos(0)':win_size=512:overlap=0.75"]], eco: ['Con l’eco', ['-af', 'aecho=0.8:0.85:400:0.4']], contrario: ['Al contrario', ['-af', 'areverse']] }
-  for (const [k, [t, a]] of Object.entries(AU)) bot.cmd(k === 'mp3' ? ['mp3', 'tomp3', 'toaudio'] : [k], { cat: 'effetti', pausa: 10, desc: t + ' (rispondendo a un audio)' }, async m => { const x = await m.media(); if (!x || !['audioMessage', 'videoMessage'].includes(x.tipo)) stop('🎧 Rispondi a un audio, un vocale o un video.'); peso(x); if (k === 'contrario' && !(x.info.seconds <= 300)) stop('Per girarlo al contrario massimo 5 minuti.'); const b = await ffmpeg(x.dati, ['-t', '1800', '-vn', '-ar', '48000', ...a, '-b:a', '128k'], 'mp3'); await m.rispondi({ audio: b, mimetype: 'audio/mpeg' }) })
+  for (const [k, [t, a]] of Object.entries(AU)) bot.cmd(k === 'mp3' ? ['mp3', 'tomp3', 'toaudio'] : [k], { cat: 'effetti', pausa: 10, desc: t + ' (rispondendo a un audio)' }, async m => { const x = await m.media(); if (!x || !['audioMessage', 'videoMessage'].includes(x.tipo)) stop('🎧 Rispondi a un audio, un vocale o un video.'); peso(x); await avvisa(m); if (k === 'contrario' && !(x.info.seconds <= 300)) stop('Per girarlo al contrario massimo 5 minuti.'); const b = await ffmpeg(x.dati, ['-t', '1800', '-vn', '-ar', '48000', ...a, '-b:a', '128k'], 'mp3'); await m.rispondi({ audio: b, mimetype: 'audio/mpeg' }) })
 
   /* utilità */
   const V = { cat: 'utilita', pausa: 4 }
