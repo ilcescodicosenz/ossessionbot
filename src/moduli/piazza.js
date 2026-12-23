@@ -58,7 +58,7 @@ export default bot => {
 
   /* ---------- caccia fotografica ---------- */
   bot.cmd(['cacciafoto', 'fotocaccia'], { ...S, pausa: 30, desc: 'Caccia fotografica: cinque minuti per mandare la foto giusta' }, async m => {
-    const cosa = scegli(FOTO), f = [], voti = new Map(); let vota = false
+    const cosa = bot.freschi(m.chat, 'foto', FOTO), f = [], voti = new Map(); let vota = false
     const g = bot.gara(m, 300, async () => { if (f.length < 2) { g.via(); if (f[0]) bot.utente(f[0].i).soldi += 200; return bot.manda(m.chat, f.length ? `📸 Ha partecipato solo ${tag(f[0].i)}: vince a tavolino, +200 ${d}` : '📸 Nessuna foto. Pigri.', { menziona: f.map(x => x.i) }) } vota = true; await bot.manda(m.chat, `📸 *SI VOTA!* Scrivete il numero della foto migliore, 90 secondi.\n\n${f.map((x, k) => `*${k + 1}.* ${bot.nome(x.i)}`).join('\n')}`); poi(g, 90, () => { g.via(); const c = f.map((x, k) => [x.i, [...voti.values()].filter(v => v === k).length]).sort((a, b) => b[1] - a[1]), w = c.filter(x => x[1] === c[0][1]); w.forEach(x => { bot.utente(x[0]).soldi += 600 }); return bot.manda(m.chat, `📸 *HA VINTO* ${w.map(x => tag(x[0])).join(' ')} con ${c[0][1]} voti · +600 ${d}`, { menziona: w.map(x => x[0]) }) }) })
     g.foto = async x => { if (vota || f.some(y => y.i === x.chi) || f.length >= 20) return; f.push({ i: x.chi }); await x.reagisci(['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'][f.length - 1] || '✅') }
     g.testo = async (x, t) => { if (vota && /^\d{1,2}$/.test(t) && f[t - 1] && f[t - 1].i !== x.chi) { voti.set(x.chi, t - 1); await x.reagisci('🗳️') } }

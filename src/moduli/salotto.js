@@ -30,7 +30,7 @@ export default bot => {
 
   /* ---------- intervista doppia ---------- */
   bot.cmd(['intervistadoppia', 'doppia'], { ...S, pausa: 60, desc: 'Le stesse domande a due persone, risposte a confronto', uso: '@persona' }, async m => {
-    const i = m.persona(); if (i === m.chi || bot.isIo(i)) stop('Serve un’altra persona vera.'); const dom = mescola(DOPPIA).slice(0, 5), due = [m.chi, i], R = dom.map(() => ({})); let n = -1
+    const i = m.persona(); if (i === m.chi || bot.isIo(i)) stop('Serve un’altra persona vera.'); const dom = bot.freschi(m.chat, 'doppia', DOPPIA, 5), due = [m.chi, i], R = dom.map(() => ({})); let n = -1
     const fine = async () => { g.via(); const f = R.map((r, k) => [dom[k], r]).filter(([, r]) => r[due[0]] && r[due[1]]); if (!f.length) return bot.manda(m.chat, '🎙️ Intervista finita nel silenzio. Capita ai migliori.'); due.forEach(x => { bot.utente(x).soldi += 60 * f.length }); await bot.manda(m.chat, `🎙️ *INTERVISTA DOPPIA*\n${due.map(tag).join(' e ')}\n\n${f.map(([q, r]) => `*${q}*\n${due.map(x => `▸ ${bot.nome(x)}: ${r[x]}`).join('\n')}`).join('\n\n')}\n\nChi vi ha convinto di più?`, { menziona: due }) }
     const avanti = async () => { n++; clearTimeout(g.timer); if (n >= dom.length) return fine(); g.timer = setTimeout(() => { if (g.vivo()) avanti().catch(e => bot.guasto('doppia', e)) }, 75000); g.timer.unref?.(); await bot.manda(m.chat, `🎙️ *${n + 1}/${dom.length}* · ${dom[n]}\n${due.map(tag).join(' ')}`, { menziona: due }) }
     const g = bot.gara(m, 60, z => { z.via(); return bot.manda(m.chat, '🎙️ Intervista saltata: manca un ospite.') })
