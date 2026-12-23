@@ -27,10 +27,9 @@ export default bot => {
     await m.scrivi(`🧠 *QUIZ*\n\n${q.d}\n\n${r.map((x, i) => `${CIFRE[i]} ${x}`).join('\n')}\n\n⏱️ 30 secondi, un tentativo a testa: scrivi il numero`)
   }
   bot.quiz = quiz
-  let mazzo = []
   bot.cmd(['quiz', 'trivia'], { ...G, pausa: 5, desc: 'Domanda a quiz. Con un tema la inventa l’IA', uso: 'calcio' }, async m => {
     if (m.resto && bot.ai?.attiva) { if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.'); try { const j = JSON.parse((await bot.ai.chiedi([{ role: 'system', content: 'Crea UNA domanda a quiz in italiano, vera e verificabile, sul tema dato. Rispondi solo con JSON: {"d":"domanda","g":"giusta","s":["sbagliata","sbagliata","sbagliata"]}' }, { role: 'user', content: m.resto.slice(0, 80) }], { caldo: 1 })).match(/\{[\s\S]*\}/)[0]); if (j.d && j.g && j.s?.length === 3) return await quiz(m, { d: String(j.d), g: String(j.g), s: j.s.map(String) }) } catch { /* si usa una domanda pronta */ } }
-    if (!mazzo.length) mazzo = mescola(QUIZ); await quiz(m, mazzo.pop())
+    if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.'); await quiz(m, bot.freschi(m.chat, 'quiz', QUIZ))
   })
   const nomi = new Intl.DisplayNames(['it'], { type: 'region' }), bandiera = c => String.fromCodePoint(...[...c].map(x => 127397 + x.charCodeAt(0)))
   bot.cmd(['bandiera', 'bandiere'], { ...G, pausa: 5, desc: 'Indovina il paese dalla bandiera' }, async m => { const c = scegli(PAESI), n = nomi.of(c), g = apri(m, {}, 40), ok = [pulisci(n), { US: 'usa', GB: 'inghilterra', NL: 'olanda', AE: 'emirati', KR: 'corea' }[c]].filter(Boolean); g.scaduto = () => bot.manda(m.chat, `⌛ Tempo! Era *${n}*`); g.testo = async (x, t) => { if (!ok.includes(t) || bot.partite.get(m.chat) !== g) return; chiudi(m.chat); await premia(x, 120); await x.rispondi(`✅ *${n}*! +120 ${d}`) }; await m.scrivi(`🌍 Di che paese è?\n\n${bandiera(c)}\n\n⏱️ 40 secondi`) })
@@ -75,10 +74,10 @@ export default bot => {
   bot.cmd(['duello', 'sfida'], { ...G, pausa: 10, desc: 'Sfida qualcuno e punta', uso: '@persona 200' }, m => { const i = m.persona(); if (i === m.chi || bot.isIo(i)) stop('Scegli un avversario.'); const n = bot.punta(m, m.arg.filter(a => !a.startsWith('@')).at(-1)); sfide.set(m.chat + i, { da: m.chi, n, t: Date.now() }); return m.rispondi(`⚔️ ${tag(i)}, ${m.nome} ti sfida per *${num(n)}* ${d}!\nScrivi *${P()}combatti* entro 2 minuti`, { menziona: [i] }) })
   bot.cmd(['combatti'], { ...G, desc: 'Accetti il duello' }, async m => { const k = m.chat + m.chi, s = sfide.get(k); sfide.delete(k); if (!s || Date.now() - s.t > 12e4) stop('Nessuna sfida per te.'); const a = bot.utente(s.da); if (a.soldi < s.n || m.u.soldi < s.n) stop('Uno dei due non ha abbastanza gemme.'); let va = 100, vb = 100; const r = []; while (va > 0 && vb > 0) { const x = tra(12, 40); if (r.length % 2 ^ 0) { va -= x; r.push(`${scegli(['⚔️', '🔥', '🥊'])} ${m.nome} colpisce: −${x}`) } else { vb -= x; r.push(`${scegli(['🏹', '⚡', '🗡️'])} ${bot.nome(s.da)} colpisce: −${x}`) } } const vin = va > 0 ? s.da : m.chi, per = vin === m.chi ? s.da : m.chi; bot.utente(vin).soldi += s.n; bot.utente(per).soldi -= s.n; if (vin === m.chi) await bot.emetti('vittoria', m); await m.scrivi(`⚔️ *DUELLO*\n\n${r.join('\n')}\n\n🏆 Vince ${tag(vin)}: +${num(s.n)} ${d}`, { menziona: [vin] }) })
   /* giochi da serata */
-  bot.cmd(['verita'], { ...G, desc: 'Una domanda di verità' }, m => m.rispondi(`🗣️ *VERITÀ* per ${m.nome}\n\n${scegli(VERITA)}`))
-  bot.cmd(['obbligo'], { ...G, desc: 'Un obbligo da fare' }, m => m.rispondi(`🎬 *OBBLIGO* per ${m.nome}\n\n${scegli(OBBLIGHI)}`))
+  bot.cmd(['verita'], { ...G, desc: 'Una domanda di verità' }, m => m.rispondi(`🗣️ *VERITÀ* per ${m.nome}\n\n${bot.freschi(m.chat, 'verita', VERITA)}`))
+  bot.cmd(['obbligo'], { ...G, desc: 'Un obbligo da fare' }, m => m.rispondi(`🎬 *OBBLIGO* per ${m.nome}\n\n${bot.freschi(m.chat, 'obbligo', OBBLIGHI)}`))
   bot.cmd(['bottiglia'], { ...G, pausa: 10, desc: 'Gira la bottiglia: obbligo o verità' }, m => { const i = scegli(attivi(m)); return m.scrivi(`🍾 La bottiglia indica… ${tag(i)}!\n\n*${P()}obbligo* o *${P()}verita*?`, { menziona: [i] }) })
-  bot.cmd(['preferisci'], { ...G, pausa: 10, desc: 'Preferiresti… (con sondaggio)' }, m => { const [a, b] = scegli(PREFERISCI).split(' o '); return m.scrivi({ poll: { name: '🤔 Preferiresti…', values: [a, b], selectableCount: 1 } }) })
+  bot.cmd(['preferisci'], { ...G, pausa: 10, desc: 'Preferiresti… (con sondaggio)' }, m => { const [a, b] = bot.freschi(m.chat, 'preferisci', PREFERISCI).split(' o '); return m.scrivi({ poll: { name: '🤔 Preferiresti…', values: [a, b], selectableCount: 1 } }) })
   const attivi = m => { const l = bot.membri(m.chat).filter(i => !bot.isIo(i)), a = l.filter(i => Date.now() - (bot.db.leggi('membro', m.chat + '|' + i)?.ultimo || 0) < 3 * 864e5); return a.length > 1 ? a : l }
   bot.attivi = attivi
 }
