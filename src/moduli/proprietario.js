@@ -25,6 +25,19 @@ export default bot => {
   bot.su('collegato', async () => { const r = bot.db.leggi('sistema', 'riavvio'); if (!r) return; bot.db.elimina('sistema', 'riavvio'); if (bot.bacheca(r.chat)) return; const s = Math.round((Date.now() - r.t) / 1000); if (s < 900) await bot.manda(r.chat, `✅ Sono tornato! Riavvio fatto in ${s} secondi.`) })
   bot.cmd(['privato'], { ...O, desc: 'Il bot risponde in privato anche agli altri: on oppure off', uso: 'off' }, m => { const a = pulisci(m.arg[0]); if (['on', 'off'].includes(a)) { bot.cfg.privatoAltri = a === 'on'; bot.salvaCfg() } return m.rispondi(bot.cfg.privatoAltri ? `🔓 In privato rispondo anche agli altri. Funzionano al buio, bluff, tabù, spia, uno, cotte e confessioni.\n\nPiù sicuro contro i blocchi: *${P()}privato off*` : `🔒 In privato scrivo solo a te. Restano spenti i giochi segreti (al buio, bluff, tabù, spia, uno, cotte, confessioni).\n\nPer riaccenderli: *${P()}privato on*`) })
   bot.cmd(['telegram'], { ...O, desc: 'Avvisi su Telegram se il bot si scollega', uso: 'codice di BotFather' }, async m => { const T = bot.telegram; if (!T) stop('Non disponibile qui.'); if (!m.arg[0]) return m.rispondi(bot.cfg.telegram.chat ? '✅ Telegram è agganciato: se mi scollego ti avviso lì.' : `📡 Se mi scollego ti avviso su Telegram e mi ricolleghi da lì.\n\n1. Su Telegram apri @BotFather e scrivi /newbot\n2. Copia il codice che ti dà\n3. Mandamelo qui: *${P()}telegram codice*`); let l; try { l = await T.imposta(m.arg[0]) } catch (e) { stop('⚠️ ' + e.message) } return m.rispondi(`📡 Quasi fatto: apri questo link e premi Avvia\n${l}\n\n🔐 Poi cancella il messaggio col codice.`) })
+  /* .ds: svuota ciò che si accumula e rifà le chiavi del gruppo. Non tocca il collegamento, i soldi, i profili */
+  bot.svuota = async chats => {
+    const r = { chiavi: 0, attese: 0, memoria: 0, partite: 0 }, ora = Date.now()
+    r.memoria += bot.inviati.size; bot.inviati.clear(); r.attese += bot.cd.size + bot.flood.size + (bot.scelte?.size || 0) + (bot.raffica?.size || 0); bot.cd.clear(); bot.flood.clear(); bot.scelte?.clear(); bot.raffica?.clear(); bot.detti?.clear()
+    for (const [c, s] of bot.storico) if (s.length > 60) { r.memoria += s.length - 60; bot.storico.set(c, s.slice(-60)) }
+    for (const [c, g] of bot.partite) if (!bot.gruppi.has(c) || g.timer?._destroyed) { clearTimeout(g.timer); bot.partite.delete(c); r.partite++ }
+    const k = bot.sock?.authState?.keys; if (k?.set) for (const c of chats) try { await k.set({ 'sender-key-memory': { [c]: null } }); r.chiavi++ } catch (e) { bot.log('errore', 'ds: ' + e.message) }
+    bot.registro = bot.registro.filter(x => ora - x.t < 2 * 864e5); bot.db.salva(); return r
+  }
+  bot.cmd(['ds', 'dsowner', 'sessioni'], { ...O, pausa: 5, desc: 'Svuota le sessioni accumulate, senza scollegare il bot' }, async m => {
+    const p = Math.round(process.memoryUsage().rss / 1048576), l = m.gruppo && pulisci(m.arg[0]) !== 'tutto' ? [m.chat] : [...bot.gruppi.keys()], r = await bot.svuota(l); globalThis.gc?.()
+    return m.rispondi(`🧹 *SESSIONI PULITE*\n\n🔑 Chiavi rifatte in ${r.chiavi} ${r.chiavi === 1 ? 'gruppo' : 'gruppi'}\n💬 Messaggi tolti dalla memoria: ${r.memoria}\n⏳ Attese azzerate: ${r.attese}\n🎮 Partite bloccate chiuse: ${r.partite}\n🖥️ Memoria usata: ${p} MB\n\nIl bot è rimasto collegato. Utile se qualcuno vede «In attesa del messaggio».`)
+  })
   let occupato = false
   bot.cmd(['aggiorna', 'update', 'aggiornabot'], { ...O, desc: 'Scarica da GitHub la versione nuova e riavvia' }, async m => {
     if (!bot.aggiornatore) stop('Non disponibile qui.'); if (occupato) stop('⏳ Sto già aggiornando.'); occupato = true
@@ -39,7 +52,7 @@ export default bot => {
     const l = bot.oraLocale(), s = bot.db.doc('sistema', 'auto')
     if (s.avviso && l.h >= 9 && l.h < 23) { const t = s.avviso; delete s.avviso; await bot.avvisaOwner(t) }
     if (!bot.aggiornatore || !bot.cfg.autoAggiorna || occupato || bot.partite.size || bot.buio?.coppie.size || s.giorno === l.giorno || l.h < 4 || l.h > 6) return
-    s.giorno = l.giorno; occupato = true; let v
+    s.giorno = l.giorno; await bot.svuota([]).catch(() => { }); occupato = true; let v
     try {
       v = await bot.aggiornatore.cerca(); if (!v.cambiati.length || [s.ko, bot.aggiornatore.salta()].includes(v.id)) return
       await bot.aggiornatore.installa(v); bot.log('aggiorna', 'Installata da sola la ' + v.nome)
