@@ -161,7 +161,7 @@ await T('menu e percorso', async () => {
   const u = bot.utente(LID(14)); u.prov = []; u.gradoP = 0; for (const c of ['aura', 'sorte', 'paghetta', 'top', 'rank', 'regole', 'barzelletta', 'ping', 'orario', 'coppie', 'portafoglio']) { bot.cd.clear(); bot.flood.clear(); await di(14, '.' + c) } assert.equal(u.gradoP, 10); ha(await di(14, '.percorso'), /Curioso/); ha(await di(14, '.sorprendimi'), /PROVA QUESTI/)
 })
 await T('serate da sole', async () => {
-  const vero = bot.oraLocale, ag = bot.aggiornatore; bot.membro(G, LID(12)).ultimo = Date.now(); bot.aggiornatore = { qui: () => ({ versione: '9', novita: 'cosa nuova' }) }; let ora; bot.oraLocale = () => ora
+  const vero = bot.oraLocale, ag = bot.aggiornatore; bot.membro(G, LID(12)).ultimo = Date.now(); bot.aggiornatore = { qui: () => ({ versione: '9', novita: 'cosa nuova' }) }; bot.chat(G).on.serate = true; let ora; bot.oraLocale = () => ora
   for (let g = 3; g < 10; g++) { ora = { a: 2027, m: 1, g, h: 21, min: 35, ora: '21:35', giorno: `2027-01-0${g}` }; out.length = 0; const e = bot.conta.errori; await bot.serata(); assert(out.length > 0, 'sera ' + g + ' ' + bot.registro[0].testo); const k = out.length; await bot.serata(); assert.equal(out.length, k); const p = bot.partite.get(G); if (p) { clearTimeout(p.timer); bot.partite.delete(G) } }
   ora = { ...ora, h: 13, min: 30, ora: '13:30' }; out.length = 0; await bot.serata(); ha(out[0].text, /OGGI SI PROVA[\s\S]*cosa nuova/); out.length = 0; ora = { ...ora, giorno: '2027-01-10' }; await bot.serata(); assert(!/cosa nuova/.test(out[0].text)); bot.chat(G).on.serate = false; ora = { ...ora, giorno: '2027-01-11' }; out.length = 0; await bot.serata(); assert.equal(out.length, 0); bot.oraLocale = vero; bot.aggiornatore = ag
 })
@@ -169,6 +169,18 @@ await T('chiave IA da WhatsApp', async () => {
   const v = bot.ai.modello, vk = bot.cfg.ia.groq, k = 'gsk' + '_' + 'a'.repeat(40); bot.cfg.ia.groq = ''
   ha(await di(10, '.chiaveia', { dm: 1 }), /console\.groq/); ha(await di(10, '.chiaveia ciao', { dm: 1 }), /Non sembra/); await di(10, '.chiaveia ' + k); assert.equal(bot.cfg.ia.groq, '')
   bot.ai.modello = async () => { throw Object.assign(Error('x'), { stato: 401 }) }; ha(await di(10, '.chiaveia ' + k, { dm: 1 }), /non è valida/); assert.equal(bot.cfg.ia.groq, ''); bot.ai.modello = async () => 'x'; const t = await di(10, '.chiaveia ' + k, { dm: 1 }); ha(t, /IA ACCESA/); assert(!t.includes(k)); assert.equal(bot.cfg.ia.groq, k); assert(!bot.registro.some(r => r.testo.includes(k))); bot.ai.modello = v; bot.cfg.ia.groq = vk
+})
+await T('da solo solo dove lo vuoi', async () => {
+  const A = '77@g.us', v = { on: { animatore: true, serate: true } }; Object.assign(db.doc('chat', A, { on: {} }), v); bot.mettiGruppo({ id: A, subject: 'Altro', participants: [{ id: LID(12) }, { id: io.lid }] }); assert.equal(bot.chat(A).on.animatore, false); assert.equal(bot.chat(A).on.serate, false)
+  bot.chat(A).on.animatore = true; assert(bot.daSolo(A, 'animatore')); for (const k of ['isCommunity', 'isCommunityAnnounce', 'announce']) { bot.gruppi.get(A)[k] = true; assert(!bot.daSolo(A, 'animatore')); delete bot.gruppi.get(A)[k] } ha(await di(10, '.zitto'), /era acceso in/); assert(!bot.daSolo(A, 'animatore')); ha(await di(11, '.animatore medio'), /medio/); assert(bot.daSolo(G, 'serate')); await di(11, '.animatore off'); assert(!bot.daSolo(G, 'serate')); bot.gruppi.delete(A)
+})
+await T('community: zitto e pulito', async () => {
+  const C = '88@g.us', g = { id: C, subject: 'Community', isCommunityAnnounce: true, participants: [{ id: LID(10) }, { id: io.lid }] }; bot.mettiGruppo(g); out.length = 0; const p = { id: LID(17), phoneNumber: PN(17) }; g.participants.push(p)
+  await bot.emetti('membri', { id: C, author: p.id, participants: [p], action: 'add' }); await bot.ricevi({ ...msg(12, '.menu'), key: { remoteJid: C, participant: LID(12), id: 'ZZ1' } }); assert.equal(out.length, 0); await bot.emetti('membri', { id: G, author: p.id, participants: [p], action: 'add' }); assert(out.length > 0, 'benvenuto nel gruppo normale')
+  bot.gruppi.get(G).participants = bot.gruppi.get(G).participants.filter(x => x.id !== p.id); bot.attesaStoria = 30; const gm = bot.sock.groupMetadata; bot.sock.groupMetadata = async () => g; ha(await di(10, '.puliscicommunity scuse', { dm: 1 }), /non sono admin/); g.participants[1].admin = 'admin'
+  const M = (n, x = {}) => ({ key: { remoteJid: C, fromMe: true, id: '3EB0' + String(n).padStart(18, 'A'), ...x }, message: { conversation: 'ciao' }, messageTimestamp: Date.now() / 1000 - n * 60 }); let giri = 0
+  bot.sock.fetchRecentConversations = async () => { setTimeout(() => bot.storiaArrivata?.([M(1), M(2), M(3, { fromMe: false }), M(4, { id: 'AC123' }), M(5, { remoteJid: G })]), 5) }; bot.sock.fetchMessageHistory = async () => { giri++; setTimeout(() => bot.storiaArrivata?.(giri === 1 ? [M(8), M(9)] : []), 5) }
+  await di(10, '.puliscicommunity scuse', { dm: 1 }); const c = out.filter(o => o.c === C); assert.equal(c.filter(o => o.delete).length, 4); assert.equal(c.filter(o => o.text).length, 1); ha(c.at(-1).text, /Scusate/); ha(out.at(-1).text, /Cancellati \*4\*/); assert(giri <= 8); bot.sock.groupMetadata = gm; bot.gruppi.delete(C)
 })
 await T('animatore', async () => {
   const c = bot.chat(G), vero = bot.oraLocale, ai = bot.ai, a = db.doc('anima', G, { n: 0, t: 0, g: '', oggi: 0, ignorati: 0, seg: 0, spunti: [] }); let ora = { h: 17, min: 0, ora: '17:00', giorno: '2027-02-02', a: 2027, m: 2, g: 2 }, dice = 'E voi che fareste?', chieste = 0

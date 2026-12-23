@@ -29,8 +29,8 @@ export const INTERRUTTORI = {
   livelli: ['Annuncia quando qualcuno sale di livello', true],
   giochi: ['Giochi ed economia', true],
   divertimento: ['Comandi scherzosi', true],
-  animatore: ['Il bot partecipa alla chat da solo e la riaccende quando si spegne', true],
-  serate: ['Ogni giorno un comando da provare e alle 21:30 un gioco che parte da solo', true],
+  animatore: ['Il bot partecipa alla chat da solo e la riaccende quando si spegne', false],
+  serate: ['Ogni giorno un comando da provare e alle 21:30 un gioco che parte da solo', false],
   domanda: ['Ogni giorno una domanda per far parlare il gruppo', false],
   compleanni: ['Auguri automatici', true],
   resoconto: ['A fine giornata manda i numeri del gruppo', false],
@@ -73,7 +73,9 @@ export class Bot {
 
   utente(id) { return this.db.doc('utente', this.id(id), BASE_UTENTE) }
   membro(chat, id) { return this.db.doc('membro', chat + '|' + this.id(id), BASE_MEMBRO) }
-  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; return c }
+  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } return c }
+  /** i messaggi che partono da soli: solo dove un admin li ha accesi, mai nelle bacheche delle community */
+  daSolo(id, k) { const c = this.chat(id), g = this.gruppi.get(id); return !!(c.on[k] && !c.spento && !c.on.modoadmin && g && !this.bacheca(id) && !g.announce) }
   nome(id) { const u = this.db.leggi('utente', this.id(id)); return u?.profilo?.nome || u?.nome || (this.numero(id) ? '+' + this.numero(id).slice(0, -4) + '••••' : 'utente') }
 
   /* ---------- gruppi ---------- */
@@ -93,8 +95,11 @@ export class Bot {
     const p = this.coda.then(async () => { const r = await f(); await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0)); return r })
     this.coda = p.catch(() => { }); return p.finally(() => this.inCoda--)
   }
-  async manda(chat, cont, { rispondi, urgente, menziona = [] } = {}) {
+  /** la bacheca di una community avvisa tutti: lì il bot tace sempre, salvo un comando del proprietario */
+  bacheca(id) { const g = this.gruppi.get(id); return !!(g?.isCommunity || g?.isCommunityAnnounce) }
+  async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca } = {}) {
     if (typeof cont === 'string') cont = { text: cont }
+    if (this.bacheca(chat) && !bacheca && !cont.delete) return null
     const t = cont.text ?? cont.caption
     if (t !== undefined && !cont.mentions) {
       const s = new Set(menziona.map(j => this.jidMenzione(chat, j)))
@@ -180,6 +185,7 @@ export class Bot {
       this.conta.messaggi++
       if (this.db.leggi('bandito', m.chi) && !m.owner) return
       if (gruppo && m.c.spento && !m.owner) return
+      if (this.bacheca(m.chat)) return
       const P = this.cfg.prefisso
       if (!this.inviati.has(k.id)) for (const f of this.ascolta) if (await f(m) === false) return
       if (vecchio || raw.isGroupStatus) return

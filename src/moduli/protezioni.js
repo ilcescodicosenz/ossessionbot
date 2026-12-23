@@ -96,7 +96,7 @@ export default bot => {
   const danni = new Map()
   bot.su('membri', async ({ id, author, participants, action }) => {
     const c = bot.chat(id), ids = participants.map(p => bot.id(p.id)), a = author && bot.id(author)
-    if (c.spento) return
+    if (c.spento || bot.bacheca(id)) return
     if (action === 'add') {
       const estranei = c.on.soloprefissi ? ids.filter(i => { const n = bot.numero(i); return n && !c.prefissi.some(p => n.startsWith(p)) && !bot.isOwner(i) && !bot.isIo(i) }) : []
       const banditi = ids.filter(i => bot.db.leggi('bandito', i) || c.ban?.[i])

@@ -30,7 +30,7 @@ export class Collegamento {
     su('creds.update', saveCreds)
     su('connection.update', u => this.cambio(u))
     su('lid-mapping.update', x => bot.collega(x.lid, x.pn))
-    su('messaging-history.set', x => x.lidPnMappings?.forEach(y => bot.collega(y.lid, y.pn)))
+    su('messaging-history.set', x => { x.lidPnMappings?.forEach(y => bot.collega(y.lid, y.pn)); bot.storiaArrivata?.(x.messages || []) })
     su('groups.upsert', gs => gs.forEach(g => { bot.mettiGruppo(g); bot.log('gruppo', 'Entrato in ' + g.subject) }))
     su('groups.update', gs => gs.forEach(g => { const v = bot.gruppi.get(g.id); if (v) bot.mettiGruppo({ ...v, ...g, participants: g.participants?.length ? g.participants : v.participants }) }))
     su('group-participants.update', async e => {
