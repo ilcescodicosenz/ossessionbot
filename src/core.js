@@ -206,7 +206,8 @@ export class Bot {
     try {
       if (gruppo && !this.gruppi.get(k.remoteJid)?.participants) await this.gruppo(k.remoteJid)
       m = this.prepara(raw)
-      if (!m.cont || m.cont.protocolMessage || m.cont.reactionMessage) return
+      if (m.cont?.reactionMessage) { if (gruppo && m.cont.reactionMessage.text && !m.c.spento && !this.inviati.has(k.id) && !this.db.leggi('bandito', m.chi)) await this.emetti('reazione', m, m.cont.reactionMessage.key?.id); return }
+      if (!m.cont || m.cont.protocolMessage) return
       const vecchio = Date.now() - Number(raw.messageTimestamp || Date.now() / 1000) * 1000 > 120000
       this.conta.messaggi++
       if (this.db.leggi('bandito', m.chi) && !m.owner) return

@@ -6,6 +6,11 @@ export const mescola = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--)
 export const num = n => Math.floor(n).toLocaleString('it-IT', { useGrouping: 'always' })
 export const attendi = ms => new Promise(r => setTimeout(r, ms))
 export const pulisci = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+/** quello che uno scrive giocando, senza faccine e punteggiatura attorno: «Io!! 🙋», «3)», «la 3» → «io», «3», «3» */
+export const risposta = s => { const t = pulisci(s), p = t === '+1' ? t : t.replace(/[\ufe0f\u20e3\u200b-\u200f]/g, '').replace(/^(?!-\d)[^\p{L}\p{N}-]+|^-+(?!\d)|[^\p{L}\p{N}]+$/gu, '').replace(/\s+/g, ' ').trim(); return (p || t).replace(/^(?:(?:la|il|e|dico|e la|risposta|opzione|numero) )+(\d+)$/, '$1') }
+const SI_GIOCO = /^(?:anch['’ ]?(?=io))?(?:(?:e|si|ok|dai|pure|anche|puru|allora|eccomi) )*(?:(?:a )?(?:io+|iu+|ioo+|me|mia)|gioc(?:o|hiamo)|(?:ci|c) (?:sto|sono|signu)|partecip(?:o|iamo)|presente|eccomi|dentro|entro|mi unisco|conta(?:te)?mi|segna(?:te)?mi|(?:una )?cartella|si|voglio (?:giocare|partecipare|una cartella)|\+ ?1|1 up|🙋.*|✋.*|☝.*|👍.*)(?: (?:pure|anche|puru|ci sto|ci sono|gioco|dai|si|ok|partecipo|presente|eccomi|voglio giocare|(?:voglio )?(?:una )?cartella|per favore|grazie|raga|ragazzi|guagliu|(?:a|h){3,}|io+))*$/u
+/** vuole entrare nella partita, scritto come viene: io, IO!, anche io, ci sto, eccomi, 🙋 */
+export const vuole = t => SI_GIOCO.test(t)
 export const taglia = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s }
 export const tag = id => '@' + String(id).split('@')[0].split(':')[0]
 export function durata(ms) {

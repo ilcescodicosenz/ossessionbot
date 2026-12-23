@@ -1,6 +1,6 @@
 // Versione 3.7: scacchi, carte colorate, album da collezione, torneo, luoghi di Cosenza, storia, patente, labirinto, voce.
 import { stop } from '../core.js'
-import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, durata } from '../util.js'
+import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, durata, vuole } from '../util.js'
 import { nuova, mosse, muovi, scacco, casella, nomeCasella } from '../scacchi.js'
 import { ffmpeg } from './strumenti.js'
 import { spawn } from 'node:child_process'
@@ -31,13 +31,13 @@ export default bot => {
   const COL = ['🔴', '🟡', '🟢', '🔵'], NC = { rosso: '🔴', giallo: '🟡', verde: '🟢', blu: '🔵' }, nc = c => (c.c || '🌈') + ' ' + c.v
   const mazzo = () => mescola([...COL.flatMap(c => [...'0123456789', ...'123456789', '⛔', '⛔', '🔄', '🔄', '+2', '+2'].map(v => ({ c, v }))), ...Array.from({ length: 8 }, (_, i) => ({ c: null, v: i < 4 ? 'jolly' : '+4' }))])
   bot.cmd(['uno', 'colori'], { ...G, pausa: 10, desc: 'Carte colorate: chi le finisce per primo vince (da 2 a 8, carte in privato)' }, async m => {
-    if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.'); const g = { da: m.chi, g: [m.chi], fase: 0 }; bot.partite.set(m.chat, g); const vivo = () => bot.partite.get(m.chat) === g
+    if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.'); const g = { da: m.chi, g: [m.chi], fase: 0, nome: 'uno', apre: () => !g.fase }; bot.partite.set(m.chat, g); const vivo = () => bot.partite.get(m.chat) === g
     const tra2 = (s, f) => { clearTimeout(g.timer); g.timer = setTimeout(() => { if (vivo()) Promise.resolve(f()).catch(e => { bot.partite.delete(m.chat); bot.guasto('uno', e) }) }, s * 1000); g.timer.unref?.() }
     const pesca = (i, n) => { for (let k = 0; k < n; k++) { if (!g.mz.length) g.mz = mazzo(); g.m[i].push(g.mz.pop()) } }, mano = i => bot.manda(i, `🃏 *LE TUE CARTE*\nIn tavola: ${nc(g.top)}\n\n${g.m[i].map((c, k) => `*${k + 1}.* ${nc(c)}`).join('\n')}\n\nNel gruppo scrivi il numero della carta (per jolly e +4 anche il colore, es. *3 rosso*) o *pesca*`).catch(() => { }), va = c => !c.c || c.c === g.top.c || c.v === g.top.v
     const turno = async t => { const i = g.g[g.t]; await mano(i); await bot.manda(m.chat, `${t}\n\nIn tavola: *${nc(g.top)}*\nTocca a ${tag(i)} (${g.m[i].length} carte)`, { menziona: [i] }); tra2(90, async () => { if ((g.salti[i] = (g.salti[i] || 0) + 1) >= 2) { const pos = g.t; g.g.splice(pos, 1); if (g.g.length < 2) return vinci(g.g[0]); g.t = pos % g.g.length; return turno(`🚪 ${tag(i)} è fuori: troppo lento.`) } pesca(i, 1); g.t = passo(1); await turno(`⌛ ${tag(i)} ci ha messo troppo: pesca e passa.`) }) }
     const passo = n => ((g.t + g.v * n) % g.g.length + g.g.length) % g.g.length, vinci = async i => { bot.partite.delete(m.chat); clearTimeout(g.timer); const p = 300 + g.tot * 100; bot.utente(i).soldi += p; await bot.manda(m.chat, `🏆 ${tag(i)} ha finito le carte e vince *${num(p)}* ${d}!`, { menziona: [i] }) }
     g.testo = async (x, t) => {
-      if (!g.fase) { if (t === 'io' && !g.g.includes(x.chi) && g.g.length < 8) { g.g.push(x.chi); await x.reagisci('🃏') } return } if (x.chi !== g.g[g.t] || g.occ) return
+      if (!g.fase) { if (vuole(t) && !g.g.includes(x.chi) && g.g.length < 8) { g.g.push(x.chi); await x.reagisci('🃏') } return } if (x.chi !== g.g[g.t] || g.occ) return
       g.occ = true; try {
         if (t === 'pesca') { pesca(x.chi, 1); g.salti[x.chi] = 0; g.t = passo(1); return await turno(`🎴 ${x.nome} pesca.`) }
         const y = /^(\d{1,2})(?:\s+(rosso|giallo|verde|blu))?$/.exec(t); if (!y) return; const c = g.m[x.chi][y[1] - 1]; if (!c) return await x.reagisci('🚫'); if (!va(c)) return await x.reagisci('🚫'); if (!c.c && !y[2]) return await x.rispondi(`🌈 Scrivi anche il colore: *${y[1]} rosso*`)
@@ -46,7 +46,7 @@ export default bot => {
       } finally { g.occ = false }
     }
     tra2(40, async () => { if (g.g.length < 2) { bot.partite.delete(m.chat); return bot.manda(m.chat, '🃏 Serve almeno un altro giocatore.') } g.fase = 1; g.tot = g.g.length; g.g = mescola(g.g); g.mz = mazzo(); g.m = Object.fromEntries(g.g.map(i => [i, []])); g.salti = {}; g.g.forEach(i => pesca(i, 7)); do g.top = g.mz.pop(); while (!/^\d$/.test(g.top.v)); g.t = 0; g.v = 1; await turno(`🃏 *SI PARTE!* ${g.g.map(tag).join(' → ')}\nVi scrivo le carte in privato al vostro turno.`) })
-    await m.scrivi(`🃏 *CARTE COLORATE*\n${m.nome} apre un tavolo! Chi gioca scriva *io* entro 40 secondi.`)
+    g.annuncio = (await m.scrivi(`🃏 *CARTE COLORATE*\n${m.nome} apre un tavolo! Chi gioca scriva *io* entro 40 secondi.`))?.key?.id
   })
 
   /* ---------- album ---------- */
