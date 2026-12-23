@@ -3,8 +3,8 @@ import { stop } from '../core.js'
 import { tag, scegli, mescola, num, barra } from '../util.js'
 import { SEZIONI, NASCOSTI } from './info.js'
 const GRADI = [[10, 'Curioso', 300], [25, 'Esploratore', 800], [50, 'Intenditore', 2000], [100, 'Maestro', 5000], [150, 'Ossessionato', 10000]]
-const GIORNO = 'delitto bluff tabu chidivoi borsa stasera conquista spia boss pacchetto wrapped giornale giuria storia affini forza4 duello scacchi uno impiccato quiz bandiera centopersone indovinacanzone sorte aura amore crimine rigore miniera brat cita voce luogo meteo'.split(' ')
-const SERE = [['Domenica', 'borsa', 'Come ha chiuso la borsa del gruppo'], ['Lunedì', 'chidivoi', 'Chi di voi…?'], ['Martedì', 'delitto', 'Delitto di mezzanotte'], ['Mercoledì', 'spia', 'Trovate la spia'], ['Giovedì', 'chidivoi', 'Chi di voi…?'], ['Venerdì', 'stasera', 'Chi esce stasera?'], ['Sabato', 'delitto', 'Delitto di mezzanotte']]
+const GIORNO = 'delitto bluff pronostico accoppiata interrogatorio tabu chidivoi borsa stasera conquista spia boss pacchetto wrapped giornale giuria storia affini forza4 duello scacchi uno impiccato quiz bandiera centopersone indovinacanzone sorte aura amore crimine rigore miniera brat cita voce luogo meteo'.split(' ')
+const SERE = [['Domenica', 'borsa', 'Come ha chiuso la borsa del gruppo'], ['Lunedì', 'chidivoi', 'Chi di voi…?'], ['Martedì', 'delitto', 'Delitto di mezzanotte'], ['Mercoledì', 'spia', 'Trovate la spia'], ['Giovedì', 'accoppiata', 'Accoppiata del giorno'], ['Venerdì', 'stasera', 'Chi esce stasera?'], ['Sabato', 'delitto', 'Delitto di mezzanotte']]
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', I = { cat: 'gruppo' }
   const buoni = () => [...bot.comandi.values()].filter(c => !c.owner && !c.admin && !['admin', 'protezioni', 'proprietario'].includes(c.cat) && !NASCOSTI.has(c.nome) && c.nome !== 'cancellascheda')

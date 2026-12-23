@@ -29,6 +29,7 @@ export const INTERRUTTORI = {
   livelli: ['Annuncia quando qualcuno sale di livello', true],
   giochi: ['Giochi ed economia', true],
   divertimento: ['Comandi scherzosi', true],
+  animatore: ['Il bot partecipa alla chat da solo e la riaccende quando si spegne', true],
   serate: ['Ogni giorno un comando da provare e alle 21:30 un gioco che parte da solo', true],
   domanda: ['Ogni giorno una domanda per far parlare il gruppo', false],
   compleanni: ['Auguri automatici', true],

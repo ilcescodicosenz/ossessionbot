@@ -27,6 +27,7 @@ export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', S = { cat: 'serate', gruppo: 1 }, prof = i => bot.db.leggi('utente', bot.id(i))?.profilo, adulto = i => prof(i)?.eta >= 18
   const gara = (m, sec, dopo) => { if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.'); const g = { da: m.chi }; bot.partite.set(m.chat, g); g.vivo = () => bot.partite.get(m.chat) === g; g.via = () => { clearTimeout(g.timer); if (g.vivo()) bot.partite.delete(m.chat) }; g.timer = setTimeout(() => { if (g.vivo()) Promise.resolve(dopo(g)).catch(e => { g.via(); bot.guasto('serate', e) }) }, sec * 1000); g.timer.unref?.(); return g }
 
+  bot.gara = gara
   /* ---------- chi c'è stasera ---------- */
   bot.cmd(['stasera'], { ...S, desc: 'Chi è libero stasera: segnati e vedi gli altri', uso: 'io dopo le 21, zona Rende' }, m => {
     const g = bot.oraLocale(Date.now() - 5 * 36e5).giorno; if (m.c.stasera?.g !== g) m.c.stasera = { g, l: {} }; const l = m.c.stasera.l, a = pulisci(m.arg[0])
