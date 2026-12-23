@@ -17,6 +17,7 @@
 - [Come Iniziare](#come-iniziare)
   - [Prova il Bot](#prova-il-bot)
   - [Installazione Manuale (Termux)](#installazione-manuale-termux)
+  - [Installazione su Windows](#installazione-su-windows)
   - [Distribuzione su SkyUltraPlus Host](#distribuzione-su-skyultraplus-host)
   - [Distribuzione su Heroku](#distribuzione-su-heroku)
   - [Distribuzione su Codespaces](#distribuzione-su-codespaces)
@@ -106,6 +107,16 @@ Se hai un dispositivo Android e desideri eseguire il bot localmente, puoi utiliz
    ```bash
    termux-wake-lock && npm i -g pm2 && pm2 start index.js && pm2 save && pm2 logs
    ```
+
+### Installazione su Windows
+
+1. Installa Node.js LTS e scarica il repository come ZIP.
+2. Estrai la cartella e verifica che `avvia.bat` sia accanto a `package.json`.
+3. Fai doppio clic su `avvia.bat`: al primo avvio installa le dipendenze e avvia il bot.
+4. Scansiona il QR mostrato nel terminale con WhatsApp.
+
+Per usare `/play` e `/ytmp4`, imposta anche la variabile d'ambiente `OCEANSAVER_API_KEY`.
+Il file batch non contiene chiavi o credenziali.
 
 ### Distribuzione su SkyUltraPlus Host
 
