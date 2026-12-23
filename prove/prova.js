@@ -50,7 +50,59 @@ await T('programma e notte', async () => { const l = bot.oraLocale(); await di(1
 await T('richieste, chiamate', async () => { ha(await di(10, '.richieste italia'), /Accettate 1/); az.length = 0; await bot.emetti('chiamata', { status: 'offer', id: 'c1', from: LID(12) }); assert.deepEqual(az, [['rifiuta', 'c1']]) })
 await T('comando sbagliato, vecchio, spento', async () => { ha(await di(12, '.bandierra'), /Forse volevi/); assert.equal(await di(12, '.ping', { eta: -600 }), ''); assert.equal(await di(12, '...'), ''); await di(10, '.spegni'); assert.equal(await di(12, '.ping'), ''); await di(10, '.accendi') })
 await T('IA: passa al servizio successivo', async () => { ha(await di(12, '.ia ciao'), /non è ancora collegata/); const vero = fetch; cfg.ia = { groq: 'a', gemini: 'b', openrouter: '' }; const chiamate = []; globalThis.fetch = async (u, o) => { chiamate.push(u); if (u.endsWith('/models')) return Response.json({ data: u.includes('groq') ? [{ id: 'whisper-large-v3' }, { id: 'openai/gpt-oss-120b' }] : [{ id: 'models/gemini-9-flash' }, { id: 'models/gemini-9-flash-image' }] }); if (u.includes('groq')) return new Response('', { status: 429 }); assert.equal(JSON.parse(o.body).model, 'gemini-9-flash'); return Response.json({ choices: [{ message: { content: '**Ciao** a te' } }] }) }; bot.cd.clear(); ha(await di(12, '.ia ciao'), /^\*Ciao\* a te$/); const k = chiamate.length; bot.cd.clear(); await di(12, '.ia ancora'); assert.equal(chiamate.length, k + 1); globalThis.fetch = vero; cfg.ia = { groq: '', gemini: '', openrouter: '' } })
-await T('musica', async () => { const vero = fetch, og = 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg'; globalThis.fetch = async u => String(u).includes('itunes') ? Response.json({ results: [{ trackName: 'Azzurro', artistName: 'Celentano', artworkUrl100: og, previewUrl: 'https://audio-ssl.itunes.apple.com/x.m4a' }] }) : String(u).includes('deezer') ? Response.json({ data: [{ type: 'track', link: 'https://www.deezer.com/track/1', title: 'Azzurro', artist: { name: 'Celentano' }, duration: 220 }] }) : String(u).includes('googleapis') ? Response.json({ items: [{ id: { videoId: 'abc123' }, snippet: { title: 'Azzurro &amp; altro', channelTitle: 'Celentano', thumbnails: { high: { url: 'https://i.ytimg.com/vi/abc123/hqdefault.jpg' } } } }] }) : new Response('x'); ha(await di(12, '.play azzurro'), /3:40[\s\S]*youtube\.com\/results[\s\S]*deezer/); assert(out.some(o => o.image) && out.some(o => o.audio)); cfg.youtube = 'k'; ha(await di(12, '.play azzurro'), /youtu\.be\/abc123/); cfg.youtube = ''; await di(12, '.ica'); ha(await di(13, 'azzurro!'), /\+200/); globalThis.fetch = vero })
+await T('musica: play senza anteprima automatica', async () => {
+  const vero = fetch, og = 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg'
+  globalThis.fetch = async u => String(u).includes('itunes')
+    ? Response.json({ results: [{ trackName: 'Azzurro', artistName: 'Celentano', artworkUrl100: og, previewUrl: 'https://audio-ssl.itunes.apple.com/x.m4a' }] })
+    : String(u).includes('deezer')
+      ? Response.json({ data: [{ type: 'track', link: 'https://www.deezer.com/track/1', title: 'Azzurro', artist: { name: 'Celentano' }, duration: 220 }] })
+      : String(u).includes('googleapis')
+        ? Response.json({ items: [{ id: { videoId: 'abc123' }, snippet: { title: 'Azzurro &amp; altro', channelTitle: 'Celentano', thumbnails: { high: { url: 'https://i.ytimg.com/vi/abc123/hqdefault.jpg' } } } }] })
+        : Response.json({ response: { docs: [] } })
+  ha(await di(12, '.play azzurro'), /3:40[\s\S]*youtube\.com\/results[\s\S]*deezer[\s\S]*playlibera[\s\S]*anteprima/)
+  assert(out.some(o => o.image) && !out.some(o => o.audio))
+  cfg.youtube = 'k'
+  ha(await di(12, '.play azzurro'), /youtu\.be\/abc123/)
+  assert(!out.some(o => o.audio))
+  cfg.youtube = ''
+  await T1('playlibera manda audio completo con licenza', async () => {
+    const audio = Buffer.from('ID3brano intero')
+    globalThis.fetch = async u => String(u).includes('advancedsearch.php')
+      ? Response.json({ response: { docs: [{ identifier: 'brano-libero', title: 'Azzurro', creator: 'Celentano' }] } })
+      : String(u).includes('/metadata/')
+        ? Response.json({ metadata: { title: 'Azzurro', creator: 'Celentano', duration: '01:00:00', licenseurl: 'https://creativecommons.org/licenses/by/4.0/' }, files: [{ name: 'azzurro.mp3', size: '1000000', format: 'MP3' }] })
+        : new Response(audio, { headers: { 'content-type': 'audio/mpeg' } })
+    ha(await di(12, '.playlibera Celentano Azzurro'), /Licenza: https:\/\/creativecommons\.org\/licenses\/by\/4\.0\//)
+    assert(out.some(o => o.audio?.equals(audio) && o.mimetype === 'audio/mpeg'))
+  })
+  await T1('anteprima invia solo l’estratto richiesto', async () => {
+    const audio = Buffer.from('estratto')
+    globalThis.fetch = async u => String(u).includes('itunes.apple.com/search')
+      ? Response.json({ results: [{ trackName: 'Azzurro', previewUrl: 'https://audio-ssl.itunes.apple.com/x.m4a' }] })
+      : new Response(audio, { headers: { 'content-type': 'audio/mp4' } })
+    await di(12, '.anteprima Azzurro')
+    assert(out.some(o => o.audio?.equals(audio) && o.mimetype === 'audio/mp4'))
+  })
+  await T1('coda musicale condivisa, riproduzione e voti', async () => {
+    ha(await di(12, '.richiedibrano Elisa Luce'), /Aggiunta alla coda al n\. \*1\*/)
+    ha(await di(13, '.richiedibrano Elisa Luce'), /già in coda/)
+    ha(await di(12, '.coda'), /PROSSIMI BRANI \(1\/20\)[\s\S]*Elisa Luce/)
+    ha(await di(12, '.prossimabrano'), /solo per gli admin/)
+    ha(await di(11, '.prossimabrano'), /BRANO SCELTO DAL GRUPPO[\s\S]*Elisa Luce/)
+    ha(await di(13, '.branoattuale'), /BRANO SCELTO DAL GRUPPO[\s\S]*Elisa Luce/)
+    ha(await di(12, '.votabrano 8'), /Vota da 1 a 5/)
+    ha(await di(12, '.votabrano 5'), /\*5\.0\/5\* \(1 voto\)/)
+    ha(await di(13, '.votabrano 3'), /\*4\.0\/5\* \(2 voti\)/)
+    ha(await di(12, '.coda'), /Nessun altro brano in coda/)
+    ha(await di(11, '.richiedibrano Måneskin Zitti e buoni'), /Aggiunta alla coda/)
+    ha(await di(11, '.svuotacoda'), /Rimossi \*1\* brani/)
+    ha(await di(13, '.coda'), /Nessun altro brano in coda/)
+    ha(await di(13, '.menu musica'), /MUSICA[\s\S]*playlibera[\s\S]*richiedibrano[\s\S]*votabrano/i)
+  })
+  await di(12, '.ica')
+  ha(await di(13, 'azzurro!'), /\+200/)
+  globalThis.fetch = vero
+})
 await T('proteggi, esenti, guida', async () => { ha(await di(10, '.proteggi'), /PROTETTO/); ha(await di(10, '.attiva'), /FUNZIONI DEL GRUPPO/); await di(10, '.whitelist ' + tag(12)[0], tag(12)[1]); assert.equal(await di(12, 'https://chat.whatsapp.com/AbCdEf123456789'), ''); await di(10, '.whitelist ' + tag(12)[0], tag(12)[1]); ha(await di(12, 'https://chat.whatsapp.com/AbCdEf123456789'), /CANCELLA/); ha(await di(12, '.guida'), /passo|GUIDA/); ha(await di(10, '.logadmin'), /→/) })
 await T('fondatore senza punto', async () => {
   const [t, x] = tag(12); ha(await di(10, 'ban ' + t, x), /Sei sicuro/); assert.equal(az.length, 0); await di(12, 'sì'); assert.equal(az.length, 0); await di(10, 'Sì'); assert.deepEqual(az, [['remove', LID(12)]]); assert(bot.chat(G).ban[LID(12)]); await di(10, '.unban ' + t, x)
@@ -81,7 +133,7 @@ await T('riavvio', async () => { db.doc('sistema', 'riavvio', { chat: G, t: Date
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }
-  const img = { m: { imageMessage: { mimetype: 'image/jpeg' } }, da: LID(13) }, rete = new Set(['meteo', 'wiki', 'play', 'indovinacanzone', 'cambio', 'radio', 'giochigratis']); let provati = 0
+  const img = { m: { imageMessage: { mimetype: 'image/jpeg' } }, da: LID(13) }, rete = new Set(['meteo', 'wiki', 'play', 'playlibera', 'anteprima', 'indovinacanzone', 'cambio', 'radio', 'giochigratis']); let provati = 0
   for (const c of bot.comandi.values()) {
     if (['riavvia', 'aggiorna', 'tornaindietro'].includes(c.nome) || (!sharp && ['sticker', 'effetti'].includes(c.cat)) || c.uso === undefined && ['mp3', 'bassi', 'veloce', 'lento', 'robot', 'eco', 'contrario'].includes(c.nome)) continue
     for (const con of [0, 1]) { bot.partite.clear(); cfg.prefisso = '.'; const e = bot.conta.errori; bot.utente(LID(10)).soldi = 90000; bot.utente(LID(10)).cd = {}; bot.gruppi.get(G).participants.find(p => p.id === LID(10)).admin = 'admin'; bot.chat(G).spento = false
