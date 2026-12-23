@@ -15,7 +15,7 @@ export function pannello(bot, wa, radice) {
   const audio = b => b.toString('latin1', 0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) || b.toString('latin1', 4, 8) === 'ftyp' || b.toString('latin1', 0, 4) === 'OggS'
   const ricevi = q => new Promise((s, n) => { const p = []; let t = 0, ko = false; q.on('data', d => { t += d.length; if (t > 30e6) { ko = true; p.length = 0 } else if (!ko) p.push(d) }); q.on('end', () => ko ? n(Error('Massimo 30 MB per canzone')) : s(Buffer.concat(p))); q.on('error', n) })
   const api = {
-    'GET stato': () => ({ ...bot.stato, windows: win.possibile, insieme: win.acceso(), iaViva: !!bot.ai?.attiva, nome: c().nome, comandi: bot.comandi.size, acceso: Date.now() - bot.avvio, conta: bot.conta, registro: bot.registro.slice(0, 40), cfg: { nome: c().nome, prefisso: c().prefisso, creatore: c().creatore, proprietari: c().proprietari, citta: c().citta, rifiutaChiamate: c().rifiutaChiamate, iaPrivato: c().iaPrivato, youtube: !!c().youtube, ia: Object.fromEntries(Object.entries(c().ia).map(([k, v]) => [k, !!v])) } }),
+    'GET stato': () => ({ ...bot.stato, windows: win.possibile, insieme: win.acceso(), iaViva: !!bot.ai?.attiva, nome: c().nome, comandi: bot.comandi.size, acceso: Date.now() - bot.avvio, conta: bot.conta, registro: bot.registro.slice(0, 40), cfg: { nome: c().nome, prefisso: c().prefisso, creatore: c().creatore, proprietari: c().proprietari, citta: c().citta, rifiutaChiamate: c().rifiutaChiamate, autoAggiorna: c().autoAggiorna, iaPrivato: c().iaPrivato, youtube: !!c().youtube, ia: Object.fromEntries(Object.entries(c().ia).map(([k, v]) => [k, !!v])) } }),
     'GET gruppi': () => ({ interruttori: Object.fromEntries(Object.entries(INTERRUTTORI).map(([k, v]) => [k, v[0]])), gruppi: [...bot.gruppi.values()].map(g => { const s = bot.chat(g.id); return { id: g.id, nome: g.subject, membri: g.participants?.length || 0, admin: bot.ioAdmin(g.id), on: s.on, spento: s.spento, punizione: s.punizione, maxwarn: s.maxwarn } }).sort((a, b) => b.membri - a.membri) }),
     'POST gruppo': ({ id, chiave, valore }) => {
       if (!bot.gruppi.has(id)) throw Error('gruppo sconosciuto'); const s = bot.chat(id)
@@ -25,7 +25,7 @@ export function pannello(bot, wa, radice) {
       const t = (k, n) => { if (typeof x[k] === 'string' && x[k].trim()) c()[k] = x[k].trim().slice(0, n) }
       t('nome', 25); t('creatore', 30); t('citta', 40)
       if (typeof x.prefisso === 'string' && /^[.!/#$+\-*?&]$/.test(x.prefisso)) c().prefisso = x.prefisso
-      for (const k of ['rifiutaChiamate', 'iaPrivato']) if (typeof x[k] === 'boolean') c()[k] = x[k]
+      for (const k of ['rifiutaChiamate', 'iaPrivato', 'autoAggiorna']) if (typeof x[k] === 'boolean') c()[k] = x[k]
       if (Array.isArray(x.proprietari)) { const p = x.proprietari.map(n => String(n).replace(/\D/g, '').replace(/^00/, '')).map(n => /^3\d{8,9}$/.test(n) ? '39' + n : n).filter(n => n.length >= 9 && n.length <= 15); if (!p.length) throw Error('Serve almeno un numero proprietario valido'); c().proprietari = [...new Set([...c().fondatori, ...p])] }
       if (x.ia) for (const k of ['groq', 'gemini', 'openrouter']) if (typeof x.ia[k] === 'string') { c().ia[k] = x.ia[k].trim().slice(0, 300); if (bot.ai) { delete bot.ai.modelli[k]; delete bot.ai.fermo[k] } }
       if (typeof x.youtube === 'string' && x.youtube.trim()) c().youtube = x.youtube.trim().slice(0, 200)

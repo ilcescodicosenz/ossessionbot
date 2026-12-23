@@ -13,3 +13,10 @@ Mac o Linux: avvia.sh
 IMPORTANTE
 - Usa un secondo numero: WhatsApp non permette ufficialmente i bot di questo tipo e può bloccarlo.
 - Non dare a nessuno la cartella "dati": dentro c'è l'accesso al WhatsApp del bot.
+
+INTELLIGENZA ARTIFICIALE
+Scrivi al bot in privato: .chiaveia
+Ti dice come prendere la chiave gratuita e accende l'IA.
+
+AGGIORNAMENTI
+Il bot si aggiorna da solo (controlla ogni ora). Per farlo subito: .aggiorna

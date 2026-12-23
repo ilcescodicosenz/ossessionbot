@@ -1,6 +1,6 @@
 # Ossession Bot 3
 
-Bot WhatsApp per gruppi italiani: 361 comandi, protezioni, giochi, IA facoltativa e un pannello di controllo sul computer.
+Bot WhatsApp per gruppi italiani: 381 comandi, protezioni, giochi, IA facoltativa e un pannello di controllo sul computer.
 
 ## Accenderlo (Windows)
 1. In alto premi **Code**, poi **Download ZIP**, ed estrai tutto.
@@ -12,7 +12,8 @@ Bot WhatsApp per gruppi italiani: 361 comandi, protezioni, giochi, IA facoltativ
 Mac e Linux: `./avvia.sh`. Serve Node.js 22.13 o più nuovo.
 
 ## Aggiornarlo
-Scrivi `.aggiorna` al bot: scarica i file nuovi da qui, li prova e si riavvia.
+
+Controlla ogni ora questo ramo: qualsiasi modifica al codice viene provata e installata da sola, poi il proprietario riceve un messaggio. Subito: `.aggiorna`. Per spegnerlo: `.autoaggiorna off`. Per tornare alla versione di prima: `.tornaindietro`.
 
 ## Per chi modifica il codice
 - `src/moduli/`: i comandi. `src/core.js`: il motore. `src/wa.js`: il collegamento a WhatsApp.

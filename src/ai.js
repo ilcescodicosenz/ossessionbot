@@ -58,9 +58,18 @@ export default bot => {
   let cercato = 0
   const ai = bot.ai = new Ai(bot), P = () => bot.cfg.prefisso
   if (bot.lib.reale) { ai_cerca() } function ai_cerca() { setTimeout(() => bot.ai.cercaLocale().then(s => s && bot.log('ia', 'Trovata IA sul computer')), 1500); bot.ogniMinuto(() => { if (Date.now() - cercato > 3e5) { cercato = Date.now(); return bot.ai.cercaLocale() } }) }
-  const spiega = (m, e) => { bot.log('ia', e.message); return m.rispondi(e.spenta ? '🧠 L’intelligenza artificiale non è ancora collegata. Il proprietario può attivarla gratis dal pannello.' + (m.owner ? '\n\nControlla con *' + P() + 'provaia*' : '') : e.serveGroq ? '🎙️ Per i vocali serve la chiave Groq (gratuita) nel pannello.' : '😮‍💨 L’IA è al limite in questo momento. Riprova tra un minuto.') }
+  const spiega = (m, e) => { bot.log('ia', e.message); return m.rispondi(e.spenta ? '🧠 L’intelligenza artificiale non è ancora collegata. ' + (m.owner ? 'Accendila gratis: *' + P() + 'chiaveia*' : 'Ci sta pensando il proprietario.') : e.serveGroq ? '🎙️ Per i vocali serve la chiave Groq (gratuita) nel pannello.' : '😮‍💨 L’IA è al limite in questo momento. Riprova tra un minuto.') }
+  const guida = () => `🧠 L’IA è spenta: *manca la chiave* (è gratis).\n\n*1.* Apri console.groq.com/keys ed entra con Google\n*2.* Premi *Create API Key* e copia il codice che inizia con gsk_\n*3.* Mandamelo *in privato*, mai nel gruppo, così:\n*${P()}chiaveia* codice`
+  bot.cmd(['chiaveia', 'attivaia'], { cat: 'proprietario', owner: 1, desc: 'Accende l’IA: mi mandi la chiave gratuita in privato', uso: 'codice' }, async m => {
+    const k = String(m.arg[0] || '').trim(), s = /^gsk_\w{20,}$/.test(k) ? 'groq' : /^AIza[\w-]{25,}$/.test(k) ? 'gemini' : /^sk-or-[\w-]{20,}$/.test(k) ? 'openrouter' : ''
+    if (m.gruppo && k) { await bot.sock.sendMessage(m.chat, { delete: m.raw.key }).catch(() => { }); return m.scrivi('🔐 Non nel gruppo! La chiave la può aver letta qualcuno: annullala sul sito, creane un’altra e mandamela in privato.') }
+    if (!k) return m.rispondi(guida()); if (!s) return m.rispondi('🔐 Non sembra una chiave completa. Copiala per intero: inizia con gsk_ (Groq), AIza (Gemini) o sk-or- (OpenRouter).')
+    const prima = bot.cfg.ia[s]; bot.cfg.ia[s] = k; delete ai.modelli[s]; delete ai.fermo[s]
+    try { await ai.modello(s); if (s === 'openrouter') await ai.solo(s, [{ role: 'user', content: 'Rispondi solo: ok' }]) } catch (e) { bot.cfg.ia[s] = prima; delete ai.modelli[s]; return m.rispondi([400, 401, 403].includes(e.stato) ? '❌ La chiave non è valida. Ricopiala per intero o creane un’altra.' : '😮‍💨 Il servizio non risponde. Riprova tra un minuto.') }
+    bot.salvaCfg(); return m.rispondi(`🧠 *IA ACCESA* con ${SERVIZI[s].nome}!\nProva: *${P()}bot raccontami qualcosa di Cosenza*\n\n🔐 Ora cancella il messaggio con la chiave.`)
+  })
   bot.cmd(['provaia'], { cat: 'proprietario', owner: 1, pausa: 10, desc: 'Controlla se l’IA funziona e, se no, perché' }, async m => {
-    await ai.cercaLocale(); const l = ai.chiavi(); if (!l.length) return m.rispondi('🧠 L’IA è spenta perché *manca la chiave*. Si mette nel pannello sul computer: Impostazioni, Intelligenza artificiale.')
+    await ai.cercaLocale(); const l = ai.chiavi(); if (!l.length) return m.rispondi(guida())
     const r = []; for (const s of l) { delete ai.fermo[s]; delete ai.modelli[s]; const t = Date.now(); try { const mod = await ai.modello(s); await ai.solo(s, [{ role: 'user', content: 'Rispondi solo: ok' }]); r.push(`🟢 *${SERVIZI[s].nome}* funziona (${((Date.now() - t) / 1000).toFixed(1)} s, ${mod})`) } catch (e) { r.push(`🔴 *${SERVIZI[s].nome}*: ${e.stato === 401 || e.stato === 403 || e.stato === 400 ? 'chiave sbagliata o non attiva' : e.stato === 429 ? 'limite gratuito finito, riprova più tardi' : e.message}`) } }
     return m.rispondi('🧠 *PROVA IA*\n\n' + r.join('\n'))
   })
