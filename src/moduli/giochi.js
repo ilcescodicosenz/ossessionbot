@@ -1,5 +1,5 @@
 import { stop } from '../core.js'
-import { tag, tra, caso, scegli, mescola, num, pulisci, calcola } from '../util.js'
+import { tag, tra, caso, scegli, mescola, num, pulisci, calcola, risposta, vuole } from '../util.js'
 import { QUIZ, PAROLE, CINQUE, PAESI, VERITA, OBBLIGHI, PREFERISCI } from '../dati.js'
 const CIFRE = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣']
 export default bot => {
@@ -9,14 +9,21 @@ export default bot => {
   const rinnova = (chat, g, sec = 120) => { clearTimeout(g.timer); g.timer = setTimeout(async () => { if (bot.partite.get(chat) !== g) return; bot.partite.delete(chat); try { await (g.scaduto ? g.scaduto() : bot.manda(chat, '⌛ Partita scaduta.')) } catch (e) { bot.guasto('partita', e) } }, sec * 1000); g.timer.unref?.() }
   const chiudi = (chat) => { clearTimeout(bot.partite.get(chat)?.timer); bot.partite.delete(chat) }
   const premia = async (m, n, chi = m.chi) => { const u = bot.utente(chi); u.soldi += n; u.xp += 20; if (chi === m.chi) await bot.emetti('vittoria', m) }
-  bot.ogniMessaggio(async m => { const g = m.gruppo && bot.partite.get(m.chat); if (g?.testo && m.testo && !m.testo.startsWith(P())) await g.testo(m, pulisci(m.testo)) })
+  bot.ogniMessaggio(async m => { const g = m.gruppo && bot.partite.get(m.chat); if (!g?.testo || !m.testo || Date.now() - Number(m.raw.messageTimestamp) * 1000 > 12e4) return
+    if (!m.testo.startsWith(P())) return void await g.testo(m, risposta(m.testo))
+    /* chi scrive .io, o rifà il comando mentre ci si iscrive, voleva entrare */
+    const t = risposta(m.testo.slice(P().length)), c = bot.alias.get(t.split(' ')[0]); if (g.apre?.() && (c ? c.nome === g.nome : vuole(t))) { await g.testo(m, /cartella/.test(t) ? 'cartella' : 'io'); return false }
+  })
+  /* anche una reazione al messaggio di apertura vale come iscrizione */
+  bot.su('reazione', async (m, id) => { const g = bot.partite.get(m.chat); if (id && g?.testo && g.annuncio === id && g.apre?.()) await g.testo(m, 'io') })
   bot.cmd(['fine', 'esci', 'delttt'], { ...G, desc: 'Chiude la partita (chi l’ha aperta o un admin)' }, m => { const g = bot.partite.get(m.chat); if (!g) stop('Nessuna partita in corso.'); if (![g.da, ...(g.g || [])].includes(m.chi) && !m.vip) stop('La può chiudere chi gioca o un admin.'); chiudi(m.chat); return m.rispondi('🏁 Partita chiusa.') })
 
+  const senza = x => risposta(x).replace(/^(il|lo|la|i|gli|le|un|una|uno|l['’])\s*/, '')
   /* quiz: 4 risposte, si scrive il numero */
   const quiz = async (m, q) => {
     const r = mescola([q.g, ...q.s]), provato = new Set(), g = apri(m, {}, 30), fatto = () => bot.partite.get(m.chat) === g
     g.scaduto = () => bot.manda(m.chat, `⌛ Tempo! Era *${q.g}*`)
-    g.testo = async (x, t) => { const n = /^[1-4]$/.test(t) ? r[+t - 1] : r.find(y => pulisci(y) === t && !/^\d+$/.test(t)); if (!n || provato.has(x.chi) || !fatto()) return; provato.add(x.chi); if (n !== q.g) return x.reagisci('❌'); chiudi(m.chat); x.u.quiz = (x.u.quiz || 0) + 1; await premia(x, 150); await x.rispondi(`✅ Giusto ${x.nome}! Era *${q.g}*\n+150 ${d}`); if (x.u.quiz >= 25) await bot.emetti('traguardo', x, 'cervellone') }
+    g.testo = async (x, t) => { const n = /^[1-4]$/.test(t) ? r[+t - 1] : r.find(y => (pulisci(y) === t || senza(y) === senza(t)) && !/^\d+$/.test(t)); if (!n || provato.has(x.chi) || !fatto()) return; provato.add(x.chi); if (n !== q.g) return x.reagisci('❌'); chiudi(m.chat); x.u.quiz = (x.u.quiz || 0) + 1; await premia(x, 150); await x.rispondi(`✅ Giusto ${x.nome}! Era *${q.g}*\n+150 ${d}`); if (x.u.quiz >= 25) await bot.emetti('traguardo', x, 'cervellone') }
     await m.scrivi(`🧠 *QUIZ*\n\n${q.d}\n\n${r.map((x, i) => `${CIFRE[i]} ${x}`).join('\n')}\n\n⏱️ 30 secondi, un tentativo a testa: scrivi il numero`)
   }
   bot.quiz = quiz

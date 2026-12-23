@@ -1,6 +1,6 @@
 // Le cose che gli altri bot non hanno: il giornale del gruppo, il tuo riassunto, la conquista delle zone, il boss, la spia.
 import { stop } from '../core.js'
-import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, durata, leggiDurata, istante, quando } from '../util.js'
+import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, durata, leggiDurata, istante, quando, vuole } from '../util.js'
 import { createHash, randomUUID } from 'node:crypto'
 const ZONE = { corso: ['Corso Mazzini', 260], centrostorico: ['Centro Storico', 220], castello: ['Castello Svevo', 240], rende: ['Rende', 280], unical: ['Unical', 300], arcavacata: ['Arcavacata', 200], quattromiglia: ['Quattromiglia', 180], castrolibero: ['Castrolibero', 190], montalto: ['Montalto Uffugo', 170], marano: ['Marano Principato', 160], camigliatello: ['Camigliatello', 230], paola: ['Paola', 210], rossano: ['Rossano', 200], scalea: ['Scalea', 190] }
 const BOSS = [['🐉', 'Drago del Crati'], ['🐺', 'Lupo della Sila'], ['👻', 'Fantasma di Alarico'], ['🌶️', 'Signore della Nduja'], ['🦑', 'Kraken di Paola'], ['🤖', 'Bot Ribelle']]
@@ -64,8 +64,8 @@ export default bot => {
   /* ---------- la spia ---------- */
   bot.cmd(['spia'], { ...U, pausa: 10, desc: 'Uno di voi non sa la parola segreta: scopritelo! (da 3 a 12 persone)' }, async m => {
     if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.')
-    const g = { da: m.chi, g: [m.chi], tipo: 'spia', fase: 'iscrizioni' }; bot.partite.set(m.chat, g); const vivo = () => bot.partite.get(m.chat) === g, dopo = (s, f) => { clearTimeout(g.timer); g.timer = setTimeout(() => { if (vivo()) Promise.resolve(f()).catch(e => { bot.partite.delete(m.chat); bot.guasto('spia', e) }) }, s * 1000); g.timer.unref?.() }
-    g.testo = async (x, t) => { if (g.fase === 'iscrizioni' && t === 'io' && !g.g.includes(x.chi) && g.g.length < 12) { g.g.push(x.chi); await x.reagisci('🕵️') } if (g.fase === 'voto' && g.g.includes(x.chi) && !g.voti.has(x.chi)) { const v = x.citati.find(i => g.g.includes(i)); if (v && v !== x.chi) { g.voti.set(x.chi, v); await x.reagisci('🗳️'); if (g.voti.size === g.g.length) await g.conta() } } }
+    const g = { da: m.chi, g: [m.chi], tipo: 'spia', nome: 'spia', fase: 'iscrizioni', apre: () => g.fase === 'iscrizioni' }; bot.partite.set(m.chat, g); const vivo = () => bot.partite.get(m.chat) === g, dopo = (s, f) => { clearTimeout(g.timer); g.timer = setTimeout(() => { if (vivo()) Promise.resolve(f()).catch(e => { bot.partite.delete(m.chat); bot.guasto('spia', e) }) }, s * 1000); g.timer.unref?.() }
+    g.testo = async (x, t) => { if (g.fase === 'iscrizioni' && vuole(t) && !g.g.includes(x.chi) && g.g.length < 12) { g.g.push(x.chi); await x.reagisci('🕵️') } if (g.fase === 'voto' && g.g.includes(x.chi) && !g.voti.has(x.chi)) { const v = x.citati.find(i => g.g.includes(i)); if (v && v !== x.chi) { g.voti.set(x.chi, v); await x.reagisci('🗳️'); if (g.voti.size === g.g.length) await g.conta() } } }
     g.conta = async () => { if (!vivo()) return; bot.partite.delete(m.chat); clearTimeout(g.timer); const c = {}; for (const v of g.voti.values()) c[v] = (c[v] || 0) + 1; const o = Object.entries(c).sort((a, b) => b[1] - a[1]), presa = o[0]?.[0] === g.spia && o[0][1] > (o[1]?.[1] || 0), vinc = presa ? g.g.filter(i => i !== g.spia) : [g.spia]; vinc.forEach(i => { bot.utente(i).soldi += presa ? 250 : 800 }); await bot.manda(m.chat, `${presa ? '🎉 *Spia scoperta!*' : '😈 *La spia l’ha fatta franca!*'}\n\nEra ${tag(g.spia)} · la parola era *${g.parola}*\n+${presa ? 250 : 800} ${d} a ${vinc.map(tag).join(' ')}`, { menziona: [g.spia, ...vinc] }) }
     dopo(40, async () => {
       if (g.g.length < 3) { bot.partite.delete(m.chat); return bot.manda(m.chat, '🕵️ Servono almeno 3 persone. Sarà per la prossima.') }
@@ -73,7 +73,7 @@ export default bot => {
       await bot.manda(m.chat, `🕵️ *SI GIOCA!* Vi ho scritto in privato.${ko ? '\n⚠️ A qualcuno non sono riuscito a scrivere.' : ''}\n\nA turno dite *una parola sola* collegata al segreto, senza farlo capire alla spia. Tra 3 minuti si vota.\n\n${g.g.map(tag).join(' → ')}`, { menziona: g.g })
       dopo(180, async () => { g.fase = 'voto'; g.voti = new Map(); await bot.manda(m.chat, `🗳️ *SI VOTA!* Taggate chi è la spia secondo voi. 60 secondi!\n\n${g.g.map(tag).join(' ')}`, { menziona: g.g }); dopo(60, g.conta) })
     })
-    await m.scrivi(`🕵️ *LA SPIA*\n${m.nome} vuole giocare! Chi c’è scriva *io* entro 40 secondi.\n\nVi mando la parola segreta in privato.`)
+    g.annuncio = (await m.scrivi(`🕵️ *LA SPIA*\n${m.nome} vuole giocare! Chi c’è scriva *io* entro 40 secondi.\n\nVi mando la parola segreta in privato.`))?.key?.id
   })
   /* ---------- asta ---------- */
   bot.cmd(['asta'], { ...U, pausa: 120, desc: 'Asta di un oggetto misterioso: si rilancia scrivendo un numero' }, async m => {
