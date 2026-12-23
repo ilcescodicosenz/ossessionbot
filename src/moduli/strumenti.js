@@ -58,7 +58,7 @@ export default bot => {
   })
   /* audio */
   const AU = { mp3: ['Da video o vocale ad audio', []], bassi: ['Bassi pompati', ['-af', 'bass=g=14:f=90:w=0.6,alimiter=limit=0.9']], veloce: ['Voce veloce da scoiattolo', ['-af', 'asetrate=48000*1.35,aresample=48000']], lento: ['Voce lenta e profonda', ['-af', 'asetrate=48000*0.78,aresample=48000']], robot: ['Voce da robot', ['-af', "afftfilt=real='hypot(re,im)*sin(0)':imag='hypot(re,im)*cos(0)':win_size=512:overlap=0.75"]], eco: ['Con l’eco', ['-af', 'aecho=0.8:0.85:400:0.4']], contrario: ['Al contrario', ['-af', 'areverse']] }
-  for (const [k, [t, a]] of Object.entries(AU)) bot.cmd(k === 'mp3' ? ['mp3', 'tomp3', 'toaudio'] : [k], { cat: 'effetti', pausa: 10, desc: t + ' (rispondendo a un audio)' }, async m => { const x = await m.media(); if (!x || !['audioMessage', 'videoMessage'].includes(x.tipo)) stop('🎧 Rispondi a un audio, un vocale o un video.'); peso(x); const b = await ffmpeg(x.dati, ['-vn', '-ar', '48000', ...a, '-b:a', '128k'], 'mp3'); await m.rispondi({ audio: b, mimetype: 'audio/mpeg' }) })
+  for (const [k, [t, a]] of Object.entries(AU)) bot.cmd(k === 'mp3' ? ['mp3', 'tomp3', 'toaudio'] : [k], { cat: 'effetti', pausa: 10, desc: t + ' (rispondendo a un audio)' }, async m => { const x = await m.media(); if (!x || !['audioMessage', 'videoMessage'].includes(x.tipo)) stop('🎧 Rispondi a un audio, un vocale o un video.'); peso(x); if (k === 'contrario' && !(x.info.seconds <= 300)) stop('Per girarlo al contrario massimo 5 minuti.'); const b = await ffmpeg(x.dati, ['-t', '1800', '-vn', '-ar', '48000', ...a, '-b:a', '128k'], 'mp3'); await m.rispondi({ audio: b, mimetype: 'audio/mpeg' }) })
 
   /* utilità */
   const V = { cat: 'utilita', pausa: 4 }
