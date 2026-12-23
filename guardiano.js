@@ -14,6 +14,7 @@ const parti = () => {
     if (c === 0 || c === 78) process.exit(0)
     if (c === 77) return setTimeout(parti, 1500)
     const o = Date.now(); cadute = cadute.filter(t => o - t < 6e5); cadute.push(o)
+    if (cadute.length === 4) return import('./src/aggiorna.js').then(x => new x.Aggiornatore(radice, '').indietro()).catch(() => { }).then(() => setTimeout(parti, 3000))
     if (cadute.length > 8) process.exit(1)
     setTimeout(parti, Math.min(60000, 3000 * cadute.length))
   })

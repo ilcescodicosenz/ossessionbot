@@ -29,6 +29,7 @@ export const INTERRUTTORI = {
   livelli: ['Annuncia quando qualcuno sale di livello', true],
   giochi: ['Giochi ed economia', true],
   divertimento: ['Comandi scherzosi', true],
+  serate: ['Ogni giorno un comando da provare e alle 21:30 un gioco che parte da solo', true],
   domanda: ['Ogni giorno una domanda per far parlare il gruppo', false],
   compleanni: ['Auguri automatici', true],
   resoconto: ['A fine giornata manda i numeri del gruppo', false],
@@ -216,7 +217,7 @@ export class Bot {
     if (c.privato && m.gruppo) return m.rispondi('🤫 Questo comando si usa in privato: scrivimi in chat.')
     if (c.admin && !m.vip) return m.rispondi('🛡️ Questo comando è solo per gli admin.')
     if (m.gruppo && m.c.on.modoadmin && !m.vip) return
-    if (m.gruppo && ['giochi', 'soldi', 'unici'].includes(c.cat) && !m.c.on.giochi) return m.rispondi('🎮 I giochi sono spenti in questo gruppo.')
+    if (m.gruppo && ['giochi', 'soldi', 'unici', 'serate'].includes(c.cat) && !m.c.on.giochi) return m.rispondi('🎮 I giochi sono spenti in questo gruppo.')
     if (m.gruppo && c.cat === 'divertimento' && !m.c.on.divertimento) return m.rispondi('🎭 I comandi scherzosi sono spenti in questo gruppo.')
     if (c.ioAdmin && !this.ioAdmin(m.chat)) { await this.gruppo(m.chat, true); if (!this.ioAdmin(m.chat)) return m.rispondi('⚙️ Per farlo devo essere *admin* del gruppo.') }
     if (c.pausa && !m.owner) {

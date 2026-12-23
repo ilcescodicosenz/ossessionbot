@@ -97,7 +97,7 @@ await T('musica: play senza anteprima automatica', async () => {
     ha(await di(11, '.richiedibrano Måneskin Zitti e buoni'), /Aggiunta alla coda/)
     ha(await di(11, '.svuotacoda'), /Rimossi \*1\* brani/)
     ha(await di(13, '.coda'), /Nessun altro brano in coda/)
-    ha(await di(13, '.menu musica'), /MUSICA[\s\S]*playlibera[\s\S]*richiedibrano[\s\S]*votabrano/i)
+    ha(await di(13, '.menu musica') + await di(13, '+'), /MUSICA[\s\S]*playlibera[\s\S]*richiedibrano[\s\S]*votabrano/i)
   })
   await di(12, '.ica')
   ha(await di(13, 'azzurro!'), /\+200/)
@@ -109,7 +109,7 @@ await T('fondatore senza punto', async () => {
   await di(10, 'banna ' + t, x); ha(await di(10, 'no'), /Annullato/); await di(10, 'sì'); assert.equal(az.length, 0)
   await di(10, 'ban ' + t, x); await di(10, 'aspetta un attimo'); await di(10, 'sì'); assert.equal(az.length, 0)
   assert.equal(await di(12, 'ban ' + tag(13)[0], tag(13)[1]), ''); assert.equal(await di(15, 'ban ' + tag(13)[0], tag(13)[1]), ''); assert.equal(await di(10, 'ban a tutti ahah'), ''); assert.equal(await di(10, 'amore mio'), '')
-  await di(10, 'kick', { cit: { t: 'ciao', da: LID(13) } }); await di(10, 'ok'); assert.deepEqual(az, [['remove', LID(13)]]); await di(10, 'chiudi'); await di(10, 'si'); assert.deepEqual(az, [['announcement']]); ha(await di(10, 'menu'), /comandi/)
+  await di(10, 'kick', { cit: { t: 'ciao', da: LID(13) } }); await di(10, 'ok'); assert.deepEqual(az, [['remove', LID(13)]]); await di(10, 'chiudi'); await di(10, 'si'); assert.deepEqual(az, [['announcement']]); ha(await di(10, 'menu'), /un numero/)
 })
 await T('comandi vecchi e interruttori diretti', async () => { bot.chat(G).on.antitelegram = false; ha(await di(10, '.antilinktg'), /🟢 \*antitelegram/); await U.attendi(5); ha(await di(10, '.antitelegram'), /🔴/); ha(await di(12, '.antilink'), /solo per gli admin/); ha(await di(12, '.boooh'), /non esiste/); ha(await di(12, '.quanto romantico ' + tag(13)[0], tag(13)[1]), /romantico/); ha(await di(12, '.adotta ' + tag(13)[0], tag(13)[1]), /adottarti/); ha(await di(13, '.vabene'), /famiglia/); ha(await di(12, '.famiglia'), /Figli/); ha(await di(10, '.provaia'), /manca la chiave/) })
 await T('musica tua, vocali, ritorni', async () => {
@@ -138,6 +138,42 @@ await T('scacchi: regole esatte', async () => {
 await T('album, torneo, luoghi, storia', async () => {
   const u = bot.utente(LID(12)); u.soldi = 1000; delete u.pacco; ha(await di(12, '.pacchetto'), /PACCHETTO/); assert.equal(u.soldi, 1000); await di(12, '.pacchetto'); assert.equal(u.soldi, 500); u.album = { 0: 3 }; ha(await di(12, '.regalacarta peperino ' + tag(13)[0], tag(13)[1]), /Peperino/); assert.equal(u.album[0], 2); ha(await di(12, '.vendicarte'), /1 doppioni/); ha(await di(12, '.torneo'), /TORNEO/)
   for (const c of ['luogo', 'patente', 'labirinto', 'uno', 'storia']) { await di(12, '.' + c); assert(bot.partite.has(G), c); if (c === 'storia') { await di(12, '+ prima'); await di(12, '+ seconda'); ha(await di(13, '+ terza'), /✍️/) } if (c === 'labirinto') ha(await di(12, 'giu destra'), /🚪/); clearTimeout(bot.partite.get(G).timer); bot.partite.delete(G) }
+})
+await T('serate', async () => {
+  for (let i = 0; i < 150; i++) { const c = bot.creaDelitto(); assert.equal(c.soluzioni, 1); assert(c.indizi.length < 14); assert(!c.facile) }
+  await di(12, '.delitto'); assert(bot.partite.has(G)); for (const [x, y] of [[12, 1], [13, 2], [14, 3], [15, 4]]) await di(x, String(y)); assert(!bot.partite.has(G))
+  ha(await di(12, '.stasera io dopo le 21, Rende'), /dopo le 21, Rende/); ha(await di(13, '.stasera io'), /ci sono[\s\S]*/); ha(await di(12, '.stasera no'), /tolto/)
+  await di(12, '.bluff a vera | b vera | c bugia', { dm: 1 }); const t = out.find(o => /BLUFF/.test(o.text)).text, n = /\*(\d)\.\* c bugia/.exec(t)[1]; await di(13, n); const g = bot.partite.get(G); const p = bot.utente(LID(13)).soldi; out.length = 0; await g.timer._onTimeout(); assert.equal(bot.utente(LID(13)).soldi, p + 200)
+  await di(12, '.tabu'); const w = /indovinare: \*(.+?)\*/.exec(out.map(o => o.text).join('\n'))[1]; assert(!out.filter(o => o.c === G).some(o => o.text.includes(w))); ha(await di(13, 'forse ' + w.toLowerCase()), /\+200/)
+  await di(12, '.tabu'); const w2 = /indovinare: \*(.+?)\*/.exec(out.map(o => o.text).join('\n'))[1]; ha(await di(12, 'è ' + w2), /TABÙ/); await di(12, '.chidivoi'); await di(13, tag(12)[0], tag(12)[1]); await bot.partite.get(G).timer._onTimeout(); ha(out.map(o => o.text).join(), /Il popolo/)
+})
+await T('appuntamento al buio', async () => {
+  const pr = (i, e, n) => { bot.utente(LID(i)).profilo = { nome: n, eta: e, zona: 'Rende', interessi: ['mare'], codice: 'ZZ' + i }; db.doc('codice', 'ZZ' + i).id = LID(i) }; pr(12, 24, 'Marco'); pr(13, 25, 'Sara'); pr(14, 16, 'Leo')
+  ha(await di(14, '.albuio', { dm: 1 }), /maggiorenne/); ha(await di(12, '.albuio', { dm: 1 }), /attesa/); await di(13, '.albuio', { dm: 1 }); assert.equal(out.filter(o => /AL BUIO/.test(o.text)).length, 2); assert(!out.some(o => /Marco|Sara/.test(o.text)))
+  await di(12, 'ciao, come va?', { dm: 1 }); assert.equal(out[0].c, LID(13)); assert(!/Marco/.test(out[0].text)); ha(await di(13, 'scrivimi al 333 123 4567', { dm: 1 }), /Niente link/); await di(12, '.lasciabuio', { dm: 1 }); await di(12, 'sì', { dm: 1 }); assert(!out.some(o => /Sara/.test(o.text))); await di(13, 'si', { dm: 1 }); ha(out.map(o => o.text).join(), /Era \*Sara\*[\s\S]*Era \*Marco\*|Era \*Marco\*[\s\S]*Era \*Sara\*/); assert.equal(bot.buio.coppie.size, 0)
+})
+await T('borsa: non si stampano soldi', async () => {
+  const u = bot.utente(LID(12)); u.soldi = 1e6; delete bot.chat(G).borsa; ha(await di(12, '.borsa'), /BORSA/); u.mis = { g: bot.oraLocale().giorno, f: {}, ok: ['cmd', 'msg', 'gioco'] }; u.ob.push('ricco'); u.prov = [...bot.comandi.keys()]; u.delG = bot.oraLocale().giorno; u.soldi = 1e6; ha(await di(12, '.azioni compra 5 ' + tag(12)[0], tag(12)[1]), /insider/); for (let i = 0; i < 6; i++) { await di(12, '.azioni compra 80 ' + tag(13)[0], tag(13)[1]); await di(12, '.azioni vendi 80 ' + tag(13)[0], tag(13)[1]) } assert(u.soldi < 1e6, String(u.soldi)); assert.equal(bot.membro(G, LID(12)).az[LID(13)], undefined); ha(await di(12, '.azioni vendi 1 ' + tag(13)[0], tag(13)[1]), /Ne hai 0/); for (let i = 0; i < 400; i++) bot.muoviBorsa(G); for (const t of Object.values(bot.chat(G).borsa)) assert(t.p >= 5 && t.p <= 5000 && t.s.length <= 48)
+})
+await T('menu e percorso', async () => {
+  const t = await di(13, '.menu'); ha(t, /un numero/); assert(!/fondatore/.test(t)); ha(await di(10, '.menu'), /fondatore/); ha(await di(13, '3'), /GEMME[\s\S]*paghetta/); const due = await di(13, '+'); ha(due, /2\//); ha(await di(13, '0'), /un numero/); assert(!/FONDATORE/.test(await di(13, '9') || '')); assert(!/FONDATORE/.test(await di(13, '.menu proprietario') || ''))
+  const n = (await import('../src/moduli/info.js')), coperte = new Set(n.SEZIONI.flatMap(z => z[4])); for (const c of bot.comandi.values()) assert(coperte.has(c.cat), 'fuori dal menu: ' + c.nome)
+  const u = bot.utente(LID(14)); u.prov = []; u.gradoP = 0; for (const c of ['aura', 'sorte', 'paghetta', 'top', 'rank', 'regole', 'barzelletta', 'ping', 'orario', 'coppie', 'portafoglio']) { bot.cd.clear(); bot.flood.clear(); await di(14, '.' + c) } assert.equal(u.gradoP, 10); ha(await di(14, '.percorso'), /Curioso/); ha(await di(14, '.sorprendimi'), /PROVA QUESTI/)
+})
+await T('serate da sole', async () => {
+  const vero = bot.oraLocale, ag = bot.aggiornatore; bot.membro(G, LID(12)).ultimo = Date.now(); bot.aggiornatore = { qui: () => ({ versione: '9', novita: 'cosa nuova' }) }; let ora; bot.oraLocale = () => ora
+  for (let g = 3; g < 10; g++) { ora = { a: 2027, m: 1, g, h: 21, min: 35, ora: '21:35', giorno: `2027-01-0${g}` }; out.length = 0; const e = bot.conta.errori; await bot.serata(); assert(out.length > 0, 'sera ' + g + ' ' + bot.registro[0].testo); const k = out.length; await bot.serata(); assert.equal(out.length, k); const p = bot.partite.get(G); if (p) { clearTimeout(p.timer); bot.partite.delete(G) } }
+  ora = { ...ora, h: 13, min: 30, ora: '13:30' }; out.length = 0; await bot.serata(); ha(out[0].text, /OGGI SI PROVA[\s\S]*cosa nuova/); out.length = 0; ora = { ...ora, giorno: '2027-01-10' }; await bot.serata(); assert(!/cosa nuova/.test(out[0].text)); bot.chat(G).on.serate = false; ora = { ...ora, giorno: '2027-01-11' }; out.length = 0; await bot.serata(); assert.equal(out.length, 0); bot.oraLocale = vero; bot.aggiornatore = ag
+})
+await T('chiave IA da WhatsApp', async () => {
+  const v = bot.ai.modello, vk = bot.cfg.ia.groq, k = 'gsk' + '_' + 'a'.repeat(40); bot.cfg.ia.groq = ''
+  ha(await di(10, '.chiaveia', { dm: 1 }), /console\.groq/); ha(await di(10, '.chiaveia ciao', { dm: 1 }), /Non sembra/); await di(10, '.chiaveia ' + k); assert.equal(bot.cfg.ia.groq, '')
+  bot.ai.modello = async () => { throw Object.assign(Error('x'), { stato: 401 }) }; ha(await di(10, '.chiaveia ' + k, { dm: 1 }), /non è valida/); assert.equal(bot.cfg.ia.groq, ''); bot.ai.modello = async () => 'x'; const t = await di(10, '.chiaveia ' + k, { dm: 1 }); ha(t, /IA ACCESA/); assert(!t.includes(k)); assert.equal(bot.cfg.ia.groq, k); assert(!bot.registro.some(r => r.testo.includes(k))); bot.ai.modello = v; bot.cfg.ia.groq = vk
+})
+await T('aggiornamento automatico', async () => {
+  const vero = bot.oraLocale, es = bot.esci, tr = bot.aggiornatore, st = db.doc('sistema', 'auto'); let ora = { h: 4, min: 25, giorno: '2027-01-02', ora: '04:25', a: 2027, m: 1, g: 2 }, inst = 0, usc = 0, salta = '', id = 'x1'; bot.oraLocale = () => ora; bot.esci = () => usc++; bot.aggiornatore = { cerca: async () => ({ versione: '9.0', nome: '9.0', id, cambiati: ['a'], novita: 'novità' }), installa: async () => { inst++; if (id === 'rotta') throw Error('no') }, salta: () => salta }
+  out.length = 0; st.t = 0; bot.partite.set(G, {}); await bot.autoAggiorna(); assert.equal(inst, 0); bot.partite.delete(G); await bot.autoAggiorna(); await bot.autoAggiorna(); assert.equal(inst, 1); assert.equal(out.length, 0); ora = { ...ora, h: 9 }; await bot.autoAggiorna(); ha(out[0].text, /9\.0[\s\S]*novità/); out.length = 0; await bot.autoAggiorna(); assert.equal(out.length, 0)
+  st.t = 0; salta = 'x1'; await bot.autoAggiorna(); assert.equal(inst, 1); id = 'rotta'; st.t = 0; await bot.autoAggiorna(); st.t = 0; await bot.autoAggiorna(); assert.equal(inst, 2); await U.attendi(1600); assert.equal(usc, 1); bot.oraLocale = vero; bot.esci = es; bot.aggiornatore = tr
 })
 await T('riavvio', async () => { db.doc('sistema', 'riavvio', { chat: G, t: Date.now() - 5000 }); out.length = 0; await bot.emetti('collegato'); ha(out[0].text, /Sono tornato/); out.length = 0; await bot.emetti('collegato'); assert.equal(out.length, 0); ha(await di(10, '.diagnosi'), /DIAGNOSI/) })
 await T('mai un errore interno su nessun comando', async () => {

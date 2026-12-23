@@ -27,11 +27,25 @@ export default bot => {
   bot.cmd(['aggiorna', 'update', 'aggiornabot'], { ...O, desc: 'Scarica da GitHub la versione nuova e riavvia' }, async m => {
     if (!bot.aggiornatore) stop('Non disponibile qui.'); if (occupato) stop('⏳ Sto già aggiornando.'); occupato = true
     try {
-      const v = await bot.aggiornatore.cerca(); if (!v.cambiati.length) return await m.rispondi(`✅ Hai già l’ultima versione (*${v.versione}*).`)
-      await m.rispondi(`⬇️ Trovata la versione *${v.versione}*: ${v.cambiati.length} file nuovi. La provo e la installo…`); await bot.aggiornatore.installa(v)
+      const v = await bot.aggiornatore.cerca(); if (!v.cambiati.length) return await m.rispondi(`✅ Hai già tutto, anche l’ultima modifica (*${v.nome || v.versione}*).`)
+      await m.rispondi(`⬇️ Trovata *${v.nome || v.versione}*: ${v.cambiati.length === 1 ? '1 file cambiato' : v.cambiati.length + ' file cambiati'}. La provo e la installo…`); await bot.aggiornatore.installa(v)
       await m.rispondi(`✨ Installata la *${v.versione}*!${v.novita ? '\n\n' + v.novita : ''}\n\n🔄 Mi riavvio.`); bot.db.doc('sistema', 'riavvio', { chat: m.chat, t: Date.now() }); bot.db.salva(); setTimeout(() => process.exit(77), 1500)
     } catch (e) { bot.log('errore', 'aggiorna: ' + e.message); await m.rispondi(`⚠️ Aggiornamento non fatto: ${e.message.slice(0, 200)}\n\nIl bot continua con la versione di prima.`) } finally { occupato = false }
   })
+  /* da solo, ogni ora: aspetta che nessuno stia giocando; di notte non scrive, il resoconto arriva la mattina */
+  bot.autoAggiorna = async () => {
+    const l = bot.oraLocale(), s = bot.db.doc('sistema', 'auto')
+    if (s.avviso && l.h >= 9 && l.h < 23) { const t = s.avviso; delete s.avviso; await bot.avvisaOwner(t) }
+    if (!bot.aggiornatore || !bot.cfg.autoAggiorna || occupato || bot.partite.size || bot.buio?.coppie.size || Date.now() - (s.t || 0) < 36e5) return
+    s.t = Date.now(); occupato = true; let v
+    try {
+      v = await bot.aggiornatore.cerca(); if (!v.cambiati.length || [s.ko, bot.aggiornatore.salta()].includes(v.id)) return
+      await bot.aggiornatore.installa(v); bot.log('aggiorna', 'Installata da sola la ' + v.nome)
+      s.avviso = `✨ Mi sono aggiornato da solo: *${v.nome}*.${v.novita ? '\n\n' + v.novita : ''}\n\nSe qualcosa non va: *${P()}tornaindietro*`; bot.db.salva(); setTimeout(() => bot.esci(77), 1500)
+    } catch (e) { if (v) s.ko = v.id; bot.log('errore', 'aggiornamento automatico: ' + e.message) } finally { occupato = false }
+  }
+  bot.esci = c => process.exit(c); bot.ogniMinuto(() => bot.autoAggiorna())
+  bot.cmd(['autoaggiorna'], { ...O, desc: 'Accende o spegne l’aggiornamento automatico', uso: 'off' }, m => { const a = pulisci(m.arg[0]); if (['on', 'off'].includes(a)) { bot.cfg.autoAggiorna = a === 'on'; bot.salvaCfg() } return m.rispondi(`${bot.cfg.autoAggiorna ? '🟢 Controllo ogni ora e mi aggiorno da solo.' : '🔴 Aggiornamento automatico spento.'}\nSubito: *${P()}aggiorna*`) })
   bot.cmd(['tornaindietro'], { ...O, desc: 'Rimette la versione di prima dell’ultimo aggiornamento' }, async m => { try { bot.aggiornatore.indietro() } catch (e) { stop('⚠️ ' + e.message) } await m.rispondi('⏪ Rimessa la versione di prima. Mi riavvio.'); bot.db.doc('sistema', 'riavvio', { chat: m.chat, t: Date.now() }); bot.db.salva(); setTimeout(() => process.exit(77), 1500) })
   bot.cmd(['diagnosi', 'controllo'], { ...O, pausa: 10, desc: 'Controlla da solo cosa non va' }, m => {
     const g = [...bot.gruppi.values()], no = g.filter(x => !bot.ioAdmin(x.id)), er = bot.registro.filter(r => r.tipo === 'errore' && Date.now() - r.t < 864e5), mb = Math.round(process.memoryUsage().rss / 1048576)
