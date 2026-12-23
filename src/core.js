@@ -105,7 +105,7 @@ export class Bot {
     return m.rispondi(`${domanda}\n\n${l.map((g, i) => `*${i + 1}.* ${g.subject || 'senza nome'}${g.isCommunityAnnounce ? ' · annunci community' : g.isCommunity ? ' · community' : ''}`).join('\n')}\n\nRispondi solo col numero.`)
   }
   /** il proprietario dà in privato un comando di gruppo: vale per il gruppo scelto, le risposte restano in privato */
-  async daLontano(m, id) { const raw = { ...m.raw, key: { ...m.raw.key, remoteJid: id, participant: m.raw.key.fromMe ? undefined : m.chi } }, x = this.prepara(raw); Object.assign(x, { arg: m.arg, resto: m.resto, usato: m.usato, rispondi: m.rispondi, reagisci: m.reagisci, media: m.media }); if (this.bacheca(id)) (this.passa ??= new Map()).set(id, Date.now() + 12e4); return this.esegui(x) }
+  async daLontano(m, id) { let detto, perso; const raw = { ...m.raw, key: { ...m.raw.key, remoteJid: id, participant: m.raw.key.fromMe ? undefined : m.chi } }, x = this.prepara(raw); Object.assign(x, { arg: m.arg, resto: m.resto, usato: m.usato, rispondi: (...z) => { detto = true; return m.rispondi(...z) }, reagisci: m.reagisci, media: m.media }); x.scrivi = async (t, o) => { const r = await this.manda(id, t, o); if (!r) perso = true; return r }; if (this.bacheca(id)) (this.passa ??= new Map()).set(id, Date.now() + 12e4); await this.esegui(x); const n = this.gruppi.get(id)?.subject || 'gruppo'; if (perso) await m.rispondi(`⚠️ In *${n}* il messaggio non è partito. Riprova tra un minuto.`); else if (!detto) await m.rispondi(`✅ Fatto in *${n}*.`) }
   async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca } = {}) {
     if (typeof cont === 'string') cont = { text: cont }
     if (this.bacheca(chat) && !bacheca && !cont.delete && !((this.passa ??= new Map()).get(chat) > Date.now())) return null
@@ -231,9 +231,9 @@ export class Bot {
     if (m.gruppo && m.c.bloccati?.includes(c.nome) && !m.owner) return m.rispondi('🚫 Questo comando è bloccato in questo gruppo.')
     if (c.owner && !m.owner) return m.rispondi('🔒 Questo comando è solo per il proprietario del bot.')
     if (c.gruppo && !m.gruppo && m.owner) {
-      const l = [...this.gruppi.values()].filter(g => !this.bacheca(g.id)), u = this.usa?.get(m.chi); if (!l.length) return m.rispondi('👥 Non sono ancora in nessun gruppo.')
-      if (l.length === 1) return this.daLontano(m, l[0].id); if (u && Date.now() - u.t < 9e5 && this.gruppi.has(u.id)) return this.daLontano(m, u.id)
-      return this.scegliChat(m, l, `👥 *${this.cfg.prefisso}${c.nome}* in quale gruppo? (poi uso quello per 15 minuti)`, async id => { (this.usa ??= new Map()).set(m.chi, { id, t: Date.now() }); return this.daLontano(m, id) })
+      if (![...this.gruppi.values()].some(g => this.bacheca(g.id))) await this.rileggi()
+      const tutti = [...this.gruppi.values()], l = tutti.filter(g => !g.isCommunity || g.isCommunityAnnounce || !tutti.some(x => x.linkedParent === g.id && this.bacheca(x.id))).sort((x, y) => this.bacheca(x.id) - this.bacheca(y.id)); if (!l.length) return m.rispondi('👥 Non sono ancora in nessun gruppo.')
+      return l.length === 1 ? this.daLontano(m, l[0].id) : this.scegliChat(m, l, `👥 *${this.cfg.prefisso}${c.nome}*: dove lo faccio?`, id => this.daLontano(m, id))
     }
     if (c.gruppo && !m.gruppo) return m.rispondi('👥 Questo comando funziona solo nei gruppi.')
     if (c.privato && m.gruppo) return m.rispondi('🤫 Questo comando si usa in privato: scrivimi in chat.')
