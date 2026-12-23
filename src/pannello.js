@@ -15,7 +15,7 @@ export function pannello(bot, wa, radice) {
   const audio = b => b.toString('latin1', 0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) || b.toString('latin1', 4, 8) === 'ftyp' || b.toString('latin1', 0, 4) === 'OggS'
   const ricevi = q => new Promise((s, n) => { const p = []; let t = 0, ko = false; q.on('data', d => { t += d.length; if (t > 30e6) { ko = true; p.length = 0 } else if (!ko) p.push(d) }); q.on('end', () => ko ? n(Error('Massimo 30 MB per canzone')) : s(Buffer.concat(p))); q.on('error', n) })
   const api = {
-    'GET stato': () => ({ ...bot.stato, windows: win.possibile, insieme: win.acceso(), iaViva: !!bot.ai?.attiva, nome: c().nome, comandi: bot.comandi.size, acceso: Date.now() - bot.avvio, conta: bot.conta, registro: bot.registro.slice(0, 40), cfg: { nome: c().nome, prefisso: c().prefisso, creatore: c().creatore, proprietari: c().proprietari, citta: c().citta, rifiutaChiamate: c().rifiutaChiamate, autoAggiorna: c().autoAggiorna, iaPrivato: c().iaPrivato, youtube: !!c().youtube, ia: Object.fromEntries(Object.entries(c().ia).map(([k, v]) => [k, !!v])) } }),
+    'GET stato': () => ({ ...bot.stato, windows: win.possibile, insieme: win.acceso(), iaViva: !!bot.ai?.attiva, nome: c().nome, comandi: bot.comandi.size, acceso: Date.now() - bot.avvio, conta: bot.conta, registro: bot.registro.slice(0, 40), cfg: { nome: c().nome, prefisso: c().prefisso, creatore: c().creatore, proprietari: c().proprietari, citta: c().citta, rifiutaChiamate: c().rifiutaChiamate, autoAggiorna: c().autoAggiorna, iaPrivato: c().iaPrivato, youtube: !!c().youtube, telegram: c().telegram.chat ? 2 : c().telegram.token ? 1 : 0, telelink: c().telegram.token && !c().telegram.chat && bot.telegram ? bot.telegram.link() : '', ia: Object.fromEntries(Object.entries(c().ia).map(([k, v]) => [k, !!v])) } }),
     'GET gruppi': () => ({ interruttori: Object.fromEntries(Object.entries(INTERRUTTORI).map(([k, v]) => [k, v[0]])), gruppi: [...bot.gruppi.values()].map(g => { const s = bot.chat(g.id); return { id: g.id, nome: g.subject, membri: g.participants?.length || 0, admin: bot.ioAdmin(g.id), on: s.on, spento: s.spento, punizione: s.punizione, maxwarn: s.maxwarn } }).sort((a, b) => b.membri - a.membri) }),
     'POST gruppo': ({ id, chiave, valore }) => {
       if (!bot.gruppi.has(id)) throw Error('gruppo sconosciuto'); const s = bot.chat(id)
@@ -32,14 +32,15 @@ export function pannello(bot, wa, radice) {
       bot.salvaCfg(); return { ok: 1 }
     },
     'POST provaia': async ({ servizio }) => { if (!['groq', 'gemini', 'openrouter'].includes(servizio) || !c().ia[servizio]) throw Error('Prima salva la chiave'); delete bot.ai.modelli[servizio]; try { return { ok: 1, modello: await bot.ai.modello(servizio) } } catch (e) { throw Error(e.stato === 401 || e.stato === 403 || e.stato === 400 ? 'Chiave non valida' : 'Il servizio non risponde') } },
+    'POST telegram': async ({ token }) => { if (!bot.telegram) throw Error('Non disponibile'); return { ok: 1, link: await bot.telegram.imposta(token) } },
     'POST codice': async ({ numero }) => { let n = String(numero || '').replace(/\D/g, '').replace(/^00/, ''); if (/^3\d{8,9}$/.test(n)) n = '39' + n; if (n.length < 9 || n.length > 15) throw Error('Numero non valido'); await wa.conCodice(n); return { ok: 1 } },
     'POST insieme': async ({ si }) => { if (!win.possibile) throw Error('Solo su Windows'); await win.insieme(radice, !!si); return { ok: 1 } },
     'POST icona': async () => { if (!win.possibile) throw Error('Solo su Windows'); await win.icona(radice); return { ok: 1 } },
-    'POST spegni': () => { setTimeout(() => { bot.db.salva(); process.exit(0) }, 300); return { ok: 1 } },
+    'POST spegni': () => { setTimeout(() => { bot.db.salva(); bot.esci(0) }, 300); return { ok: 1 } },
     'GET musica': () => ({ brani: readdirSync(cartella()).filter(f => EST.includes(extname(f).toLowerCase())).sort().map(f => ({ nome: f, mb: +(statSync(join(cartella(), f)).size / 1048576).toFixed(1) })) }),
     'POST togliebrano': ({ nome }) => { const f = nomeFile(nome); if (!readdirSync(cartella()).includes(nome)) throw Error('Non c’è'); rmSync(join(cartella(), f === nome ? f : nome)); return { ok: 1 } },
     'POST scollega': async () => { await wa.scollega(); return { ok: 1 } },
-    'POST riavvia': () => { setTimeout(() => { bot.db.salva(); process.exit(77) }, 300); return { ok: 1 } },
+    'POST riavvia': () => { setTimeout(() => { bot.db.salva(); bot.esci(77) }, 300); return { ok: 1 } },
   }
   const srv = createServer(async (q, r) => {
     try {

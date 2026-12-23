@@ -62,6 +62,7 @@ export class Collegamento {
     }
     if (connection === 'open') {
       this.colCodice = false; this.stato({ fase: 'acceso', qr: null, codice: null, avviso: null, io: this.sock.user?.id?.split(/[:@]/)[0], da: Date.now() })
+      const nb = this.sock.user?.id?.split(/[:@]/)[0]; if (nb && bot.cfg.numeroBot !== nb) { bot.cfg.numeroBot = nb; bot.salvaCfg() }
       if (this.sock.user?.lid) bot.collega(this.sock.user.id, this.sock.user.lid)
       bot.log('collega', '✅ Collegato a WhatsApp')
       for (const g of Object.values(await this.sock.groupFetchAllParticipating())) bot.mettiGruppo(g)
@@ -80,6 +81,8 @@ export class Collegamento {
   }
   /** collegamento con codice di 8 caratteri, per chi non può inquadrare il QR */
   async conCodice(n) { if (this.bot.stato.fase === 'acceso') throw Error('Già collegato'); this.numero = n; this.colCodice = false; await this.sock.disconnect().catch(() => { }); await attendi(500); if (!['connecting', 'open'].includes(this.sock.status)) this.collega() }
+  /** chiude per bene prima di uscire, così WhatsApp non vede sparire il dispositivo a metà */
+  async chiudi() { try { await Promise.race([this.sock?.disconnect?.(), attendi(4000)]) } catch { } await attendi(400); try { this.auth?.close() } catch { } }
   async scollega() { await this.sock.logout().catch(() => { }) }
   async ricomincia(avviso) {
     if (this.rifaccio) return; this.rifaccio = true
