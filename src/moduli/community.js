@@ -8,9 +8,10 @@ export default bot => {
   const perCodice = c => bot.db.leggi('codice', String(c || '').toUpperCase())?.id
   const scheda = (i, p) => `🪪 *${p.nome}*${maggiorenne(p) ? `, ${p.eta} anni\n📍 ${p.zona || '—'}` : ''}\n✨ ${p.interessi?.join(', ') || '—'}${p.bio ? '\n💬 ' + p.bio : ''}${bot.extraProfilo?.(i) || ''}\n🔖 Codice: *${p.codice}*`
 
-  bot.cmd(['presentati', 'reg', 'registrami', 'verify'], { cat: 'community', pausa: 10, desc: 'Crea la tua scheda', uso: 'Marco, 24, Rende, musica, palestra' }, async m => {
+  bot.cmd(['iosono', 'presentati', 'reg', 'registrami', 'verify'], { cat: 'community', desc: 'Entra nel giro: quattro domande e hai il profilo', uso: 'Marco, 24, Rende, musica, palestra' }, async m => {
+    if (!m.resto) return bot.guidaProfilo(m)
     const x = m.resto.split(',').map(s => s.trim()).filter(Boolean), eta = +x[1]
-    if (x.length < 3 || !Number.isInteger(eta)) stop(`✍️ Scrivi così:\n*${P()}presentati Marco, 24, Rende, musica, palestra*\n\n(nome, età, zona, e poi quello che ti piace)`)
+    if (x.length < 3 || !Number.isInteger(eta)) stop(`✍️ Scrivi così:\n*${P()}iosono Marco, 24, Rende, musica, palestra*\n\n(nome, età, zona, e poi quello che ti piace)\n\nOppure scrivi solo *${P()}iosono* e ti guido io.`)
     if (eta < 14 || eta > 99) stop('🔞 Per la scheda servono almeno 14 anni.')
     const nuovo = !m.u.profilo, c = m.u.profilo?.codice || codice()
     m.u.profilo = { ...m.u.profilo, nome: taglia(x[0].replace(/[@\n*_~]/g, ''), 24), eta, zona: taglia(x[2], 30), interessi: x.slice(3, 9).map(s => taglia(s.toLowerCase(), 24)), codice: c, bio: m.u.profilo?.bio || '' }
@@ -18,7 +19,7 @@ export default bot => {
     await m.rispondi(`${scheda(m.chi, m.u.profilo)}\n\n${nuovo ? '🎁 +500 💎 per esserti presentato!' : '✅ Scheda aggiornata.'}\n📸 Aggiungi Instagram e il resto: *${P()}modifica*${eta < 18 ? '\n🔒 Sei minorenne: età e zona restano nascoste.' : ''}`)
   })
   bot.cmd(['cancellascheda', 'unreg'], { cat: 'community', desc: 'Elimina la tua scheda e le tue cotte' }, m => { if (!m.u.profilo) stop('Non hai una scheda.'); bot.db.elimina('codice', m.u.profilo.codice); delete m.u.profilo; delete m.u.cotte; return m.rispondi('🗑️ Scheda cancellata del tutto.') })
-  bot.cmd(['bioscheda', 'frase'], { cat: 'community', desc: 'La frase nella tua scheda', uso: 'amo il mare' }, m => { if (!m.u.profilo) stop(`Prima ${P()}presentati`); m.u.profilo.bio = taglia(m.resto, 120); return m.rispondi('✅ Aggiornata.') })
+  bot.cmd(['bioscheda', 'frase'], { cat: 'community', desc: 'La frase nella tua scheda', uso: 'amo il mare' }, m => { if (!m.u.profilo) stop(`Prima ${P()}iosono`); m.u.profilo.bio = taglia(m.resto, 120); return m.rispondi('✅ Aggiornata.') })
   bot.cmd(['profilo', 'scheda', 'userinfo', 'infoutente'], { cat: 'community', pausa: 4, desc: 'La tua scheda o quella di un altro', uso: '@persona' }, async m => {
     const i = m.persona(false) || m.chi, u = bot.utente(i), p = u.profilo, L = bot.livello(u.xp); bot.visita?.(m, i)
     const t = `${p ? scheda(i, p) : `🪪 *${bot.nome(i)}*\n(non si è ancora presentato/a)`}\n\n⭐ Livello *${L.n}* · ${L.titolo}\n${barra(L.fatti, L.serve)} ${num(L.fatti)}/${num(L.serve)}\n💬 Messaggi: *${num(u.msg)}*\n💎 Patrimonio: *${num(u.soldi + u.banca)}*${u.sposo ? `\n💍 Con: ${bot.nome(u.sposo)}` : ''}${u.clan ? `\n🏰 Clan: ${bot.db.leggi('clan', u.clan)?.nome}` : ''}${m.gruppo ? `\n⚠️ Avvertimenti: ${bot.membro(m.chat, i).warn.length}/${m.c.maxwarn}` : ''}${bot.linkProfilo?.(i) || ''}`
@@ -30,13 +31,13 @@ export default bot => {
     return m.rispondi(l.length ? `🔎 *${m.resto}*\n\n${l.map(([, p]) => `▸ *${p.nome}*, ${p.eta} · ${p.zona}\n   ${p.interessi.join(', ')} · codice ${p.codice}`).join('\n')}` : '🤷 Ancora nessuno. Invita gli altri a presentarsi!')
   })
   bot.cmd(['affini', 'affinita'], { cat: 'community', gruppo: 1, pausa: 15, desc: 'Chi del gruppo ha più cose in comune con te' }, m => {
-    const io = m.u.profilo; if (!io) stop(`Prima ${P()}presentati`); if (!maggiorenne(io)) stop('Disponibile dai 18 anni.')
+    const io = m.u.profilo; if (!io) stop(`Prima ${P()}iosono`); if (!maggiorenne(io)) stop('Disponibile dai 18 anni.')
     const l = bot.membri(m.chat).filter(i => i !== m.chi && maggiorenne(prof(i))).map(i => { const p = prof(i), c = p.interessi.filter(x => io.interessi.some(y => pulisci(x) === pulisci(y))); return [p, c, c.length * 25 + (pulisci(p.zona) === pulisci(io.zona) ? 20 : 0) + Math.max(0, 15 - Math.abs(p.eta - io.eta) * 3)] }).filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 5)
     return m.rispondi(l.length ? '🤝 *CON CHI PUOI ANDARE D’ACCORDO*\n\n' + l.map(([p, c, v]) => `*${p.nome}*, ${p.eta} · ${p.zona}\n${barra(v, 100)} ${Math.min(99, v)}%${c.length ? '\n   In comune: ' + c.join(', ') : ''}`).join('\n\n') : '🤷 Per ora nessuno. Servono più schede!')
   })
   /* cotta segreta: si scopre solo se è ricambiata */
   bot.cmd(['cotta'], { cat: 'community', privato: 1, pausa: 5, desc: 'Cotta segreta (18+): lo scoprite solo se è ricambiata', uso: 'codice della sua scheda' }, async m => {
-    if (!m.u.profilo) stop(`Prima crea la tua scheda con ${P()}presentati`); if (!maggiorenne(m.u.profilo)) stop('🔞 Solo per maggiorenni.')
+    if (!m.u.profilo) stop(`Prima crea la tua scheda con ${P()}iosono`); if (!maggiorenne(m.u.profilo)) stop('🔞 Solo per maggiorenni.')
     m.u.cotte ??= []
     if (!m.arg[0]) return m.rispondi(`💘 Le tue cotte segrete: ${m.u.cotte.map(i => prof(i)?.nome).filter(Boolean).join(', ') || 'nessuna'}\n\nPer aggiungere: *${P()}cotta CODICE* (il codice è nella scheda, ${P()}profilo @persona nel gruppo)\nPer toglierle: *${P()}cotta via*`)
     if (pulisci(m.arg[0]) === 'via') { m.u.cotte = []; return m.rispondi('💔 Dimenticate tutte.') }
