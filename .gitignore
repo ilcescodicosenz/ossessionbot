@@ -1,0 +1,5 @@
+node_modules/
+dati/
+fondatore.json
+musica/*
+!musica/LEGGIMI.txt

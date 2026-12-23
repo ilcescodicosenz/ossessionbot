@@ -1,0 +1,17 @@
+{
+  "name": "ossession-bot",
+  "version": "3.0.0",
+  "description": "Ossession Bot - il bot WhatsApp per i gruppi italiani",
+  "type": "module",
+  "main": "index.js",
+  "private": true,
+  "scripts": { "start": "node index.js", "test": "node --no-warnings prove/prova.js" },
+  "engines": { "node": ">=22.13.0" },
+  "dependencies": {
+    "baileys": "7.3.0",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.3"
+  },
+  "optionalDependencies": { "ffmpeg-static": "^5.2.0" }
+}

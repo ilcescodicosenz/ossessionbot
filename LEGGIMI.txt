@@ -1,0 +1,15 @@
+OSSESSION BOT 3.0
+
+ACCENDERLO (Windows)
+1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
+2. Doppio clic su AVVIA.bat. La prima volta scarica i pezzi: qualche minuto.
+3. Si apre il pannello nel browser: inquadra il QR con il numero che farà da bot.
+4. Aggiungi quel numero a un gruppo, fallo admin e scrivi .menu
+
+La finestra nera si chiude da sola: il bot resta acceso di nascosto finché il computer è acceso.
+Per spegnerlo o farlo partire insieme al computer: pannello, Impostazioni.
+Mac o Linux: avvia.sh
+
+IMPORTANTE
+- Usa un secondo numero: WhatsApp non permette ufficialmente i bot di questo tipo e può bloccarlo.
+- Non dare a nessuno la cartella "dati": dentro c'è l'accesso al WhatsApp del bot.
