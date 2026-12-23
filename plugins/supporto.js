@@ -24,7 +24,7 @@ let handler = async (m, {
     message: {
       locationMessage: {
         name: "Supporto bot",
-        jpegThumbnail: await (await fetch("https://qu.ax/cSqEs.jpg")).buffer(),
+        jpegThumbnail: Buffer.from(await (await fetch("https://qu.ax/cSqEs.jpg")).arrayBuffer()),
         vcard: `BEGIN:VCARD\nVERSION:3.0\nN:;Unlimited;;;\nFN:Unlimited\nORG:Unlimited\nTITLE:\nitem1.TEL;waid=${ownerNumber}:+${ownerNumber}\nitem1.X-ABLabel:Unlimited\nX-WA-BIZ-DESCRIPTION:ofc\nX-WA-BIZ-NAME:Unlimited\nEND:VCARD`
       }
     },
@@ -49,7 +49,7 @@ let handler = async (m, {
 
 ⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦ ════════════════════`.trim();
 
-  const botName = global.db.data ? .nomedelbot || "⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦";
+  const botName = global.db?.data?.nomedelbot || "⟆ 𝑶𝑺𝑺𝑬𝑺𝑺𝑰𝑶𝑵𝑩𝑶𝑻 ⟇ ✦";
 
   const buttons = [{
     buttonId: 'canale_tutorial',

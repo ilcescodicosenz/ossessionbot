@@ -34,6 +34,3 @@ handler.botAdmin = true;
 const textPersonalizzato = true;
 
 export default handler;
-handler.botAdmin = true;
-
-export default handler;
