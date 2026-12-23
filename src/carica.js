@@ -8,6 +8,7 @@ import divertimento from './moduli/divertimento.js'
 import strumenti from './moduli/strumenti.js'
 import ia from './ai.js'
 import extra from './moduli/extra.js'
+import musica from './moduli/musica.js'
 import vecchi from './moduli/vecchi.js'
 import ritorni from './moduli/ritorni.js'
 import unici from './moduli/unici.js'
@@ -17,7 +18,7 @@ import info from './moduli/info.js'
 import proprietario from './moduli/proprietario.js'
 export function carica(bot) {
   bot.carta = Carta(bot)
-  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri]) f(bot)
+  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri]) f(bot)
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   return bot
 }
