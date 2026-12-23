@@ -127,13 +127,6 @@ export default bot => {
   })
   bot.avvisaOwner = async t => { for (const n of bot.cfg.proprietari.slice(0, 2)) await bot.manda(n + '@s.whatsapp.net', t).catch(() => { }) }
 
-  bot.su('entrato', async (chat, id) => {
-    const c = bot.chat(chat); if (!c.on.benvenuto) return
-    const g = bot.gruppi.get(chat), t = (c.testoBenvenuto || '👋 Benvenuto/a {nome} in *{gruppo}*!\nSei il membro numero *{numero}*.\n\n👉 Facci sapere chi sei: scrivi *{p}iosono*').replaceAll('{nome}', tag(id)).replaceAll('{gruppo}', g?.subject || '').replaceAll('{numero}', num(g?.participants?.length || 0)).replaceAll('{regole}', c.regole || '').replaceAll('{p}', bot.cfg.prefisso)
-    const img = await bot.carta?.benvenuto(id, g, await bot.foto(id)).catch(() => null)
-    await bot.manda(chat, img ? { image: img, caption: t, mentions: [bot.jidMenzione(chat, id)] } : t, { menziona: [id] })
-  })
-  bot.su('uscito', async (chat, id) => { const c = bot.chat(chat); if (c.on.addio) await bot.manda(chat, (c.testoAddio || '👋 {nome} ha lasciato il gruppo.').replaceAll('{nome}', tag(id)).replaceAll('{gruppo}', bot.gruppi.get(chat)?.subject || ''), { menziona: [id] }) })
   bot.foto = async id => { try { const u = await bot.sock.profilePictureUrl(id, 'image'); if (!u) return null; const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null } catch { return null } }
 
   /* --- scadenze: captcha, silenziati, admin a tempo, orario notturno --- */

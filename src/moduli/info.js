@@ -37,7 +37,7 @@ export default bot => {
     const v = viste(m), L = bot.livello(m.u.xp), pr = bot.percorso?.(m.u), g = bot.oraLocale(); segna(m, -1, 0)
     const dati = { nome: m.nome, livello: L.n, titolo: L.titolo, prog: L.fatti / L.serve, gemme: m.u.soldi + m.u.banca, provati: pr ? `${pr.n}/${pr.tot}` : '', ora: g.ora }
     const img = await bot.carta?.menu(dati, v, copertina('robot')).catch(e => { bot.log('errore', 'menu: ' + e.message); return null }), giorno = bot.delGiorno?.()
-    const t = `▌ *${bot.cfg.nome.toUpperCase()}*\n${v.map((z, i) => `*${i + 1}* ${z[1].toLowerCase()}`).join(' · ')}\n\nScrivi *un numero* e si apre.${giorno ? `\n🎯 Oggi +300 💎 se provi ${nome(giorno)}` : ''}\n🔎 Cerchi qualcosa? \`${P()}cerca foto\`\n🎲 Non sai che fare? \`${P()}sorprendimi\``
+    const t = `▌ *${bot.cfg.nome.toUpperCase()}*\n${v.map((z, i) => `*${i + 1}* ${z[1].toLowerCase()}`).join(' · ')}\n\nScrivi *un numero* e si apre.${giorno ? `\n🎯 Oggi +300 💎 se provi ${nome(giorno)}` : ''}\n🔎 Cerchi qualcosa? \`${P()}cerca foto\`\n🎲 Non sai che fare? \`${P()}sorprendimi\`\n🛠️ Un errore o un’idea? \`${P()}errore .comando cosa non va\` · \`${P()}idea ...\``
     return m.rispondi(img ? { image: img, caption: t } : `${t}\n\n${v.map((z, i) => `*${i + 1}* ${z[1]}: ${z[2]}`).join('\n')}`)
   }
   bot.ogniMessaggio(async m => {

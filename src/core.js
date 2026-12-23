@@ -22,7 +22,7 @@ export const INTERRUTTORI = {
   soloprefissi: ['Fa entrare solo i prefissi permessi (es. +39)', false],
   captcha: ['Chi entra deve dimostrare di essere una persona', false],
   benvenuto: ['Saluta chi entra', true],
-  addio: ['Saluta chi esce', false],
+  addio: ['Saluta chi esce', true],
   avvisi: ['Annuncia nuovi admin e admin rimossi', true],
   ia: ['Risponde con l’IA a chi lo tagga o gli risponde', true],
   sorprese: ['Ogni tanto cade un pacco: vince il più veloce', true],
@@ -73,7 +73,7 @@ export class Bot {
 
   utente(id) { return this.db.doc('utente', this.id(id), BASE_UTENTE) }
   membro(chat, id) { return this.db.doc('membro', chat + '|' + this.id(id), BASE_MEMBRO) }
-  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } return c }
+  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } return c }
   /** i messaggi che partono da soli: solo dove un admin li ha accesi, mai nelle bacheche delle community */
   daSolo(id, k) { const c = this.chat(id), g = this.gruppi.get(id); return !!(c.on[k] && !c.spento && !c.on.modoadmin && g && !this.bacheca(id) && !g.announce) }
   nome(id) { const u = this.db.leggi('utente', this.id(id)); return u?.profilo?.nome || u?.nome || (this.numero(id) ? '+' + this.numero(id).slice(0, -4) + '••••' : 'utente') }
