@@ -30,9 +30,11 @@ import nuovi from './moduli/nuovi.js'
 import fondatore from './moduli/fondatore.js'
 import info from './moduli/info.js'
 import proprietario from './moduli/proprietario.js'
+import { Uso } from './uso.js'
 export function carica(bot) {
+  new Uso(bot)
   bot.carta = Carta(bot)
   for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, lingua, calamita]) f(bot)
-  let g = ''; bot.ogniMinuto(() => { bot.pulizia(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
+  let g = ''; bot.ogniMinuto(() => { bot.pulizia(); if (bot.oraLocale().h === 12) bot.uso.manda(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   return bot
 }
