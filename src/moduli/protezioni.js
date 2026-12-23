@@ -129,7 +129,7 @@ export default bot => {
 
   bot.su('entrato', async (chat, id) => {
     const c = bot.chat(chat); if (!c.on.benvenuto) return
-    const g = bot.gruppi.get(chat), t = (c.testoBenvenuto || '👋 Benvenuto/a {nome} in *{gruppo}*!\nSei il membro numero *{numero}*.\n\n✍️ Presentati con {p}presentati Nome, età, zona, interessi').replaceAll('{nome}', tag(id)).replaceAll('{gruppo}', g?.subject || '').replaceAll('{numero}', num(g?.participants?.length || 0)).replaceAll('{regole}', c.regole || '').replaceAll('{p}', bot.cfg.prefisso)
+    const g = bot.gruppi.get(chat), t = (c.testoBenvenuto || '👋 Benvenuto/a {nome} in *{gruppo}*!\nSei il membro numero *{numero}*.\n\n👉 Facci sapere chi sei: scrivi *{p}iosono*').replaceAll('{nome}', tag(id)).replaceAll('{gruppo}', g?.subject || '').replaceAll('{numero}', num(g?.participants?.length || 0)).replaceAll('{regole}', c.regole || '').replaceAll('{p}', bot.cfg.prefisso)
     const img = await bot.carta?.benvenuto(id, g, await bot.foto(id)).catch(() => null)
     await bot.manda(chat, img ? { image: img, caption: t, mentions: [bot.jidMenzione(chat, id)] } : t, { menziona: [id] })
   })
