@@ -1,0 +1,88 @@
+// Collegamento a WhatsApp con la libreria ufficiale Baileys (versione bloccata a quella provata nella documentazione)
+import makeWASocket, { Browsers, DisconnectReason, downloadMediaMessage, makeCacheableSignalKeyStore, normalizeMessageContent, useSqliteAuthState } from 'baileys'
+import P from 'pino'
+import QR from 'qrcode'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { attendi } from './util.js'
+
+export const lib = {
+  reale: true,
+  normalizeMessageContent,
+  qr: t => QR.toBuffer(t, { width: 900, margin: 3, color: { dark: '#06121aff', light: '#ffffffff' } }),
+  scarica: (sock, m) => sock.downloadMediaMessage ? sock.downloadMediaMessage(m, 'buffer', {}) : downloadMediaMessage(m, 'buffer', {}),
+}
+const SPIEGA = { 401: 'Collegamento rimosso dal telefono: va rifatto il QR', 403: 'WhatsApp ha bloccato questo numero', 411: 'WhatsApp ha rifiutato il collegamento', 440: 'Il bot è acceso anche da un’altra parte: chiudi l’altro', 408: 'Connessione persa', 428: 'Connessione chiusa', 500: 'WhatsApp ha avuto un problema', 503: 'WhatsApp non disponibile', 515: 'Riavvio dopo il collegamento' }
+
+export class Collegamento {
+  constructor(bot, cartella) { this.bot = bot; this.file = join(cartella, 'sessione.db'); this.logger = P({ level: 'silent' }) }
+  stato(x) { Object.assign(this.bot.stato, x) }
+  async avvia() {
+    const { bot } = this
+    this.auth = await useSqliteAuthState({ dbPath: this.file })
+    const { state, saveCreds } = this.auth
+    const sock = this.sock = bot.sock = makeWASocket({
+      auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, this.logger) },
+      logger: this.logger, browser: Browsers.windows('Chrome'), autoConnect: false, markOnlineOnConnect: false, syncFullHistory: false,
+      cachedGroupMetadata: async id => bot.gruppi.get(id), getMessage: async k => bot.inviati.get(k.id),
+    })
+    const su = (e, f) => sock.ev.on(e, async x => { try { await f(x) } catch (err) { bot.guasto(e, err) } })
+    su('creds.update', saveCreds)
+    su('connection.update', u => this.cambio(u))
+    su('lid-mapping.update', x => bot.collega(x.lid, x.pn))
+    su('messaging-history.set', x => x.lidPnMappings?.forEach(y => bot.collega(y.lid, y.pn)))
+    su('groups.upsert', gs => gs.forEach(g => { bot.mettiGruppo(g); bot.log('gruppo', 'Entrato in ' + g.subject) }))
+    su('groups.update', gs => gs.forEach(g => { const v = bot.gruppi.get(g.id); if (v) bot.mettiGruppo({ ...v, ...g, participants: g.participants?.length ? g.participants : v.participants }) }))
+    su('group-participants.update', async e => {
+      const g = bot.gruppi.get(e.id) || await bot.gruppo(e.id)
+      bot.collega(e.author, e.authorPn); e.participants.forEach(p => { bot.collega(p.id, p.phoneNumber); bot.collega(p.id, p.lid) })
+      const ids = e.participants.map(p => bot.id(p.id))
+      if (e.action === 'add') { const c = new Set(g.participants.map(p => bot.id(p.id))); e.participants.forEach(p => { if (!c.has(bot.id(p.id))) g.participants.push({ ...p, admin: p.admin || null }) }) }
+      if (e.action === 'remove') { g.participants = g.participants.filter(p => !ids.includes(bot.id(p.id))); if (ids.some(i => bot.isIo(i))) { bot.gruppi.delete(e.id); bot.log('gruppo', 'Uscito da ' + g.subject); return } }
+      if (e.action === 'promote' || e.action === 'demote') g.participants.forEach(p => { if (ids.includes(bot.id(p.id))) p.admin = e.action === 'promote' ? 'admin' : null })
+      await bot.emetti('membri', e)
+    })
+    su('group.join-request', r => bot.emetti('richiesta', r))
+    su('call', cs => Promise.all(cs.map(c => bot.emetti('chiamata', c))))
+    su('messages.upsert', async ({ messages, type }) => { if (type === 'notify') for (const m of messages) bot.ricevi(m).catch(e => bot.guasto('ricevi', e)) })
+    su('messages.update', async us => { for (const { key, update } of us) {
+      const nuovo = update.message?.editedMessage?.message
+      if (nuovo) await bot.emetti('modificato', { key, message: nuovo })
+      else if (update.message === null && update.key) await bot.emetti('eliminato', key, update.key.participant || update.key.remoteJid)
+    } })
+    this.collega()
+  }
+  collega() { this.stato({ fase: 'collego' }); this.sock.connect().catch(() => { }) } // gli errori arrivano da connection.update
+  async cambio({ connection, lastDisconnect, qr, passkeyRequired }) {
+    const { bot } = this
+    if (passkeyRequired) bot.log('errore', 'WhatsApp chiede una passkey: prova con un altro numero o più tardi')
+    if (qr) {
+      if (this.numero) { const n = this.numero; this.numero = null; try { const c = await this.sock.requestPairingCode(n); this.stato({ fase: 'codice', codice: c, qr: null }); this.colCodice = true } catch (e) { this.stato({ avviso: 'WhatsApp non ha dato il codice, usa il QR.' }); this.colCodice = false; bot.guasto('codice', e) } }
+      if (!this.colCodice) { this.stato({ fase: 'qr', qr: await QR.toDataURL(qr, { width: 640, margin: 2 }), codice: null }); if (!this.detto) { this.detto = true; bot.log('collega', 'QR pronto: aprilo nel pannello') } }
+    }
+    if (connection === 'open') {
+      this.colCodice = false; this.stato({ fase: 'acceso', qr: null, codice: null, avviso: null, io: this.sock.user?.id?.split(/[:@]/)[0], da: Date.now() })
+      if (this.sock.user?.lid) bot.collega(this.sock.user.id, this.sock.user.lid)
+      bot.log('collega', '✅ Collegato a WhatsApp')
+      for (const g of Object.values(await this.sock.groupFetchAllParticipating())) bot.mettiGruppo(g)
+      bot.log('gruppo', bot.gruppi.size + ' gruppi caricati')
+      await bot.emetti('collegato')
+    }
+    if (connection === 'close') {
+      const c = lastDisconnect?.error?.output?.statusCode, spiega = SPIEGA[c] || 'Connessione chiusa'
+      if (c !== 515) bot.log('collega', `${spiega} (${c || '?'})`)
+      if (c === DisconnectReason.loggedOut) return this.ricomincia(spiega)
+      if (c === 403 || c === 411 || c === 440) return this.stato({ fase: 'fermo', avviso: spiega, qr: null, codice: null })
+      this.stato({ fase: 'collego', qr: null, codice: null })
+      // i QR scaduti fermano la libreria: riproviamo noi
+      if (!this.auth.state.creds.account && c !== 515) { this.colCodice = false; await attendi(3000); if (this.bot.stato.fase !== 'acceso' && !['connecting', 'open'].includes(this.sock.status)) this.collega() }
+    }
+  }
+  /** collegamento con codice di 8 caratteri, per chi non può inquadrare il QR */
+  async conCodice(n) { if (this.bot.stato.fase === 'acceso') throw Error('Già collegato'); this.numero = n; this.colCodice = false; await this.sock.disconnect().catch(() => { }); await attendi(500); if (!['connecting', 'open'].includes(this.sock.status)) this.collega() }
+  async scollega() { await this.sock.logout().catch(() => { }) }
+  async ricomincia(avviso) {
+    if (this.rifaccio) return; this.rifaccio = true
+    try { await this.sock.destroy?.().catch?.(() => { }); this.auth.close(); for (const s of ['', '-wal', '-shm']) rmSync(this.file + s, { force: true, maxRetries: 5, retryDelay: 200 }); this.bot.gruppi.clear(); this.detto = false; this.stato({ avviso, io: null }); await attendi(1500); await this.avvia() } finally { this.rifaccio = false }
+  }
+}

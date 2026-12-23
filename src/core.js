@@ -1,0 +1,236 @@
+import { pulisci, distanza, durata, tag, attendi, caso, adesso } from './util.js'
+
+/** Interruttori di ogni gruppo: [spiegazione, valore iniziale] */
+export const INTERRUTTORI = {
+  antilink: ['Cancella i link di altri gruppi e canali WhatsApp', true],
+  antilinktutti: ['Cancella qualsiasi link', false],
+  antitiktok: ['Cancella i link TikTok', false],
+  antiinsta: ['Cancella i link Instagram', false],
+  antitelegram: ['Cancella i link Telegram', false],
+  antispam: ['Ferma chi manda troppi messaggi di fila', true],
+  antitrava: ['Blocca i messaggi che fanno impallare il telefono', true],
+  antiparole: ['Cancella le parole vietate che scegli tu', false],
+  antibot: ['Rimuove gli altri bot', false],
+  antinuke: ['Se un admin svuota il gruppo, gli toglie i poteri', true],
+  antitagall: ['Blocca chi tagga troppe persone insieme', false],
+  antiaudio: ['Niente audio e vocali', false],
+  antisticker: ['Niente sticker', false],
+  antifoto: ['Niente foto', false],
+  antivideo: ['Niente video', false],
+  antifile: ['Niente documenti', false],
+  antielimina: ['Rimanda i messaggi cancellati (chi scrive viene avvisato)', false],
+  soloprefissi: ['Fa entrare solo i prefissi permessi (es. +39)', false],
+  captcha: ['Chi entra deve dimostrare di essere una persona', false],
+  benvenuto: ['Saluta chi entra', true],
+  addio: ['Saluta chi esce', false],
+  avvisi: ['Annuncia nuovi admin e admin rimossi', true],
+  ia: ['Risponde con l’IA a chi lo tagga o gli risponde', true],
+  sorprese: ['Ogni tanto cade un pacco: vince il più veloce', true],
+  livelli: ['Annuncia quando qualcuno sale di livello', true],
+  giochi: ['Giochi ed economia', true],
+  divertimento: ['Comandi scherzosi', true],
+  domanda: ['Ogni giorno una domanda per far parlare il gruppo', false],
+  compleanni: ['Auguri automatici', true],
+  resoconto: ['A fine giornata manda i numeri del gruppo', false],
+  confessioni: ['Messaggi anonimi (approvati prima da te)', false],
+  bestemmiometro: ['Conta le bestemmie', false],
+  modoadmin: ['Solo gli admin possono usare i comandi', false],
+}
+export const BASE_CHAT = () => ({ on: Object.fromEntries(Object.entries(INTERRUTTORI).map(([k, v]) => [k, v[1]])), punizione: 'warn', maxwarn: 3, prefissi: ['39'], parole: [], muti: {}, attesa: {}, tempadmin: {}, note: {}, risposte: {}, regole: '', testoBenvenuto: '', testoAddio: '', oraDomanda: '18:00', slow: 0, spento: false })
+const BASE_UTENTE = { nome: '', soldi: 100, banca: 0, xp: 0, msg: 0, inv: {}, ob: [], cd: {}, bestemmie: 0 }
+const BASE_MEMBRO = { msg: 0, oggi: 0, giorno: '', warn: [], ultimo: 0 }
+
+export class ErroreUtente extends Error { }
+export const stop = t => { throw new ErroreUtente(t) }
+
+export class Bot {
+  constructor({ db, cfg, lib, log = console.log, pausa = [700, 700], salvaCfg = () => { } }) {
+    Object.assign(this, { db, cfg, lib, pausa, salvaCfg })
+    this.comandi = new Map(); this.alias = new Map(); this.ascolta = []; this.minuto = []; this.eventi = {}
+    this.gruppi = new Map(); this.partite = new Map(); this.storico = new Map(); this.inviati = new Map()
+    this.flood = new Map(); this.cd = new Map(); this.coda = Promise.resolve(); this.inCoda = 0
+    this.registro = []; this.avvio = Date.now(); this.conta = { messaggi: 0, comandi: 0, bloccati: 0, errori: 0 }
+    this._log = log; this.stato = { fase: 'avvio', qr: null, codice: null, io: null }
+  }
+  log(tipo, testo) { const r = { t: Date.now(), tipo, testo: String(testo).slice(0, 400) }; this.registro.unshift(r); this.registro.length = Math.min(this.registro.length, 150); this._log(`[${adesso(this.cfg.fuso, r.t).ora}] ${tipo}: ${r.testo}`) }
+
+  /* ---------- identità: WhatsApp dà a ognuno due codici (numero e LID). Qui diventano sempre uno solo ---------- */
+  norma(j) { if (!j) return ''; const [u, s] = String(j).split('@'); return u.split(':')[0].split('_')[0] + '@' + (s === 'c.us' ? 's.whatsapp.net' : s) }
+  id(j) { j = this.norma(j); return this.db.leggi('alias', j)?.a || j }
+  collega(x, y) {
+    x = this.norma(x); y = this.norma(y); if (!x || !y || x === y) return
+    const lid = x.endsWith('@lid') ? x : y.endsWith('@lid') ? y : null, pn = x.endsWith('@s.whatsapp.net') ? x : y.endsWith('@s.whatsapp.net') ? y : null
+    if (!lid || !pn || this.db.leggi('alias', pn)?.a === lid) return
+    this.db.doc('alias', pn).a = lid; this.db.doc('numero', lid).n = pn.split('@')[0]
+    this.db.sposta('utente', pn, lid)
+    for (const [k] of this.db.tutti('membro')) if (k.endsWith('|' + pn)) this.db.sposta('membro', k, k.split('|')[0] + '|' + lid)
+  }
+  numero(id) { id = this.id(id); return id.endsWith('@s.whatsapp.net') ? id.split('@')[0] : this.db.leggi('numero', id)?.n || '' }
+  isOwner(id) { const n = this.numero(id); return !!n && this.cfg.proprietari.includes(n) }
+  isIo(id) { id = this.id(id); return !!this.sock?.user && (id === this.id(this.sock.user.id) || id === this.id(this.sock.user.lid)) }
+
+  utente(id) { return this.db.doc('utente', this.id(id), BASE_UTENTE) }
+  membro(chat, id) { return this.db.doc('membro', chat + '|' + this.id(id), BASE_MEMBRO) }
+  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; return c }
+  nome(id) { const u = this.db.leggi('utente', this.id(id)); return u?.profilo?.nome || u?.nome || (this.numero(id) ? '+' + this.numero(id).slice(0, -4) + '••••' : 'utente') }
+
+  /* ---------- gruppi ---------- */
+  mettiGruppo(g) { if (!g?.id) return; for (const p of g.participants || []) { this.collega(p.id, p.phoneNumber); this.collega(p.id, p.lid) } this.gruppi.set(g.id, g) }
+  async gruppo(id, fresco) { if (fresco || !this.gruppi.get(id)?.participants) this.mettiGruppo(await this.sock.groupMetadata(id)); return this.gruppi.get(id) }
+  parte(chat, id) { id = this.id(id); return this.gruppi.get(chat)?.participants?.find(p => this.id(p.id) === id) }
+  isAdmin(chat, id) { return !!this.parte(chat, id)?.admin }
+  ioAdmin(chat) { const u = this.sock?.user; return !!u && (this.isAdmin(chat, u.id) || (!!u.lid && this.isAdmin(chat, u.lid))) }
+  membri(chat) { return (this.gruppi.get(chat)?.participants || []).map(p => this.id(p.id)) }
+  admin(chat) { return (this.gruppi.get(chat)?.participants || []).filter(p => p.admin).map(p => this.id(p.id)) }
+
+  /* ---------- invio: tutto passa da qui, con pause umane (troppi messaggi al secondo = numero bloccato) ---------- */
+  accoda(f, urgente) {
+    if (urgente) return f()
+    if (this.inCoda > 60) return Promise.resolve()            // meglio perdere una risposta che farsi bannare
+    this.inCoda++
+    const p = this.coda.then(async () => { const r = await f(); await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0)); return r })
+    this.coda = p.catch(() => { }); return p.finally(() => this.inCoda--)
+  }
+  async manda(chat, cont, { rispondi, urgente, menziona = [] } = {}) {
+    if (typeof cont === 'string') cont = { text: cont }
+    const t = cont.text ?? cont.caption
+    if (t !== undefined && !cont.mentions) {
+      const s = new Set(menziona.map(j => this.jidMenzione(chat, j)))
+      for (const [, n] of t.matchAll(/@(\d{6,20})/g)) for (const d of ['@lid', '@s.whatsapp.net']) if (this.db.leggi('utente', n + d) || this.db.leggi('alias', n + d)) { s.add(n + d); break }
+      if (s.size) cont.mentions = [...s]
+    }
+    return this.accoda(async () => {
+      const m = await this.sock.sendMessage(chat, cont, rispondi ? { quoted: rispondi } : undefined)
+      if (m?.key?.id) { this.inviati.set(m.key.id, m.message); if (this.inviati.size > 500) this.inviati.delete(this.inviati.keys().next().value) }
+      return m
+    }, urgente)
+  }
+  jidMenzione(chat, id) { return this.parte(chat, id)?.id || id }
+  async cancella(m) { try { await this.manda(m.chat, { delete: { remoteJid: m.chat, id: m.raw.key.id, fromMe: !!m.raw.key.fromMe, participant: m.raw.key.participant } }, { urgente: true }) } catch (e) { this.log('errore', 'cancella: ' + e.message) } }
+  async azione(chat, ids, cosa) {
+    const js = [ids].flat().map(i => this.parte(chat, i)?.id || i)
+    const r = await this.sock.groupParticipantsUpdate(chat, js, cosa)
+    const ok = (r || []).filter(x => String(x.status) === '200').length
+    if (js.length && !ok) stop('⚠️ WhatsApp non me lo ha permesso' + (cosa === 'add' ? ': forse ha la privacy chiusa, mandagli il link.' : '.'))
+    return ok
+  }
+
+  /* ---------- comandi ---------- */
+  cmd(nomi, opz, fai) {
+    nomi = [nomi].flat()
+    if (this.alias.has(nomi[0])) throw Error('comando doppio: ' + nomi[0])
+    const c = { nome: nomi[0], alias: nomi.slice(1), ...opz, fai }
+    this.comandi.set(c.nome, c)
+    for (const n of nomi) { if (this.alias.has(n)) throw Error('alias doppio: ' + n); this.alias.set(n, c) }
+  }
+  ogniMessaggio(f, prima) { prima ? this.ascolta.unshift(f) : this.ascolta.push(f) }
+  ogniMinuto(f) { this.minuto.push(f) }
+  su(ev, f) { (this.eventi[ev] ??= []).push(f) }
+  async emetti(ev, ...a) { for (const f of this.eventi[ev] || []) try { await f(...a) } catch (e) { this.guasto(ev, e) } }
+  guasto(dove, e) { this.conta.errori++; this.log('errore', `${dove}: ${e?.message || e}`); if (process.env.DEBUG) console.error(e) }
+  async battito() { for (const f of this.minuto) try { await f() } catch (e) { this.guasto('orologio', e) } }
+
+  testoDi(c) {
+    if (!c) return ''
+    return c.conversation ?? c.extendedTextMessage?.text ?? c.imageMessage?.caption ?? c.videoMessage?.caption ?? c.documentMessage?.caption
+      ?? c.pollCreationMessage?.name ?? c.pollCreationMessageV3?.name ?? c.eventMessage?.name ?? ''
+  }
+  tipoDi(c) { for (const t of ['imageMessage', 'videoMessage', 'audioMessage', 'stickerMessage', 'documentMessage']) if (c?.[t]) return t; return null }
+  prepara(raw) {
+    const k = raw.key, chat = k.remoteJid, gruppo = chat.endsWith('@g.us'), cont = this.lib.normalizeMessageContent(raw.message)
+    if (gruppo) this.collega(k.participant, k.participantAlt); else if (!k.fromMe) this.collega(chat, k.remoteJidAlt)
+    const chi = this.id(k.fromMe ? this.sock.user.id : gruppo ? k.participant : chat)
+    const testo = this.testoDi(cont) || '', tipo = this.tipoDi(cont)
+    const ctx = Object.values(cont || {}).find(v => v && typeof v === 'object' && v.contextInfo)?.contextInfo
+    const m = { bot: this, raw, chat, gruppo, chi, testo, cont, tipo, tag: tag(chi), citati: (ctx?.mentionedJid || []).map(j => this.id(j)), tuttiTaggati: !!ctx?.nonJidMentions }
+    if (ctx?.quotedMessage) {
+      const qc = this.lib.normalizeMessageContent(ctx.quotedMessage), qchi = this.id(ctx.participant)
+      m.cit = { chi: qchi, testo: this.testoDi(qc) || '', tipo: this.tipoDi(qc), cont: qc, io: this.isIo(qchi), raw: { key: { remoteJid: chat, id: ctx.stanzaId, participant: gruppo ? ctx.participant : undefined, fromMe: this.isIo(qchi) }, message: ctx.quotedMessage } }
+    }
+    m.owner = !!k.fromMe || this.isOwner(chi); m.admin = gruppo && (m.owner || this.isAdmin(chat, chi)); m.vip = m.owner || m.admin
+    if (gruppo) { m.c = this.chat(chat); m.mb = this.membro(chat, chi) }
+    m.u = this.utente(chi); if (raw.pushName && !k.fromMe) m.u.nome = raw.pushName.slice(0, 40)
+    m.nome = this.nome(chi)
+    m.rispondi = (t, o = {}) => this.manda(chat, t, { rispondi: raw, ...o })
+    m.scrivi = (t, o) => this.manda(chat, t, o)
+    m.reagisci = e => this.manda(chat, { react: { text: e, key: k } }, { urgente: true }).catch(() => { })
+    m.media = async () => { const x = m.tipo ? raw : m.cit?.tipo ? m.cit.raw : null; if (!x) return null; if ((m.tipo ? cont : m.cit.cont)[m.tipo || m.cit.tipo]?.viewOnce) stop('👁️ È un contenuto "visualizza una volta": resta tra voi.'); return { tipo: m.tipo || m.cit.tipo, info: (m.tipo ? cont : m.cit.cont)[m.tipo || m.cit.tipo], dati: await this.lib.scarica(this.sock, x) } }
+    /** persona a cui si riferisce il comando: tag, risposta o numero scritto */
+    m.persona = (obbligo = true) => {
+      const s = m.citati.find(i => !this.isIo(i)) || m.cit?.chi || (m.arg || []).map(a => a.replace(/[^\d]/g, '')).filter(n => n.length >= 9 && n.length <= 15).map(n => this.id(n + '@s.whatsapp.net'))[0]
+      if (!s && obbligo) stop('👤 Tagga una persona o rispondi a un suo messaggio.')
+      return s
+    }
+    return m
+  }
+
+  async ricevi(raw) {
+    const k = raw?.key
+    if (!raw?.message || !k?.remoteJid || k.remoteJid === 'status@broadcast' || /@(newsletter|broadcast|bot)$/.test(k.remoteJid)) return
+    const gruppo = k.remoteJid.endsWith('@g.us')
+    if (gruppo && !k.participant && !k.fromMe) return
+    let m
+    try {
+      if (gruppo && !this.gruppi.get(k.remoteJid)?.participants) await this.gruppo(k.remoteJid)
+      m = this.prepara(raw)
+      if (!m.cont || m.cont.protocolMessage || m.cont.reactionMessage) return
+      const vecchio = Date.now() - Number(raw.messageTimestamp || Date.now() / 1000) * 1000 > 120000
+      this.conta.messaggi++
+      if (this.db.leggi('bandito', m.chi) && !m.owner) return
+      if (gruppo && m.c.spento && !m.owner) return
+      const P = this.cfg.prefisso
+      if (!this.inviati.has(k.id)) for (const f of this.ascolta) if (await f(m) === false) return
+      if (vecchio || raw.isGroupStatus) return
+      if (m.testo.startsWith(P) && m.testo.length > P.length) return await this.esegui(m)
+    } catch (e) { await this.rispondiErrore(m, e, 'messaggio') }
+  }
+  async rispondiErrore(m, e, dove) {
+    if (e instanceof ErroreUtente) return m?.rispondi(e.message).catch(() => { })
+    this.guasto(dove, e)
+    if (dove !== 'messaggio') await m?.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.').catch(() => { })
+  }
+  async esegui(m) {
+    const corpo = m.testo.slice(this.cfg.prefisso.length).trimStart(), parola = corpo.split(/\s/, 1)[0], nome = pulisci(parola)
+    if (!/^[a-z0-9]/.test(nome)) return
+    m.arg = corpo.slice(parola.length).trim().split(/\s+/).filter(Boolean); m.resto = corpo.slice(parola.length).trim(); m.usato = nome
+    const c = this.alias.get(nome)
+    if (!c) {
+      if (m.gruppo && m.c.on.modoadmin && !m.vip) return
+      if (this.interruttore?.(m, nome)) return
+      if (nome.length < 2 || !/^[a-z]/.test(nome)) return
+      const q = 'boh' + m.chat; if ((this.cd.get(q) || 0) > Date.now()) return; this.cd.set(q, Date.now() + 5000)
+      this.log('sconosciuto', this.cfg.prefisso + nome.slice(0, 30))
+      const v = nome.length < 4 ? null : [...this.alias.keys()].filter(a => a.length > 3).map(a => [distanza(nome, a), a]).sort((a, b) => a[0] - b[0])[0]
+      return m.rispondi(v && v[0] <= (nome.length > 6 ? 2 : 1) ? `🤔 Forse volevi *${this.cfg.prefisso}${v[1]}*?` : `❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
+    }
+    const ora = Date.now()
+    if (!m.vip) {
+      const f = this.flood.get(m.chi) || { t: [], fino: 0 }; this.flood.set(m.chi, f)
+      if (f.fino > ora) return
+      f.t = f.t.filter(x => ora - x < 12000); f.t.push(ora)
+      if (f.t.length > 6) { f.fino = ora + 40000; return m.rispondi('🥵 Troppi comandi di fila: riprova tra 40 secondi.') }
+    }
+    if (m.gruppo && m.c.bloccati?.includes(c.nome) && !m.owner) return m.rispondi('🚫 Questo comando è bloccato in questo gruppo.')
+    if (c.owner && !m.owner) return m.rispondi('🔒 Questo comando è solo per il proprietario del bot.')
+    if (c.gruppo && !m.gruppo) return m.rispondi('👥 Questo comando funziona solo nei gruppi.')
+    if (c.privato && m.gruppo) return m.rispondi('🤫 Questo comando si usa in privato: scrivimi in chat.')
+    if (c.admin && !m.vip) return m.rispondi('🛡️ Questo comando è solo per gli admin.')
+    if (m.gruppo && m.c.on.modoadmin && !m.vip) return
+    if (m.gruppo && ['giochi', 'soldi', 'unici'].includes(c.cat) && !m.c.on.giochi) return m.rispondi('🎮 I giochi sono spenti in questo gruppo.')
+    if (m.gruppo && c.cat === 'divertimento' && !m.c.on.divertimento) return m.rispondi('🎭 I comandi scherzosi sono spenti in questo gruppo.')
+    if (c.ioAdmin && !this.ioAdmin(m.chat)) { await this.gruppo(m.chat, true); if (!this.ioAdmin(m.chat)) return m.rispondi('⚙️ Per farlo devo essere *admin* del gruppo.') }
+    if (c.pausa && !m.owner) {
+      const q = c.nome + m.chi, fine = this.cd.get(q) || 0
+      if (fine > ora) return m.rispondi(`⏳ Riprova tra ${durata(fine - ora)}.`)
+      this.cd.set(q, ora + c.pausa * 1000)
+    }
+    this.conta.comandi++
+    try { await c.fai(m); await this.emetti('comando', m, c) } catch (e) { if (c.pausa) this.cd.delete(c.nome + m.chi); await this.rispondiErrore(m, e, c.nome) }
+  }
+  oraLocale(t) { return adesso(this.cfg.fuso, t) }
+  pulizia() {
+    const ora = Date.now()
+    for (const [k, v] of this.cd) if (v < ora) this.cd.delete(k)
+    for (const [k, v] of this.flood) if (v.fino < ora && ora - (v.t.at(-1) || 0) > 6e4) this.flood.delete(k)
+  }
+}

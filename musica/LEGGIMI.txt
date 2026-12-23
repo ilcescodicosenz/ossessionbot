@@ -1,0 +1,3 @@
+Metti qui le tue canzoni (mp3, m4a, ogg).
+Il nome del file deve contenere titolo e artista, per esempio: Artista - Titolo.mp3
+Poi nel gruppo scrivi .play titolo e il bot manda la canzone intera.

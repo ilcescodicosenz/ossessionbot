@@ -1,0 +1,23 @@
+import { Carta } from './carta.js'
+import protezioni from './moduli/protezioni.js'
+import admin from './moduli/admin.js'
+import soldi from './moduli/soldi.js'
+import community from './moduli/community.js'
+import giochi from './moduli/giochi.js'
+import divertimento from './moduli/divertimento.js'
+import strumenti from './moduli/strumenti.js'
+import ia from './ai.js'
+import extra from './moduli/extra.js'
+import vecchi from './moduli/vecchi.js'
+import ritorni from './moduli/ritorni.js'
+import unici from './moduli/unici.js'
+import altri from './moduli/altri.js'
+import fondatore from './moduli/fondatore.js'
+import info from './moduli/info.js'
+import proprietario from './moduli/proprietario.js'
+export function carica(bot) {
+  bot.carta = Carta(bot)
+  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri]) f(bot)
+  let g = ''; bot.ogniMinuto(() => { bot.pulizia(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
+  return bot
+}

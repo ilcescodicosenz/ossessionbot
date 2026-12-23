@@ -1,0 +1,185 @@
+import { INTERRUTTORI, stop } from '../core.js'
+import { SINONIMI } from './vecchi.js'
+import { tag, durata, pulisci, tra, mescola, num } from '../util.js'
+
+const LINK = {
+  antilink: /(?:chat\.whatsapp\.com\/(?:invite\/)?[a-z0-9]{10,}|whatsapp\.com\/channel\/|wa\.me\/(?:join|channel))/i,
+  antitiktok: /(?:\b|\.)tiktok\.com\//i,
+  antiinsta: /(?:instagram\.com|instagr\.am|ig\.me)\//i,
+  antitelegram: /(?:\bt\.me|telegram\.me|telegram\.dog)\//i,
+  antilinktutti: /(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]{2,}\.(?:com|it|net|org|me|gg|io|app|link|shop|xyz|online|site|info|ly|tv|eu)(?:\/\S*)?(?=\s|$)/i,
+}
+const TIPI = { antiaudio: 'audioMessage', antisticker: 'stickerMessage', antifoto: 'imageMessage', antivideo: 'videoMessage', antifile: 'documentMessage' }
+// toglie i trucchi per nascondere i link: caratteri invisibili, spazi attorno ai punti, "punto"
+const smaschera = t => t.normalize('NFKC').replace(/[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g, '')
+const strizza = t => t.replace(/\s*(?:\(|\[)?(?:\bpunto\b|\bdot\b)(?:\)|\])?\s*/gi, '.').replace(/\s*([./])\s*/g, '$1')
+export const BESTEMMIE = /\b(?:porco|porca|dio|madonna|cristo|gesu)\s*(?:il\s*|la\s*)?(?:dio|madonna|cane|porco|porca|maiale|maiala|bestia|ladro|boia|merda|cristo|gesu)\b|\bporcodd?io\b|\bdioca+ne\b|\bdiopor+co\b|\bporcamadonna\b/g
+
+export default bot => {
+  /* --- punizioni --- */
+  bot.ammonisci = async (chat, id, motivo, da = 'bot') => {
+    const c = bot.chat(chat), w = bot.membro(chat, id)
+    w.warn = w.warn.filter(x => Date.now() - x.t < 30 * 864e5); w.warn.push({ t: Date.now(), motivo, da })
+    if (w.warn.length >= c.maxwarn && bot.ioAdmin(chat) && !bot.isAdmin(chat, id)) {
+      w.warn = []; await bot.azione(chat, id, 'remove'); bot.log('espulso', `${bot.nome(id)}: ${motivo}`)
+      return bot.manda(chat, `🚫 ${tag(id)} rimosso: ${c.maxwarn} avvertimenti su ${c.maxwarn}.\n📝 Ultimo motivo: ${motivo}`, { menziona: [id] })
+    }
+    return bot.manda(chat, `⚠️ ${tag(id)} avvertimento *${w.warn.length}/${c.maxwarn}*\n📝 ${motivo}`, { menziona: [id] })
+  }
+  const punisci = async (m, motivo) => {
+    bot.conta.bloccati++; bot.log('protezione', `${m.nome} in ${bot.gruppi.get(m.chat)?.subject || 'gruppo'}: ${motivo}`)
+    await bot.cancella(m)
+    if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove').catch(() => { }); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}`, { menziona: [m.chi] }) }
+    if (m.c.punizione === 'warn') return bot.ammonisci(m.chat, m.chi, motivo)
+  }
+  const raffica = bot.raffica = new Map()
+  /** ritorna il motivo se il messaggio va fermato */
+  const controlla = m => {
+    const { on } = m.c, t = smaschera(m.testo)
+    if (on.antitrava) {
+      const segni = (m.testo.match(/[\u0300-\u036f\u0483-\u0489\u0e31-\u0e4e\u200e\u200f\u202a-\u202e\u2066-\u2069]/g) || []).length
+      if (m.testo.length > 12000 || segni > 250 || m.citati.length > 1100) return 'messaggio blocca-telefono'
+    }
+    const url = [m.cont?.extendedTextMessage?.matchedText, m.cont?.groupInviteMessage && 'chat.whatsapp.com/invite/xxxxxxxxxxxx'].filter(Boolean).join(' ')
+    if (!m.c.esenti?.includes(m.chi)) for (const k of ['antilink', 'antitiktok', 'antiinsta', 'antitelegram', 'antilinktutti'])
+      if (on[k] && (LINK[k].test(t + ' ' + url) || k !== 'antilinktutti' && LINK[k].test(strizza(t)))) return { antilink: 'link di un altro gruppo', antitiktok: 'link TikTok', antiinsta: 'link Instagram', antitelegram: 'link Telegram', antilinktutti: 'i link non sono ammessi' }[k]
+    if (on.antiparole && m.c.parole.length) { const p = ' ' + pulisci(t).replace(/[^a-z0-9]+/g, ' ') + ' '; if (m.c.parole.some(x => p.includes(' ' + x + ' '))) return 'parola vietata' }
+    if (on.antitagall && (m.tuttiTaggati || m.citati.length > 15)) return 'troppi tag insieme'
+    if (on.antibot && /^(BAE5|3EB0(?=.{0,14}$)|B24E|FELZ|NEK0|SUKI)/.test(m.raw.key.id || '') && !m.raw.key.fromMe) return 'altro bot'
+  }
+  bot.controlla = controlla
+  bot.ogniMessaggio(async m => {
+    if (!m.gruppo || m.raw.key.fromMe) return
+    const { c } = m, posso = bot.ioAdmin(m.chat)
+    if (!posso || m.vip) return
+    const at = c.attesa[m.chi]
+    if (at) {
+      if (m.testo.trim() === at.r) { delete c.attesa[m.chi]; await m.reagisci('✅'); await bot.emetti('entrato', m.chat, m.chi) }
+      else await bot.cancella(m)
+      return false
+    }
+    const mu = c.muti[m.chi]; if (mu) { if (mu > Date.now()) { await bot.cancella(m); return false } delete c.muti[m.chi] }
+    for (const k in TIPI) if (c.on[k] && m.tipo === TIPI[k]) { await bot.cancella(m); return false }
+    if (c.slow && m.mb.ultimo && Date.now() - m.mb.ultimo < c.slow * 1000) { await bot.cancella(m); return false }
+    const motivo = controlla(m); if (motivo) { await punisci(m, motivo); return false }
+    if (c.on.antispam) {
+      const k = m.chat + m.chi, r = raffica.get(k) || { t: [], ids: [] }, ora = Date.now(); raffica.set(k, r)
+      r.t = r.t.filter(x => ora - x < 7000); r.t.push(ora)
+      if (r.t.length === 8) {
+        c.muti[m.chi] = ora + 5 * 6e4; await bot.cancella(m); bot.conta.bloccati++
+        await bot.manda(m.chat, `🔇 ${m.tag} silenziato 5 minuti per spam.`, { menziona: [m.chi] }); return false
+      }
+      if (raffica.size > 3000) raffica.clear()
+    }
+  }, true)
+
+  /* modificare un messaggio per infilarci un link non funziona */
+  bot.su('modificato', async raw => {
+    if (!raw.key.remoteJid?.endsWith('@g.us') || raw.key.fromMe) return
+    const m = bot.prepara(raw); if (!m.gruppo || m.vip || !bot.ioAdmin(m.chat)) return
+    const motivo = controlla(m); if (motivo) await punisci(m, motivo + ' (messaggio modificato)')
+  })
+
+  /* --- messaggi eliminati --- */
+  const visti = new Map()
+  bot.ogniMessaggio(async m => {
+    if (!m.gruppo || !m.c.on.antielimina || m.raw.key.fromMe || m.cont.viewOnceMessage || !m.testo) return
+    visti.set(m.raw.key.id, { chat: m.chat, chi: m.chi, testo: m.testo }); if (visti.size > 2000) visti.delete(visti.keys().next().value)
+  })
+  bot.su('eliminato', async (chiave, da) => {
+    const v = visti.get(chiave.id); if (!v || !bot.chat(v.chat).on.antielimina) return
+    visti.delete(chiave.id); if (da && bot.id(da) !== v.chi) return // cancellato da un admin: resta cancellato
+    await bot.manda(v.chat, `🗑️ ${tag(v.chi)} ha cancellato:\n\n${v.testo}`, { menziona: [v.chi] })
+  })
+
+  /* --- ingressi, uscite, promozioni --- */
+  const danni = new Map()
+  bot.su('membri', async ({ id, author, participants, action }) => {
+    const c = bot.chat(id), ids = participants.map(p => bot.id(p.id)), a = author && bot.id(author)
+    if (c.spento) return
+    if (action === 'add') {
+      const estranei = c.on.soloprefissi ? ids.filter(i => { const n = bot.numero(i); return n && !c.prefissi.some(p => n.startsWith(p)) && !bot.isOwner(i) && !bot.isIo(i) }) : []
+      const banditi = ids.filter(i => bot.db.leggi('bandito', i) || c.ban?.[i])
+      const fuori = [...new Set([...estranei, ...banditi])]
+      if (fuori.length && bot.ioAdmin(id)) { await bot.azione(id, fuori, 'remove'); bot.conta.bloccati += fuori.length; bot.log('protezione', `${fuori.length} ingressi rifiutati`) }
+      for (const i of ids.filter(x => !fuori.includes(x) && !bot.isIo(x))) {
+        bot.membro(id, i).entrato = Date.now()
+        if (c.on.captcha && bot.ioAdmin(id) && !(a && a !== i && bot.isAdmin(id, a))) {
+          const x = tra(2, 9), y = tra(1, 9), r = String(x + y); c.attesa[i] = { r, fine: Date.now() + 5 * 6e4 }
+          await bot.manda(id, `👋 Ciao ${tag(i)}! Prima di scrivere dimostra che sei una persona:\n\n🧮 Quanto fa *${x} + ${y}*?\n\nHai 5 minuti.`, { menziona: [i] })
+        } else await bot.emetti('entrato', id, i)
+      }
+    }
+    if (action === 'remove') for (const i of ids) { delete c.attesa[i]; delete c.muti[i]; if (!a || a === i) await bot.emetti('uscito', id, i) }
+    if (c.on.avvisi && a && !bot.isIo(a) && (action === 'promote' || action === 'demote'))
+      await bot.manda(id, `${action === 'promote' ? '👑 Nuovo admin' : '📉 Non è più admin'}: ${ids.map(tag).join(' ')}\nDeciso da ${tag(a)}`, { menziona: [...ids, a] })
+    /* antinuke */
+    if (c.on.antinuke && a && !ids.includes(a) && (action === 'remove' || action === 'demote') && !bot.isIo(a) && !bot.isOwner(a) && !(c.fidati || []).includes(a)) {
+      const k = id + a, ora = Date.now(), d = (danni.get(k) || []).filter(x => ora - x < 6e4); ids.forEach(() => d.push(ora)); danni.set(k, d)
+      if (d.length >= 5) {
+        danni.delete(k); let esito = 'non sono admin e non posso fermarlo'
+        if (bot.ioAdmin(id)) try { await bot.azione(id, a, 'demote'); await bot.sock.groupSettingUpdate(id, 'announcement'); esito = 'poteri tolti e gruppo chiuso' } catch { esito = 'ha creato il gruppo: WhatsApp non mi lascia fermarlo' }
+        bot.log('antinuke', `${bot.nome(a)}: ${esito}`)
+        await bot.manda(id, `🚨 *ANTINUKE* 🚨\n${tag(a)} ha rimosso troppe persone in un minuto.\n➡️ ${esito}.\n\nPer riaprire: ${bot.cfg.prefisso}aperto`, { menziona: [a] })
+        await bot.avvisaOwner(`🚨 Antinuke in *${bot.gruppi.get(id)?.subject}*: ${bot.nome(a)} — ${esito}`)
+      }
+    }
+  })
+  bot.avvisaOwner = async t => { for (const n of bot.cfg.proprietari.slice(0, 2)) await bot.manda(n + '@s.whatsapp.net', t).catch(() => { }) }
+
+  bot.su('entrato', async (chat, id) => {
+    const c = bot.chat(chat); if (!c.on.benvenuto) return
+    const g = bot.gruppi.get(chat), t = (c.testoBenvenuto || '👋 Benvenuto/a {nome} in *{gruppo}*!\nSei il membro numero *{numero}*.\n\n✍️ Presentati con {p}presentati Nome, età, zona, interessi').replaceAll('{nome}', tag(id)).replaceAll('{gruppo}', g?.subject || '').replaceAll('{numero}', num(g?.participants?.length || 0)).replaceAll('{regole}', c.regole || '').replaceAll('{p}', bot.cfg.prefisso)
+    const img = await bot.carta?.benvenuto(id, g, await bot.foto(id)).catch(() => null)
+    await bot.manda(chat, img ? { image: img, caption: t, mentions: [bot.jidMenzione(chat, id)] } : t, { menziona: [id] })
+  })
+  bot.su('uscito', async (chat, id) => { const c = bot.chat(chat); if (c.on.addio) await bot.manda(chat, (c.testoAddio || '👋 {nome} ha lasciato il gruppo.').replaceAll('{nome}', tag(id)).replaceAll('{gruppo}', bot.gruppi.get(chat)?.subject || ''), { menziona: [id] }) })
+  bot.foto = async id => { try { const u = await bot.sock.profilePictureUrl(id, 'image'); if (!u) return null; const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null } catch { return null } }
+
+  /* --- scadenze: captcha, silenziati, admin a tempo, orario notturno --- */
+  bot.ogniMinuto(async () => {
+    const ora = Date.now(), { ora: hm } = bot.oraLocale()
+    for (const [id, c] of bot.db.tutti('chat')) {
+      if (!bot.gruppi.has(id) || c.spento) continue
+      for (const [i, a] of Object.entries(c.attesa || {})) if (a.fine < ora) { delete c.attesa[i]; bot.db.tocca('chat', id); if (bot.parte(id, i) && bot.ioAdmin(id)) { await bot.azione(id, i, 'remove').catch(() => { }); await bot.manda(id, `🚪 ${tag(i)} rimosso: non ha risposto alla verifica.`, { menziona: [i] }) } }
+      for (const [i, f] of Object.entries(c.muti || {})) if (f < ora) { delete c.muti[i]; bot.db.tocca('chat', id) }
+      for (const [i, f] of Object.entries(c.tempadmin || {})) if (f < ora) { delete c.tempadmin[i]; bot.db.tocca('chat', id); if (bot.isAdmin(id, i)) { await bot.azione(id, i, 'demote').catch(() => { }); await bot.manda(id, `⌛ ${tag(i)} non è più admin: tempo scaduto.`, { menziona: [i] }) } }
+      if (c.notte && bot.ioAdmin(id)) {
+        const { chiudi, apri } = c.notte, dorme = chiudi < apri ? hm >= chiudi && hm < apri : hm >= chiudi || hm < apri
+        if (c.notte.dorme !== dorme) {
+          c.notte.dorme = dorme; bot.db.tocca('chat', id)
+          await bot.sock.groupSettingUpdate(id, dorme ? 'announcement' : 'not_announcement')
+          await bot.manda(id, dorme ? `🌙 Il gruppo chiude. Si riapre alle *${apri}*. Buonanotte!` : '☀️ Buongiorno! Il gruppo è di nuovo aperto.')
+        }
+      }
+    }
+  })
+
+  /* --- chiamate --- */
+  const chiamato = new Map()
+  bot.su('chiamata', async call => {
+    if (!bot.cfg.rifiutaChiamate || call.status !== 'offer' || call.isGroup) return
+    const id = bot.id(call.from); if (bot.isOwner(id)) return
+    await bot.sock.rejectCall(call.id, call.from)
+    if (Date.now() - (chiamato.get(id) || 0) > 36e5) { chiamato.set(id, Date.now()); await bot.manda(call.from, '📵 Sono un bot, non posso rispondere alle chiamate. Scrivimi pure!') }
+  })
+
+  /* --- comandi --- */
+  const cambia = v => async m => {
+    const ks = m.arg.map(pulisci).map(k => SINONIMI[k] || k).filter(k => Object.hasOwn(INTERRUTTORI, k))
+    if (!m.arg.length) return bot.alias.get('funzioni').fai(m)
+    if (!ks.length) stop(`Dimmi cosa ${v ? 'attivare' : 'disattivare'}. Esempio: *${bot.cfg.prefisso}${v ? 'attiva' : 'disattiva'} antilink*\nElenco completo: *${bot.cfg.prefisso}funzioni*`)
+    ks.forEach(k => { m.c.on[k] = v })
+    await m.rispondi(ks.map(k => `${v ? '🟢' : '🔴'} *${k}* ${v ? 'attivo' : 'spento'}\n${INTERRUTTORI[k][0]}`).join('\n\n') + (v && ks.some(k => k.startsWith('anti') || k === 'captcha' || k === 'soloprefissi') && !bot.ioAdmin(m.chat) ? '\n\n⚙️ Per funzionare devo essere admin.' : '') + (v && ks.includes('antielimina') ? '\n\n👁️ Avviso per tutti: da ora i messaggi cancellati vengono rimandati nel gruppo.' : ''))
+  }
+  bot.cmd(['attiva', 'on', 'enable'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Accende una funzione', uso: 'antilink' }, cambia(true))
+  bot.cmd(['disattiva', 'disabilita', 'off', 'disable'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Spegne una funzione', uso: 'antilink' }, cambia(false))
+  bot.cmd(['funzioni', 'infostato', 'impostazioni'], { cat: 'protezioni', gruppo: 1, desc: 'Cosa è acceso e cosa è spento' }, m => m.rispondi(`⚙️ *FUNZIONI DEL GRUPPO*\n\n${Object.entries(INTERRUTTORI).map(([k, [d]]) => `${m.c.on[k] ? '🟢' : '🔴'} *${k}*\n     ${d}`).join('\n')}\n\nPer cambiare: *${bot.cfg.prefisso}attiva nome* oppure *${bot.cfg.prefisso}disattiva nome*`))
+  bot.cmd(['punizione'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Cosa succede a chi sgarra: elimina, warn o kick', uso: 'warn' }, m => { const p = pulisci(m.arg[0]); if (!['elimina', 'warn', 'kick'].includes(p)) stop('Scegli: *elimina* (cancella e basta), *warn* (avvertimento) o *kick* (fuori subito).'); m.c.punizione = p; return m.rispondi(`✅ Punizione impostata: *${p}*`) })
+  bot.cmd(['maxwarn'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Dopo quanti avvertimenti si viene rimossi', uso: '3' }, m => { const n = +m.arg[0]; if (!(n >= 1 && n <= 10)) stop('Scrivi un numero da 1 a 10.'); m.c.maxwarn = n; return m.rispondi(`✅ Fuori dopo *${n}* avvertimenti.`) })
+  bot.cmd(['prefissi'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Prefissi telefonici ammessi', uso: '39 41' }, m => { const p = m.arg.map(a => a.replace(/\D/g, '')).filter(a => a && a.length < 5); if (p.length) m.c.prefissi = p; return m.rispondi(`🌍 Prefissi ammessi: ${m.c.prefissi.map(x => '+' + x).join(', ')}\n${m.c.on.soloprefissi ? '🟢 Controllo attivo' : `🔴 Controllo spento: accendilo con ${bot.cfg.prefisso}attiva soloprefissi`}`) })
+  bot.cmd(['vieta', 'aggiungiparola'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Vieta una o più parole', uso: 'parola1 parola2' }, m => { if (!m.arg.length) stop('Scrivi le parole da vietare.'); m.c.parole = [...new Set([...m.c.parole, ...m.arg.map(a => pulisci(a).replace(/[^a-z0-9]/g, '')).filter(Boolean)])].slice(0, 300); m.c.on.antiparole = true; return m.rispondi(`🤐 Parole vietate: ${m.c.parole.length}. Il filtro è attivo.`) })
+  bot.cmd(['permetti', 'togliparola'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Toglie una parola vietata', uso: 'parola' }, m => { const v = m.arg.map(pulisci); m.c.parole = m.c.parole.filter(p => !v.includes(p)); return m.rispondi('✅ Fatto. Restano ' + m.c.parole.length + ' parole vietate.') })
+  bot.cmd(['parolevietate'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Elenco delle parole vietate' }, m => m.rispondi(m.c.parole.length ? '🤐 ' + m.c.parole.join(', ') : 'Nessuna parola vietata.'))
+  bot.cmd(['fidato'], { cat: 'protezioni', gruppo: 1, owner: 1, desc: 'Admin che l’antinuke ignora (rifallo per toglierlo)', uso: '@persona' }, m => { const i = m.persona(), f = m.c.fidati ??= []; const x = f.indexOf(i); x < 0 ? f.push(i) : f.splice(x, 1); return m.rispondi(`${x < 0 ? '🤝 Ora mi fido di' : '✂️ Non mi fido più di'} ${tag(i)}`, { menziona: [i] }) })
+}
