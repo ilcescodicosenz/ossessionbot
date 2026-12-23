@@ -4,12 +4,12 @@ import { tag, scegli, mescola, num, barra } from '../util.js'
 import { SEZIONI, NASCOSTI } from './info.js'
 const GRADI = [[10, 'Curioso', 300], [25, 'Esploratore', 800], [50, 'Intenditore', 2000], [100, 'Maestro', 5000], [150, 'Ossessionato', 10000]]
 const GIORNO = 'iosono modifica conosci umore delitto bluff pronostico accoppiata interrogatorio tabu chidivoi borsa stasera conquista spia boss pacchetto wrapped giornale giuria storia affini forza4 duello scacchi uno impiccato quiz bandiera centopersone indovinacanzone sorte aura amore crimine rigore miniera brat cita voce luogo meteo'.split(' ')
-const SERE = [['Domenica', 'borsa', 'Come ha chiuso la borsa del gruppo'], ['Lunedì', 'chidivoi', 'Chi di voi…?'], ['Martedì', 'delitto', 'Delitto di mezzanotte'], ['Mercoledì', 'spia', 'Trovate la spia'], ['Giovedì', 'accoppiata', 'Accoppiata del giorno'], ['Venerdì', 'stasera', 'Chi esce stasera?'], ['Sabato', 'delitto', 'Delitto di mezzanotte']]
+const SERE = [['Domenica', 'borsa', 'Come ha chiuso la borsa del gruppo'], ['Lunedì', 'chidivoi', 'Chi di voi…?'], ['Martedì', 'delitto', 'Delitto di mezzanotte'], ['Mercoledì', 'preferisci', 'Preferiresti…'], ['Giovedì', 'accoppiata', 'Accoppiata del giorno'], ['Venerdì', 'stasera', 'Chi esce stasera?'], ['Sabato', 'delitto', 'Delitto di mezzanotte']]
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', I = { cat: 'gruppo' }
-  const buoni = () => [...bot.comandi.values()].filter(c => !c.owner && !c.admin && !['admin', 'protezioni', 'proprietario'].includes(c.cat) && !NASCOSTI.has(c.nome) && c.nome !== 'cancellascheda')
+  const buoni = () => [...bot.comandi.values()].filter(c => !c.owner && !c.admin && !['admin', 'protezioni', 'proprietario'].includes(c.cat) && !NASCOSTI.has(c.nome) && !bot.spentoOra(c) && c.nome !== 'cancellascheda')
   bot.percorso = u => { const l = buoni(), f = new Set(u.prov || []); return { n: l.filter(c => f.has(c.nome)).length, tot: l.length } }
-  bot.delGiorno = () => { const l = GIORNO.map(n => bot.comandi.get(n)).filter(Boolean), g = Math.floor(Date.parse(bot.oraLocale().giorno) / 864e5); return l[g % l.length] }
+  bot.delGiorno = () => { const l = GIORNO.map(n => bot.comandi.get(n)).filter(c => c && !bot.spentoOra(c)), g = Math.floor(Date.parse(bot.oraLocale().giorno) / 864e5); return l[g % l.length] }
 
   bot.su('comando', async (m, c) => {
     if (!m.gruppo || !m.c.on.giochi || !buoni().includes(c)) return; const u = m.u, l = u.prov ??= [], g = bot.oraLocale().giorno

@@ -101,12 +101,16 @@ export class Bot {
   async rileggi() { for (const f of ['groupFetchAllParticipating', 'communityFetchAllParticipating']) if (typeof this.sock?.[f] === 'function') try { for (const g of Object.values(await this.sock[f]() || {})) { const v = this.gruppi.get(g.id); this.mettiGruppo(v ? { ...v, ...g, isCommunity: g.isCommunity || v.isCommunity, isCommunityAnnounce: g.isCommunityAnnounce || v.isCommunityAnnounce, participants: g.participants?.length ? g.participants : v.participants } : g) } } catch (e) { this.log('errore', f + ': ' + e.message) } }
   /** chiede al proprietario in quale chat agire: risponde col numero */
   async scegliChat(m, l, domanda, fai) {
-    l = l.slice(0, 40); (this.scelte ??= new Map()).set(m.chat + m.chi, { t: Date.now(), l: l.map(g => g.id), fai })
+    l = l.slice(0, 40); (this.scelte ??= new Map()).set((m.pv || m.chat) + m.chi, { t: Date.now(), l: l.map(g => g.id), fai })
     return m.rispondi(`${domanda}\n\n${l.map((g, i) => `*${i + 1}.* ${g.subject || 'senza nome'}${g.isCommunityAnnounce ? ' · annunci community' : g.isCommunity ? ' · community' : ''}`).join('\n')}\n\nRispondi solo col numero.`)
   }
   /** il proprietario dà in privato un comando di gruppo: vale per il gruppo scelto, le risposte restano in privato */
   async daLontano(m, id) { let detto, perso; const raw = { ...m.raw, key: { ...m.raw.key, remoteJid: id, participant: m.raw.key.fromMe ? undefined : m.chi } }, x = this.prepara(raw); Object.assign(x, { arg: m.arg, resto: m.resto, usato: m.usato, rispondi: (...z) => { detto = true; return m.rispondi(...z) }, reagisci: m.reagisci, media: m.media }); x.scrivi = async (t, o) => { const r = await this.manda(id, t, o); if (!r) perso = true; return r }; if (this.bacheca(id)) (this.passa ??= new Map()).set(id, Date.now() + 12e4); await this.esegui(x); const n = this.gruppi.get(id)?.subject || 'gruppo'; if (perso) await m.rispondi(`⚠️ In *${n}* il messaggio non è partito. Riprova tra un minuto.`); else if (!detto) await m.rispondi(`✅ Fatto in *${n}*.`) }
+  /** in privato il bot scrive solo al proprietario: i messaggi a chi non lo conosce sono la prima causa di blocco del numero */
+  muto(chat) { return !this.cfg.privatoAltri && /@(s\.whatsapp\.net|lid|c\.us)$/.test(chat) && !this.isOwner(chat) && !this.isIo(chat) }
+  spentoOra(c) { return !this.cfg.privatoAltri && !!(c.privato || ['spia', 'uno', 'tabu', 'lasciabuio', 'segnalabuio'].includes(c.nome)) }
   async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca } = {}) {
+    if (this.muto(chat)) throw Object.assign(new ErroreUtente('🤫 In privato non scrivo a nessuno.'), { muto: true })
     if (typeof cont === 'string') cont = { text: cont }
     if (this.bacheca(chat) && !bacheca && !cont.delete && !((this.passa ??= new Map()).get(chat) > Date.now())) return null
     const t = cont.text ?? cont.caption
@@ -143,7 +147,10 @@ export class Bot {
   ogniMinuto(f) { this.minuto.push(f) }
   su(ev, f) { (this.eventi[ev] ??= []).push(f) }
   async emetti(ev, ...a) { for (const f of this.eventi[ev] || []) try { await f(...a) } catch (e) { this.guasto(ev, e) } }
-  guasto(dove, e) { this.conta.errori++; this.log('errore', `${dove}: ${e?.message || e}`); if (process.env.DEBUG) console.error(e) }
+  guasto(dove, e) {
+    if (e?.muto) return
+    const t = `${dove}: ${e?.message || e}`.slice(0, 300), ora = Date.now(), v = this.detti ??= new Map() // il problema lo sa solo il proprietario, senza ripetizioni
+    if (!(v.get(t) > ora - 216e5) && !(v.get('') > ora - 6e5)) { v.set(t, ora); v.set('', ora); if (v.size > 200) v.clear(); setTimeout(() => this.avvisaOwner?.(`🛠️ *Problema nel bot*\n${t}\n\nNel gruppo non ho scritto niente.`)?.catch(() => { }), 0) } this.conta.errori++; this.log('errore', `${dove}: ${e?.message || e}`); if (process.env.DEBUG) console.error(e) }
   async battito() { for (const f of this.minuto) try { await f() } catch (e) { this.guasto('orologio', e) } }
 
   testoDi(c) {
@@ -193,6 +200,7 @@ export class Bot {
       const vecchio = Date.now() - Number(raw.messageTimestamp || Date.now() / 1000) * 1000 > 120000
       this.conta.messaggi++
       if (this.db.leggi('bandito', m.chi) && !m.owner) return
+      if (!gruppo && !m.owner && !this.cfg.privatoAltri) return
       if (gruppo && m.c.spento && !m.owner) return
       const sc = this.scelte?.get(m.chat + m.chi); if (sc && !vecchio && /^\d{1,2}$/.test(m.testo.trim())) { this.scelte.delete(m.chat + m.chi); const id = sc.l[m.testo.trim() - 1]; if (id && Date.now() - sc.t < 3e5) return await sc.fai(id) }
       if (this.bacheca(m.chat)) { Object.assign(this.db.doc('segno', m.chat), { k: { remoteJid: m.chat, id: k.id, fromMe: !!k.fromMe, ...(k.participant ? { participant: k.participant } : {}) }, t: Number(raw.messageTimestamp) || Math.floor(Date.now() / 1000) }); if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
@@ -205,7 +213,8 @@ export class Bot {
   async rispondiErrore(m, e, dove) {
     if (e instanceof ErroreUtente) return m?.rispondi(e.message).catch(() => { })
     this.guasto(dove, e)
-    if (dove !== 'messaggio') await m?.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.' + (m.owner && !m.gruppo ? `\n\nMotivo: ${String(e?.message || e).slice(0, 200)}` : '')).catch(() => { })
+    if (dove !== 'messaggio' && m?.gruppo) return m.reagisci('⚠️')
+    if (dove !== 'messaggio' && m) await m.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.' + (m.owner ? `\n\nMotivo: ${String(e?.message || e).slice(0, 200)}` : '')).catch(() => { })
   }
   async esegui(m) {
     const corpo = m.testo.slice(this.cfg.prefisso.length).trimStart(), parola = corpo.split(/\s/, 1)[0], nome = pulisci(parola)
@@ -219,6 +228,7 @@ export class Bot {
       const q = 'boh' + m.chat; if ((this.cd.get(q) || 0) > Date.now()) return; this.cd.set(q, Date.now() + 5000)
       this.log('sconosciuto', this.cfg.prefisso + nome.slice(0, 30))
       const v = nome.length < 4 ? null : [...this.alias].filter(([a, c]) => a.length > 3 && (m.owner || !c.owner)).map(x => x[0]).map(a => [distanza(nome, a), a]).sort((a, b) => a[0] - b[0])[0]
+      if (m.gruppo && !(v && v[0] <= (nome.length > 6 ? 2 : 1))) return m.reagisci('❓')
       return m.rispondi(v && v[0] <= (nome.length > 6 ? 2 : 1) ? `🤔 Forse volevi *${this.cfg.prefisso}${v[1]}*?` : `❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
     }
     const ora = Date.now()
@@ -226,10 +236,12 @@ export class Bot {
       const f = this.flood.get(m.chi) || { t: [], fino: 0 }; this.flood.set(m.chi, f)
       if (f.fino > ora) return
       f.t = f.t.filter(x => ora - x < 12000); f.t.push(ora)
-      if (f.t.length > 6) { f.fino = ora + 40000; return m.rispondi('🥵 Troppi comandi di fila: riprova tra 40 secondi.') }
+      if (f.t.length > 6) { f.fino = ora + 40000; return m.reagisci('🥵') }
     }
     if (m.gruppo && m.c.bloccati?.includes(c.nome) && !m.owner) return m.rispondi('🚫 Questo comando è bloccato in questo gruppo.')
     if (c.owner && !m.owner) return m.rispondi('🔒 Questo comando è solo per il proprietario del bot.')
+    if (this.spentoOra(c) && m.gruppo) return m.rispondi('🤫 Questo usa i messaggi privati, che qui sono spenti.')
+    if (c.cat === 'proprietario' && m.gruppo) { const a = m.raw.key.fromMe ? this.cfg.proprietari[0] && this.cfg.proprietari[0] + '@s.whatsapp.net' : m.chi; if (a) { m.pv = a; m.rispondi = t => this.manda(a, t); m.reagisci('📩') } }
     if (c.gruppo && !m.gruppo && m.owner) {
       if (![...this.gruppi.values()].some(g => this.bacheca(g.id))) await this.rileggi()
       const tutti = [...this.gruppi.values()], l = tutti.filter(g => !g.isCommunity || g.isCommunityAnnounce || !tutti.some(x => x.linkedParent === g.id && this.bacheca(x.id))).sort((x, y) => this.bacheca(x.id) - this.bacheca(y.id)); if (!l.length) return m.rispondi('👥 Non sono ancora in nessun gruppo.')
@@ -244,7 +256,7 @@ export class Bot {
     if (c.ioAdmin && !this.ioAdmin(m.chat)) { await this.gruppo(m.chat, true); if (!this.ioAdmin(m.chat)) return m.rispondi('⚙️ Per farlo devo essere *admin* del gruppo.') }
     if (c.pausa && !m.owner) {
       const q = c.nome + m.chi, fine = this.cd.get(q) || 0
-      if (fine > ora) return m.rispondi(`⏳ Riprova tra ${durata(fine - ora)}.`)
+      if (fine > ora) return fine - ora < 6e4 && m.gruppo ? m.reagisci('⏳') : m.rispondi(`⏳ Riprova tra ${durata(fine - ora)}.`)
       this.cd.set(q, ora + c.pausa * 1000)
     }
     this.conta.comandi++
