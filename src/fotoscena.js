@@ -18,21 +18,25 @@ export const FOTO = {
   chiesa: ['Interior_urbex.jpg', 'Chapel_at_Pembury_Hospital.jpg'],
   quaderno: ['Pripyat_abandoned_hospital_interior_left_behind_notebook_with_writings_2018.jpg']
 }
+/* il menu: foto NASA famose, una per sezione */
+export const SPAZIO = { CASA: 'ISS-40_Night_View_of_Italy_(1).jpg', SFIDE: 'STS120LaunchHiRes-edit1.jpg', PROVOCA: 'Jupiter_and_its_shrunken_Great_Red_Spot.jpg', MEDIA: 'M104_ngc4594_sombrero_galaxy_hi-res.jpg', GRUPPO: 'STS-134_International_Space_Station_after_undocking.jpg', GEMME: 'Crab_Nebula.jpg', CERVELLO: 'Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg', SERATE: 'ISS-45_Italy_night_view_(2).jpg', CONTROLLO: 'Bruce_McCandless_II_during_EVA_in_1984.jpg', FONDATORE: 'NASA-Apollo8-Dec24-Earthrise.jpg' }
+const LIBERE = new Set(Object.values(SPAZIO))
 /* dalle parole della scena si capisce che posto far vedere */
 const PAROLE = [['bambola', /\bbambol|giocattol|pupazz|carillon|manichin/], ['quaderno', /quadern|diario|pagina|lettera scritta|registro/], ['giostra', /giostr|luna ?park|altalen|autoscontr|ruota panoramica/], ['ospedale', /ospedal|corsia|lettin|barell|infermier|clinica|medic|dentist|siring|bilancia/], ['chiesa', /chies|cappell[ae]\b|altare|confession|organo|statua/], ['candela', /candel|accendin|fiamm|lumin|luce va via|al buio|lanterna|ombre/], ['scale', /\bscal[ae]\b|gradin|piano di s|soffitt|cantin|ascensor|rampe/], ['tunnel', /tunnel|galleri|binar|treno|vagon|sotterrane|cunicol|stazione|pozzo|acqua sale/], ['bosco', /bosc|\balber|sentier|giardin|foglie|nebbia|radic|gatto/], ['casa', /cancell|portone|castell|facciata|villa\b|giardino davanti/], ['corridoio', /corridoi|porta\b|stanza|specchio|parete|muro|finestr/]]
 export const temaDi = (t, luogo = '') => { const s = pulisci(t); for (const [k, r] of PAROLE) if (r.test(s)) return k; const l = pulisci(luogo); return /bosco/.test(l) ? 'bosco' : /treno/.test(l) ? 'tunnel' : /luna/.test(l) ? 'giostra' : /contagio|ospedal/.test(l) ? 'ospedale' : scegli(['corridoio', 'scale', 'corridoio', 'candela']) }
 const indirizzo = f => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f) + '?width=960'
 export function FotoScena(bot) {
   let pausa = 0, falliti = 0; const inCorso = new Map(), viste = new Map(), dove = () => { if (!bot.cartella) return ''; const c = join(bot.cartella, 'dati', 'foto'); mkdirSync(c, { recursive: true }); return c }, file = f => { const c = dove(); return c && join(c, createHash('sha1').update(f).digest('hex').slice(0, 16) + '.jpg') }
-  const c = { tutte: Object.values(FOTO).flat() }; c.ho = f => { const p = file(f); return !!p && existsSync(p) }
+  const c = { tutte: [...Object.values(SPAZIO), ...Object.values(FOTO).flat()] }; c.ho = f => { const p = file(f); return !!p && existsSync(p) }
   c.sblocca = () => { pausa = 0; falliti = 0 }; bot.archivioFoto = c
   c.prendi = f => { if (inCorso.has(f)) return inCorso.get(f); const p = (async () => {
     if (!file(f) || Date.now() < pausa) return false
     try {
       const r = await fetch(indirizzo(f), { signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'OssessionBot/3 (https://github.com/ilcescodicosenz/ossessionbot)' } }); if (r.status === 429 || r.status >= 500) throw Error('servizio occupato (' + r.status + ')'); if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw Error('non è un’immagine (' + r.status + ')')
-      const b = Buffer.from(await r.arrayBuffer()); if (b.length < 2000 || b.length > 2e7) throw Error('immagine strana'); const pronta = await bot.carta.preparaFoto(b); writeFileSync(file(f), pronta); falliti = 0; return true
+      const b = Buffer.from(await r.arrayBuffer()); if (b.length < 2000 || b.length > 2e7) throw Error('immagine strana'); const pronta = await bot.carta[LIBERE.has(f) ? 'preparaLibera' : 'preparaFoto'](b); writeFileSync(file(f), pronta); falliti = 0; return true
     } catch (e) { if (++falliti >= 3) { falliti = 0; pausa = Date.now() + 36e5 } bot.log('foto', 'Foto horror: ' + e.message); return false }
   })().finally(() => inCorso.delete(f)); inCorso.set(f, p); return p }
+  c.leggi = k => { try { return SPAZIO[k] && c.ho(SPAZIO[k]) ? readFileSync(file(SPAZIO[k])) : null } catch { return null } }
   /* una alla volta ogni minuto finché ci sono tutte: nessuno se ne accorge */
   bot.ogniMinuto(async () => { if (!bot.lib.reale) return; const f = c.tutte.find(x => !c.ho(x)); if (f) await c.prendi(f) })
   /* presenza: da 0 a 1, quanto si è avvicinato quello che non dovrebbe esserci */

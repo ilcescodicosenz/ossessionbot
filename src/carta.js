@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { num, taglia } from './util.js'
 import disegni from './carta2.js'
 import brividi from './carta3.js'
+import stelle from './carta4.js'
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif"
 /* tiene solo caratteri che ogni computer sa disegnare (i nomi pieni di simboli diventerebbero quadratini) */
 const puro = s => (String(s).normalize('NFKC').replace(/[^\p{Script=Latin}\p{N}\p{P}+ ]/gu, '').replace(/\s+/g, ' ').trim() || 'Utente')
@@ -23,6 +24,7 @@ export function Carta(bot) {
   const adatta = (t, max, dim) => Math.min(dim, max / (Math.max(1, t.length) * .56))
   const marchio = esc(puro(bot.cfg.nome).toUpperCase())
   return {
+    ...stelle({ S, esc, puro, num, taglia, adatta, FONT, marchio }),
     ...brividi({ S, esc, puro, adatta, FONT }),
     ...disegni({ S, tondo, fai, esc, puro, num, taglia, tinta, adatta, FONT }),
     async benvenuto(id, g, foto) {
