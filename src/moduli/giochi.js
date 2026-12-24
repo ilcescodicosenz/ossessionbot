@@ -76,7 +76,6 @@ export default bot => {
   /* giochi da serata */
   bot.cmd(['verita'], { ...G, desc: 'Una domanda di verità' }, m => m.rispondi(`🗣️ *VERITÀ* per ${m.nome}\n\n${bot.freschi(m.chat, 'verita', VERITA)}`))
   bot.cmd(['obbligo'], { ...G, desc: 'Un obbligo da fare' }, m => m.rispondi(`🎬 *OBBLIGO* per ${m.nome}\n\n${bot.freschi(m.chat, 'obbligo', OBBLIGHI)}`))
-  bot.cmd(['bottiglia'], { ...G, pausa: 10, desc: 'Gira la bottiglia: obbligo o verità' }, m => { const i = scegli(attivi(m)); return m.scrivi(`🍾 La bottiglia indica… ${tag(i)}!\n\n*${P()}obbligo* o *${P()}verita*?`, { menziona: [i] }) })
   bot.cmd(['preferisci'], { ...G, pausa: 10, desc: 'Preferiresti… (con sondaggio)' }, m => { const [a, b] = bot.freschi(m.chat, 'preferisci', PREFERISCI).split(' o '); return m.scrivi({ poll: { name: '🤔 Preferiresti…', values: [a, b], selectableCount: 1 } }) })
   const attivi = m => { const l = bot.membri(m.chat).filter(i => !bot.isIo(i)), a = l.filter(i => Date.now() - (bot.db.leggi('membro', m.chat + '|' + i)?.ultimo || 0) < 3 * 864e5); return a.length > 1 ? a : l }
   bot.attivi = attivi
