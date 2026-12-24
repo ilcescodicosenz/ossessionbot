@@ -11,6 +11,7 @@ import { Aggiornatore } from './src/aggiorna.js'
 import { Segnala } from './src/segnala.js'
 import { Telegram } from './src/telegram.js'
 import { lib, Collegamento } from './src/wa.js'
+import { tieni } from './src/sveglio.js'
 
 const radice = dirname(fileURLToPath(import.meta.url)), dati = join(radice, 'dati')
 const { cfg, salva } = apriConfig(join(dati, 'impostazioni.json'), join(radice, 'fondatore.json'))
@@ -33,6 +34,13 @@ srv.listen(porta, '127.0.0.1', () => {
   wa.avvia().catch(e => { bot.guasto('avvio', e); bot.stato.avviso = 'Avvio non riuscito: ' + e.message })
 })
 setInterval(() => bot.battito(), 20000)
+/* dice al guardiano che è vivo; se si pianta davvero, il guardiano lo riaccende */
+setInterval(() => { try { process.send?.('vivo') } catch { } }, 15000)
+if (db.ripristinato) setTimeout(() => bot.avvisaOwner?.(db.ripristinato === 'vuoto' ? '🛟 L’archivio era rovinato e non c’erano copie: sono ripartito da zero. Il file vecchio è conservato nella cartella dati.' : `🛟 L’archivio era rovinato: sono ripartito dalla copia *${db.ripristinato}*. Il file vecchio è conservato.`), 60000)
+db.suErrore = e => bot.guasto('salvataggio', e)
+bot.sveglio = si => tieni(si, t => bot.log('sveglio', t)); if (cfg.tieniSveglio !== false) bot.sveglio(true)
+/* memoria: se cresce troppo si riavvia da solo, in un momento tranquillo */
+bot.ogniMinuto(() => { const mb = process.memoryUsage().rss / 1048576; if (mb > 1500 || mb > 900 && !bot.partite.size && Date.now() - bot.avvio > 36e5) { bot.log('memoria', `${Math.round(mb)} MB: riparto pulito`); return bot.esci(77) } })
 const esci = c => bot.esci(c)
 process.on('SIGINT', () => esci(0)); process.on('SIGTERM', () => esci(0)); process.on('SIGHUP', () => esci(0))
 process.on('unhandledRejection', e => bot.guasto('imprevisto', e))

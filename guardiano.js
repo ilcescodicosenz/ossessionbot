@@ -7,8 +7,10 @@ const radice = dirname(fileURLToPath(import.meta.url)), reg = join(radice, 'dati
 let cadute = []
 const parti = () => {
   let modo = 'a'; try { if (statSync(reg).size > 1e6) modo = 'w' } catch { }
-  const f = openSync(reg, modo), p = spawn(process.execPath, ['--no-warnings', join(radice, 'index.js')], { cwd: radice, windowsHide: true, stdio: ['ignore', f, f], env: { ...process.env, RIAVVIO: '1' } })
+  const f = openSync(reg, modo), p = spawn(process.execPath, ['--no-warnings', join(radice, 'index.js')], { cwd: radice, windowsHide: true, stdio: ['ignore', f, f, 'ipc'], env: { ...process.env, RIAVVIO: '1' } })
   closeSync(f)
+  /* conta i giri senza notizie, non l'orologio: così la sospensione del PC non sembra un blocco */
+  let zitto = 0, parlato = false; p.on('message', () => { zitto = 0; parlato = true }); const occhio = setInterval(() => { if (parlato && ++zitto >= 12) { zitto = 0; p.kill('SIGKILL') } }, 20000); p.on('exit', () => clearInterval(occhio))
   p.on('error', () => process.exit(1))
   p.on('exit', c => {
     if (c === 0 || c === 78) process.exit(0)

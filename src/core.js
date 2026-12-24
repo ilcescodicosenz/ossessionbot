@@ -161,7 +161,11 @@ export class Bot {
     this.segnala?.manda(dove, e).catch(() => { })
     const t = `${dove}: ${e?.message || e}`.slice(0, 300), ora = Date.now(), v = this.detti ??= new Map() // il problema lo sa solo il proprietario, senza ripetizioni
     if (!(v.get(t) > ora - 216e5) && !(v.get('') > ora - 6e5)) { v.set(t, ora); v.set('', ora); if (v.size > 200) v.clear(); setTimeout(() => this.avvisaOwner?.(`🛠️ *Problema nel bot*\n${t}\n\nNel gruppo non ho scritto niente.`)?.catch(() => { }), 0) } this.conta.errori++; this.log('errore', `${dove}: ${e?.message || e}`); if (process.env.DEBUG) console.error(e) }
-  async battito() { for (const f of this.minuto) try { await f() } catch (e) { this.guasto('orologio', e) } }
+  /* ogni lavoro periodico ha 45 secondi: se resta appeso gli altri vanno avanti, e lui non riparte finché non ha finito */
+  async battito() {
+    const appesi = this.appesi ??= new Map(), ora = Date.now(); this.ultimoBattito = ora
+    for (const f of this.minuto) { const da = appesi.get(f); if (da && ora - da < 6e5) continue; appesi.set(f, ora); let t; const l = (async () => f())().catch(e => this.guasto('orologio', e)).finally(() => { if (appesi.get(f) === ora) appesi.delete(f) }); await Promise.race([l, new Promise(r => { t = setTimeout(() => { this.log('lento', 'un lavoro periodico ci mette troppo, vado avanti'); r() }, this.attesaLavoro || 45000) })]); clearTimeout(t) }
+  }
 
   testoDi(c) {
     if (!c) return ''
@@ -209,14 +213,14 @@ export class Bot {
       if (m.cont?.reactionMessage) { if (gruppo && m.cont.reactionMessage.text && !m.c.spento && !this.inviati.has(k.id) && !this.db.leggi('bandito', m.chi)) await this.emetti('reazione', m, m.cont.reactionMessage.key?.id); return }
       if (!m.cont || m.cont.protocolMessage) return
       const vecchio = Date.now() - Number(raw.messageTimestamp || Date.now() / 1000) * 1000 > 120000
-      this.conta.messaggi++
+      this.conta.messaggi++; if (gruppo) this.ultimoMessaggio = Date.now()
       if (this.db.leggi('bandito', m.chi) && !m.owner) return
       if (!gruppo && !m.owner && !this.cfg.privatoAltri) return
       if (gruppo && m.c.spento && !m.owner) return
       const sc = this.scelte?.get(m.chat + m.chi); if (sc && !vecchio && /^\d{1,2}$/.test(m.testo.trim())) { this.scelte.delete(m.chat + m.chi); const id = sc.l[m.testo.trim() - 1]; if (id && Date.now() - sc.t < 3e5) return await sc.fai(id) }
       if (this.bacheca(m.chat)) { Object.assign(this.db.doc('segno', m.chat), { k: { remoteJid: m.chat, id: k.id, fromMe: !!k.fromMe, ...(k.participant ? { participant: k.participant } : {}) }, t: Number(raw.messageTimestamp) || Math.floor(Date.now() / 1000) }); if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
       const P = this.cfg.prefisso
-      if (!this.inviati.has(k.id)) for (const f of this.ascolta) if (await f(m) === false) return
+      if (!this.inviati.has(k.id)) for (const f of this.ascolta) try { if (await f(m) === false) return } catch (e) { if (e instanceof ErroreUtente) throw e; /* un pezzo rotto non deve zittire gli altri */ if (/fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) this.log('rete', 'messaggio: ' + e.message); else this.guasto('messaggio', e) }
       if (vecchio || raw.isGroupStatus) return
       if (m.testo.startsWith(P) && m.testo.length > P.length) return await this.esegui(m)
     } catch (e) { await this.rispondiErrore(m, e, 'messaggio') }
