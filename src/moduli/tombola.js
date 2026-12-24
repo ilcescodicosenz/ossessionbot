@@ -29,7 +29,7 @@ export default bot => {
     g.nome = 'tombola'; g.apre = () => !partita || fase === 0
     g.fine = () => { clearTimeout(g.timer) }
     async function inizia() { if (gio.size < 2) { for (const i of gio.keys()) if (!offerti.has(i)) bot.utente(i).soldi += COSTO; g.via(); return bot.manda(m.chat, '🎟️ Tombola annullata: servono almeno due persone. Gemme restituite.') } partita = true; await bot.manda(m.chat, `🎟️ *SI PARTE!* ${gio.size} cartelle, piatto da *${num(piatto)}* ${d}\n\n🎟️ ${[...gio.keys()].map(tag).join(' ')}\n\nSegno io i numeri. Per vedere la tua scrivi *cartella*.\nNon ti vedi nella lista? Scrivi *io*: si entra fino all’ambo.`, { menziona: [...gio.keys()], auto: true }); prossimo() }
-    const prossimo = () => { g.timer = setTimeout(() => { if (g.vivo()) estrai().catch(e => { g.via(); bot.guasto('tombola', e) }) }, bot.tombolaPausa); g.timer.unref?.() }
+    const prossimo = () => { g.timer = setTimeout(() => { if (g.vivo()) estrai().catch(e => { g.via(); bot.guasto('tombola', e) }) }, bot.tombolaPausa + (g.extra ? g.extra - 4000 : 0)); g.timer.unref?.() }
     async function estrai() {
       const n = [], vinti = []
       for (let i = 0; i < 5 && sacco.length && fase < PREMI.length; i++) {
@@ -37,7 +37,9 @@ export default bot => {
         for (; fase < PREMI.length;) { const [nome, q, quota] = PREMI[fase], v = [...gio].filter(([, c]) => q === 15 ? c.flat().every(z => !z || usciti.has(z)) : c.some(r => r.filter(z => z && usciti.has(z)).length >= q)).map(z => z[0]); if (!v.length) break; const p = Math.floor(piatto * quota / v.length); v.forEach(z => { bot.utente(z).soldi += p }); vinti.push([nome, v, p]); fase++; if (q !== 15) break }
       }
       const fine = fase >= PREMI.length; if (fine) g.via()
-      await bot.manda(m.chat, `🔢 ${n.map(x => `*${x}* ${S[x - 1]}`).join('\n🔢 ')}${vinti.length ? '\n\n' + vinti.map(([nome, v, p]) => `🎉 *${nome.toUpperCase()}!* ${v.map(tag).join(' ')} · +${num(p)} ${d}${v.length > 1 ? ' a testa' : ''}`).join('\n') : ''}\n\n${fine ? `🏁 Finita in ${usciti.size} numeri. Rivincita? *${P()}tombola*` : `Usciti ${usciti.size}, si gioca per: *${PREMI[fase][0].toLowerCase()}*`}`, { menziona: vinti.flatMap(x => x[1]), auto: true }); if (!fine) prossimo()
+      const V = g.senza ? null : await bot.videoTombola?.(n, n.map(x => S[x - 1]), usciti.size, fine ? 'finita' : PREMI[fase][0].toLowerCase()); if (!V || V.lento) g.senza = true; if (!fine && !g.vivo()) return
+      const men = vinti.flatMap(x => x[1]), con = t => V ? { video: V.video, mimetype: 'video/mp4', caption: t, ...(men.length ? { mentions: men.map(i => bot.jidMenzione(m.chat, i)) } : {}) } : t; g.extra = V ? Math.min(12000, V.tot * 1000) : 0
+      await bot.manda(m.chat, con(`🔢 ${n.map(x => `*${x}* ${S[x - 1]}`).join('\n🔢 ')}${vinti.length ? '\n\n' + vinti.map(([nome, v, p]) => `🎉 *${nome.toUpperCase()}!* ${v.map(tag).join(' ')} · +${num(p)} ${d}${v.length > 1 ? ' a testa' : ''}`).join('\n') : ''}\n\n${fine ? `🏁 Finita in ${usciti.size} numeri. Rivincita? *${P()}tombola*` : `Usciti ${usciti.size}, si gioca per: *${PREMI[fase][0].toLowerCase()}*`}`), { menziona: vinti.flatMap(x => x[1]), auto: true }); if (!fine) prossimo()
     }
     if (!bot.isIo(m.chi)) entra(m)
     const avviso = setTimeout(() => { if (g.vivo() && !partita) bot.manda(m.chat, `🎟️ Mancano 30 secondi. ${gio.size === 1 ? 'Dentro c’è solo' : `Dentro siete *${gio.size}*:`} ${[...gio.keys()].map(i => bot.nome(i)).join(', ') || 'nessuno'}.\nChi manca scriva *io*.`).catch(() => { }) }, (bot.ENTRATA - 30) * 1000); avviso.unref?.()
