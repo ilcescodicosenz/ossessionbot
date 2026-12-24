@@ -16,7 +16,7 @@ export default bot => {
   })
   /* anche una reazione al messaggio di apertura vale come iscrizione */
   bot.su('reazione', async (m, id) => { const g = bot.partite.get(m.chat); if (id && g?.testo && g.annuncio === id && g.apre?.()) await g.testo(m, 'io') })
-  bot.cmd(['fine', 'esci', 'delttt'], { ...G, desc: 'Chiude la partita (chi l’ha aperta o un admin)' }, m => { const g = bot.partite.get(m.chat); if (!g) stop('Nessuna partita in corso.'); if (![g.da, ...(g.g || [])].includes(m.chi) && !m.vip) stop('La può chiudere chi gioca o un admin.'); chiudi(m.chat); return m.rispondi('🏁 Partita chiusa.') })
+  bot.cmd(['fine', 'esci', 'delttt'], { ...G, desc: 'Chiude la partita (chi l’ha aperta o un admin)' }, m => { const g = bot.partite.get(m.chat); if (!g) stop('Nessuna partita in corso.'); if (![g.da, ...(g.g || [])].includes(m.chi) && !m.vip) stop('La può chiudere chi gioca o un admin.'); g.rimborsa?.(); chiudi(m.chat); return m.rispondi('🏁 Partita chiusa.') })
 
   const senza = x => risposta(x).replace(/^(il|lo|la|i|gli|le|un|una|uno|l['’])\s*/, '')
   /* quiz: 4 risposte, si scrive il numero */

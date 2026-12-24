@@ -24,8 +24,9 @@ import cronologia from './moduli/cronologia.js'
 import tombola from './moduli/tombola.js'
 import legami from './moduli/legami.js'
 import piazza from './moduli/piazza.js'
-import lingua from './moduli/lingua.js'
 import piazzagrande from './moduli/piazzagrande.js'
+import ruotamatta from './moduli/ruotamatta.js'
+import spalla from './moduli/spalla.js'
 import corte from './moduli/corte.js'
 import movimenti from './moduli/movimenti.js'
 import patto from './moduli/patto.js'
@@ -43,7 +44,9 @@ import { Uso } from './uso.js'
 export function carica(bot) {
   new Uso(bot); fresco(bot)
   bot.carta = Carta(bot)
-  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, lingua, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte]) f(bot)
+  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte, ruotamatta, spalla]) f(bot)
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); if (bot.oraLocale().h === 12) bot.uso.manda(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
+  /* il vecchio vocabolario stava insieme alle parole vietate: si toglie */
+  for (const [id, c] of bot.db.tutti('chat')) if (c.dialetto || c.parole?.some(x => typeof x !== 'string')) { delete c.dialetto; c.parole = (c.parole || []).filter(x => typeof x === 'string'); bot.db.tocca('chat', id) }
   return bot
 }
