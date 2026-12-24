@@ -55,7 +55,7 @@ un difetto che non sopporti
 un motivo per lasciare qualcuno
 una scusa per non uscire
 una cosa che non presteresti mai
-una parola in dialetto
+un soprannome da paese
 una cosa da portare in Sila
 una cosa che trovi in macchina
 un cantante o un gruppo
@@ -115,7 +115,7 @@ export default bot => {
       const rari = giri.map((r, i) => [i, [...r].filter(x => x[1]).map(x => x[0]), r.size]).filter(x => x[1].length && x[2] > 1).sort((a, b) => a[1].length - b[1].length), raro = rari[0], chi = raro && scegli(raro[1]); if (chi) men.add(chi)
       const r = [e, '', '🏁 *SI È CAPITO TUTTO*', '']; if (su[1].si > giu[1].si) { r.push(`🔥 Ha vissuto di più: *${bot.nome(su[0])}* (${su[1].si} su ${su[1].n})`, `😇 L’aureola va a: *${bot.nome(giu[0])}* (${giu[1].si} su ${giu[1].n})`) } else r.push('Pari colpe per tutti. Bella comitiva.')
       if (coppia) r.push(`🤝 Stessa vita: *${bot.nome(coppia[0])}* e *${bot.nome(coppia[1])}*, ${coppia[2]} risposte uguali su ${coppia[3]}`)
-      if (chi) r.push('', `🎤 ${tag(chi)}, ${raro[1].length === 1 ? 'solo tu hai' : 'tu hai'} *${q[raro[0]]}*. Mo ce la racconti.`); r.push('', `+40 ${d} per ogni risposta.`); await dice(m, r.join('\n'), [...men])
+      if (chi) r.push('', `🎤 ${tag(chi)}, ${raro[1].length === 1 ? 'solo tu hai' : 'tu hai'} *${q[raro[0]]}*. Adesso ce la racconti.`); r.push('', `+40 ${d} per ogni risposta.`); await dice(m, r.join('\n'), [...men])
     }
     g.annuncio = (await m.scrivi(`😇 *IO NON HO MAI*\nSei frasi. Se l’hai fatto scrivi *io*, se no scrivi *mai*. Si entra quando si vuole.\n\n${frase()}`))?.key?.id
   })

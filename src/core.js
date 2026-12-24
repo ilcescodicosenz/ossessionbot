@@ -116,7 +116,7 @@ export class Bot {
     if (this.muto(chat)) throw Object.assign(new ErroreUtente('🤫 In privato non scrivo a nessuno.'), { muto: true })
     if (typeof cont === 'string') cont = { text: cont }
     if (this.bacheca(chat) && !bacheca && !cont.delete && !((this.passa ??= new Map()).get(chat) > Date.now())) return null
-    const t = cont.text ?? cont.caption
+    const t = cont.text ?? cont.caption; if (t && chat.endsWith('@g.us')) (this.ultimaUscita ??= new Map()).set(chat, { t: Date.now(), x: String(t).slice(0, 600) })
     if (t !== undefined && !cont.mentions) {
       const s = new Set(menziona.map(j => this.jidMenzione(chat, j)))
       for (const [, n] of t.matchAll(/@(\d{6,20})/g)) for (const d of ['@lid', '@s.whatsapp.net']) if (this.db.leggi('utente', n + d) || this.db.leggi('alias', n + d)) { s.add(n + d); break }
