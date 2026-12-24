@@ -96,6 +96,12 @@ export class Bot {
     const p = this.coda.then(async () => { let t; const r = await Promise.race([f(), new Promise((_, no) => { t = setTimeout(() => no(Error('WhatsApp non ha risposto in tempo')), 60000); t.unref?.() })]).finally(() => clearTimeout(t)); await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0)); return r })
     this.coda = p.catch(() => { }); return p.finally(() => this.inCoda--)
   }
+  /** cancella dall'archivio tutto quello che riguarda un numero: scheda, livelli, conteggi */
+  scorda(n) {
+    const id = this.id(n + '@s.whatsapp.net'), ids = new Set([id, n + '@s.whatsapp.net'])
+    this.db.elimina('utente', id); this.db.elimina('utente', n + '@s.whatsapp.net'); for (const [k] of this.db.tutti('membro')) if (ids.has(k.split('|')[1])) this.db.elimina('membro', k); for (const [k] of this.db.tutti('numero')) if (ids.has(k)) this.db.elimina('numero', k); for (const [k, v] of this.db.tutti('alias')) if (k.startsWith(n + '@') || v?.a === id) this.db.elimina('alias', k)
+    this.db.salva()
+  }
   /** la bacheca di una community avvisa tutti: lì niente parte da solo, il bot risponde solo ai comandi degli admin */
   bacheca(id) { const g = this.gruppi.get(id); return !!(g?.isCommunity || g?.isCommunityAnnounce) } // un gruppo normale chiuso ai soli admin NON è una bacheca
   /** le chat in cui il proprietario può far agire il bot: gruppi e bacheche annunci, senza il doppione della community */

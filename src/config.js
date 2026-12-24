@@ -14,5 +14,11 @@ export function apriConfig(file, fond) {
   if (fond && existsSync(fond)) try { const n = JSON.parse(readFileSync(fond, 'utf8')).numeri.map(x => String(x).replace(/\D/g, '')).filter(x => x.length > 8 && !(Array.isArray(cfg.exFondatori) && cfg.exFondatori.includes(x))); if (n.length) { cfg.fondatori = n; cfg.proprietari = [...new Set([...n, ...cfg.proprietari])] } } catch { console.log('⚠️ fondatore.json non si legge') }
   const salva = () => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file + '.tmp', JSON.stringify(cfg, null, 2), { mode: 0o600 }); renameSync(file + '.tmp', file) }
   if (!existsSync(file)) salva()
-  return { cfg, salva }
+  /* un numero tolto sparisce davvero: riscrive fondatore.json senza di lui e poi non lo tiene scritto da nessuna parte */
+  const pulisciFile = () => {
+    if (!cfg.exFondatori?.length) return []; const via = [...cfg.exFondatori]
+    try { if (fond && existsSync(fond)) { if (!cfg.fondatori.length) return []; writeFileSync(fond + '.tmp', JSON.stringify({ numeri: cfg.fondatori }) + '\n'); renameSync(fond + '.tmp', fond) } } catch { return [] }
+    cfg.exFondatori = []; salva(); return via
+  }
+  return { cfg, salva, pulisciFile }
 }
