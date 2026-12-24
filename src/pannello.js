@@ -1,4 +1,5 @@
 // Pannello di controllo: si apre solo da questo computer (127.0.0.1), non da internet.
+import { cambiaProprietari } from './config.js'
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
@@ -27,7 +28,7 @@ export function pannello(bot, wa, radice) {
       t('nome', 25); t('creatore', 30); t('citta', 40)
       if (typeof x.prefisso === 'string' && /^[.!/#$+\-*?&]$/.test(x.prefisso)) c().prefisso = x.prefisso
       for (const k of ['rifiutaChiamate', 'iaPrivato', 'autoAggiorna']) if (typeof x[k] === 'boolean') c()[k] = x[k]
-      if (Array.isArray(x.proprietari)) { const p = x.proprietari.map(n => String(n).replace(/\D/g, '').replace(/^00/, '')).map(n => /^3\d{8,9}$/.test(n) ? '39' + n : n).filter(n => n.length >= 9 && n.length <= 15); if (!p.length) throw Error('Serve almeno un numero proprietario valido'); c().proprietari = [...new Set([...c().fondatori, ...p])] }
+      if (Array.isArray(x.proprietari)) { const p = x.proprietari.map(n => String(n).replace(/\D/g, '').replace(/^00/, '')).map(n => /^3\d{8,9}$/.test(n) ? '39' + n : n).filter(n => n.length >= 9 && n.length <= 15); if (!p.length) throw Error('Serve almeno un numero proprietario valido'); cambiaProprietari(c(), p) }
       if (x.ia) for (const k of ['groq', 'gemini', 'openrouter']) if (typeof x.ia[k] === 'string') { c().ia[k] = x.ia[k].trim().slice(0, 300); if (bot.ai) { bot.ai.riparti(k) } }
       if (typeof x.youtube === 'string' && x.youtube.trim()) c().youtube = x.youtube.trim().slice(0, 200)
       bot.salvaCfg(); return { ok: 1 }
