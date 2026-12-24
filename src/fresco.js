@@ -8,6 +8,7 @@ const TIPI = {
   preferisci: ['dilemmi nella forma «cosa A o cosa B», senza «preferiresti» e senza punto di domanda; la parola « o » compare una volta sola', r => r.split(' o ').length === 2 && ok(r, 12, 110) && r.split(' o ').every(x => x.trim().length < 95) ? r.replace(/[?.]$/, '') : null],
   verita: ['domande di verità, curiose ma non imbarazzanti sul serio', r => ok(r, 15, 120) ? r : null],
   obbligo: ['obblighi divertenti da fare in chat WhatsApp in due minuti, sicuri e senza coinvolgere estranei', r => ok(r, 15, 120) ? r : null],
+  nonhomai: ['frasi per il gioco «Io non ho mai», su figuracce, bugie piccole, amori e abitudini, niente reati; scrivi solo il seguito, in minuscolo, che comincia con un participio passato che vuole «avere», senza punto', r => { r = r.replace(/^[«"]/, '').replace(/^io non ho mai /i, '').replace(/[.»"]+$/, '').trim(); return ok(r, 12, 100) && /^[a-zà-ù’' ]*?(?:t|s)[oaie]\b/.test(r) ? r : null }],
   domanda: ['domande per rompere il ghiaccio tra persone che vogliono conoscersi', r => ok(r, 15, 120) ? r : null],
   doppia: ['domande da intervista doppia, risposta breve, buone per confrontare due persone', r => ok(r, 12, 110) ? r : null],
   interroga: ['domande da interrogatorio scherzoso, dirette e un po’ scomode', r => ok(r, 12, 110) ? r : null],

@@ -37,7 +37,15 @@ Diteci una cosa che sapete fare e che qui nessuno sospetta.
 Amicizia con l’ex: maturità o fantascienza?
 Un’opinione impopolare a testa. Niente politica, ho già abbastanza problemi.
 Chi è l’ultimo che avete chiamato davvero, a voce?
-Se il gruppo fosse un locale, che nome avrebbe?`.split('\n')
+Se il gruppo fosse un locale, che nome avrebbe?
+Il soprannome che vi hanno dato e che non avete mai scelto.
+Una cosa che facevate a vent’anni e che oggi vi manderebbe a letto per tre giorni.
+Qual è il primo messaggio che scrivete a uno che vi piace? Voglio il testo esatto.
+La cosa più inutile che tenete in macchina da più di un anno.
+Chi di voi risponde ai vocali con un pollice? Costituitevi.
+Il piatto di vostra madre che nessun ristorante batte. Uno solo.
+Una persona di questo gruppo a cui non avete mai parlato: salutatela adesso.
+Quanto deve durare un primo appuntamento prima di potersene andare senza offendere?`.split('\n')
 const TEMI = ['una domanda secca e curiosa su appuntamenti o rapporti', 'una provocazione leggera su abitudini della vita di tutti i giorni', 'un dilemma con due scelte su cui dividersi', 'un invito a raccontare un episodio personale divertente', 'una domanda su dove andare o cosa fare stasera in zona Cosenza e Rende', 'una mini sfida a cui rispondere con una sola parola', 'un’opinione impopolare tua, da bot, su cui farli reagire', 'un ripescaggio spiritoso di un argomento detto prima in chat']
 const INT = 'Qual è la prima cosa che noti in una persona?|Un’occasione che rimpiangi?|Quando hai mentito l’ultima volta?|Cosa ti fa arrabbiare subito?|Il gesto più romantico che hai fatto?|Chi in questo gruppo ti incuriosisce di più?|Una cosa che nessuno qui sa di te?|Qual è la tua peggiore abitudine?|Per cosa lasceresti tutto domani?|Cosa cerchi davvero in questo gruppo?'.split('|')
 export default bot => {
@@ -134,7 +142,7 @@ LIMITI. Se chiedono, dici che sei un bot. Non inventare fatti su nessuno. Punzec
       /* ogni tanto sveglia tutti con un avviso, e a volte fa partire un gioco */
       const g = l.giorno, gente = elenco(id); if (a.svG !== g) { a.svG = g; a.sv = 0 }
       if (L.sveglia > a.sv && gente.length <= 200 && Date.now() - ult > Math.max(L.silenzio * 1.5, 70) * 6e4 && Date.now() - (a.svT || 0) > 4 * 36e5 && (l.h >= 11 && l.h < 13 || l.h >= 16 && l.h < 23)) {
-        a.sv++; a.svT = Date.now(); await una(id, async () => { let t = bot.ai?.attiva ? await pensa(id, 'Tutto il gruppo riceverà un avviso con questo messaggio: è la sveglia. Scrivi una provocazione brevissima, rivolta a tutti, a cui è impossibile non rispondere.').catch(() => '') : ''; t ||= scegli(osso(c) && caso(2) ? SVEGLIA_CS : SVEGLIA); a.seg = 0; a.ignorati++; a.oggi++; a.t = Date.now(); a.n = 0; bot.haDetto?.(id, t); await bot.manda(id, { text: '📢 ' + t, mentions: gente.map(i => bot.jidMenzione(id, i)) }, { auto: true }); if (caso(2) && c.on.giochi) { await attendi(bot.animaAttesa()); if (!bot.partite.has(id)) await bot.lancia(id, bot.uso.scegli(['scrigno', 're', 'navale', 'palio', 'staffetta', 'minoranza', 'pacchi', 'nascondino', 'villa', 'thriller', 'avventura', 'indagine', 'fuga', 'disinnesco', 'riflessi', 'ultimo', 'trappola', 'tesoro', 'emojifilm', 'catena', 'chidivoi', 'stima', 'proverbio', 'preferisci'])) } }); continue
+        a.sv++; a.svT = Date.now(); await una(id, async () => { let t = bot.ai?.attiva ? await pensa(id, 'Tutto il gruppo riceverà un avviso con questo messaggio: è la sveglia. Scrivi una provocazione brevissima, rivolta a tutti, a cui è impossibile non rispondere.').catch(() => '') : ''; t ||= scegli(osso(c) && caso(2) ? SVEGLIA_CS : SVEGLIA); a.seg = 0; a.ignorati++; a.oggi++; a.t = Date.now(); a.n = 0; bot.haDetto?.(id, t); await bot.manda(id, { text: '📢 ' + t, mentions: gente.map(i => bot.jidMenzione(id, i)) }, { auto: true }); if (caso(2) && c.on.giochi) { await attendi(bot.animaAttesa()); if (!bot.partite.has(id)) await bot.lancia(id, bot.uso.scegli(['nonhomai', 'fazioni', 'nomicosecitta', 'scrigno', 're', 'navale', 'palio', 'staffetta', 'minoranza', 'pacchi', 'nascondino', 'villa', 'thriller', 'avventura', 'indagine', 'fuga', 'disinnesco', 'riflessi', 'ultimo', 'trappola', 'tesoro', 'emojifilm', 'catena', 'chidivoi', 'stima', 'proverbio', 'preferisci'])) } }); continue
       }
       await una(id, async () => {
         let t = ''; if (bot.ai?.attiva) t = await pensa(id, `Il gruppo tace da un po’. Scrivi un messaggio che faccia venire voglia di rispondere: ${scegli(TEMI)}. Non dire che c’è silenzio e non salutare.`).catch(() => '')

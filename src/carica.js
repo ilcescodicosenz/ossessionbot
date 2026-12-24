@@ -34,6 +34,7 @@ import notti from './moduli/notti.js'
 import fresco from './fresco.js'
 import festa from './moduli/festa.js'
 import calamita from './moduli/calamita.js'
+import comitiva from './moduli/comitiva.js'
 import nuovi from './moduli/nuovi.js'
 import fondatore from './moduli/fondatore.js'
 import info from './moduli/info.js'
@@ -42,7 +43,7 @@ import { Uso } from './uso.js'
 export function carica(bot) {
   new Uso(bot); fresco(bot)
   bot.carta = Carta(bot)
-  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, lingua, calamita, festa, notti, misteri, patto, movimenti, piazzagrande, corte]) f(bot)
+  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, lingua, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte]) f(bot)
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); if (bot.oraLocale().h === 12) bot.uso.manda(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   return bot
 }
