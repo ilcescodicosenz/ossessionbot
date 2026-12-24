@@ -2,6 +2,7 @@
 import { esc, righe } from './moduli/strumenti.js'
 import { readFileSync } from 'node:fs'
 import { num, taglia } from './util.js'
+import disegni from './carta2.js'
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif"
 /* tiene solo caratteri che ogni computer sa disegnare (i nomi pieni di simboli diventerebbero quadratini) */
 const puro = s => (String(s).normalize('NFKC').replace(/[^\p{Script=Latin}\p{N}\p{P}+ ]/gu, '').replace(/\s+/g, ' ').trim() || 'Utente')
@@ -21,6 +22,7 @@ export function Carta(bot) {
   const adatta = (t, max, dim) => Math.min(dim, max / (Math.max(1, t.length) * .56))
   const marchio = esc(puro(bot.cfg.nome).toUpperCase())
   return {
+    ...disegni({ S, tondo, fai, esc, puro, num, taglia, tinta, adatta, FONT }),
     async benvenuto(id, g, foto) {
       const t = tinta(id), n = taglia(puro(bot.nome(id)), 22), gr = taglia(puro(g?.subject || 'gruppo'), 34)
       return fai(1200, 500, `${sfondo(1200, 500, t)}<circle cx="250" cy="250" r="152" fill="none" stroke="${t}" stroke-width="7"/><text x="460" y="180" font-size="34" fill="${t}" font-weight="600">Benvenuto/a</text><text x="457" y="${268}" font-size="${adatta(n, 690, 82)}" fill="#fff" font-weight="800">${esc(n)}</text><text x="460" y="328" font-size="${adatta(gr, 690, 34)}" fill="#a9c0cb">in ${esc(gr)}</text><text x="460" y="392" font-size="27" fill="#7d96a3">Membro n. ${num(g?.participants?.length || 1)}</text><text x="1160" y="466" font-size="20" fill="#5f7885" text-anchor="end">${marchio}</text>`, [{ input: await tondo(foto, 280, id, n), left: 110, top: 110 }])
