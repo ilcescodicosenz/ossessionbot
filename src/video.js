@@ -1,4 +1,4 @@
-// I video con le vostre facce: la gara e lo scanner. Il disegno è fermo, è ffmpeg che muove le cose: così ci mette pochi secondi.
+// I video con le vostre facce: lo scanner. Il disegno è fermo, è ffmpeg che muove le cose: così ci mette pochi secondi.
 import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -6,16 +6,6 @@ import { join } from 'node:path'
 const gira = (exe, args) => new Promise((ok, no) => { const p = spawn(exe, ['-y', '-hide_banner', '-loglevel', 'error', ...args], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; const t = setTimeout(() => p.kill('SIGKILL'), 15e4); p.stderr.on('data', x => { e = (e + x).slice(-500) }); p.on('error', x => { clearTimeout(t); no(x) }); p.on('close', c => { clearTimeout(t); c ? no(Error('video: ' + e.trim().slice(-220))) : ok() }) })
 const USCITA = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart']
 const cartella = async f => { const d = await mkdtemp(join(tmpdir(), 'oss-v-')); try { return await f(d) } finally { await rm(d, { recursive: true, force: true }).catch(() => { }) } }
-/* ogni corridore ha i suoi scatti: la posizione è una curva fatta di pezzi, e arriva al traguardo al suo tempo */
-export const andatura = (arrivo, r, pezzi = 6) => { const t = [0], s = [0]; for (let i = 1; i < pezzi; i++) { t.push(arrivo * i / pezzi); s.push(Math.min(.97, Math.max(s[i - 1] + .03, i / pezzi + (r() - .5) * .26))) } t.push(arrivo); s.push(1); return { t, s } }
-export const dove = (a, x) => { if (x >= a.t.at(-1)) return 1; const i = a.t.findIndex(y => y > x); return a.s[i - 1] + (a.s[i] - a.s[i - 1]) * (x - a.t[i - 1]) / (a.t[i] - a.t[i - 1]) }
-const formula = (a, da, lungo) => { let e = String(da + lungo); for (let i = a.t.length - 1; i > 0; i--) { const v = ((a.s[i] - a.s[i - 1]) * lungo / (a.t[i] - a.t[i - 1])).toFixed(3); e = `if(lt(t\\,${a.t[i].toFixed(3)})\\,${(da + a.s[i - 1] * lungo).toFixed(1)}+${v}*(t-${a.t[i - 1].toFixed(3)})\\,${e})` } return e }
-export const gara = (exe, { pista, facce, corse, y, finale, da = 20, lungo = 560, partenza = 2, sec }) => cartella(async d => {
-  await Promise.all([writeFile(join(d, 'p.jpg'), pista), writeFile(join(d, 'f.jpg'), finale), ...facce.map((b, i) => writeFile(join(d, `c${i}.png`), b))]); const n = facce.length, tot = sec + 3.2
-  const passi = facce.map((_, i) => { const c = { t: corse[i].t.map((x, j) => j ? x + partenza : partenza), s: corse[i].s }, x = `if(lt(t\\,${partenza})\\,${da}\\,${formula(c, da, lungo)})`; return `[b${i}][${i + 1}:v]overlay=x='${x}':y='${y[i]}-abs(sin((t+${i * .37})*11))*13*between(t\\,${partenza}\\,${(partenza + corse[i].t.at(-1)).toFixed(2)})':eval=frame[b${i + 1}]` })
-  const suono = `aevalsrc='0.5*sin(2*PI*70*mod(t\\,0.19))*exp(-22*mod(t\\,0.19))*between(t\\,${partenza}\\,${sec})+0.3*sin(2*PI*660*t)*exp(-9*mod(t\\,1))*lt(t\\,${partenza})+0.35*sin(2*PI*1320*t)*exp(-5*(t-${partenza}))*between(t\\,${partenza}\\,${partenza + .7})+0.10*(random(0)-0.5)*(0.35+0.65*t/${sec})*between(t\\,${partenza}\\,${tot})+0.16*(sin(2*PI*523*t)+sin(2*PI*659*t)+sin(2*PI*784*t))*exp(-1.6*(t-${sec}))*gte(t\\,${sec})':s=44100:d=${tot}[a]`
-  await gira(exe, ['-loop', '1', '-framerate', '25', '-i', join(d, 'p.jpg'), ...facce.flatMap((_, i) => ['-loop', '1', '-framerate', '25', '-i', join(d, `c${i}.png`)]), '-loop', '1', '-framerate', '25', '-i', join(d, 'f.jpg'), '-filter_complex', `[0:v]format=yuv420p[b0];${passi.join(';')};[b${n}][${n + 1}:v]overlay=0:0:enable='gte(t\\,${sec})',setsar=1[v];${suono}`, '-map', '[v]', '-map', '[a]', '-t', String(tot), ...USCITA, join(d, 'o.mp4')]); return readFile(join(d, 'o.mp4'))
-})
 /* la linea verde passa sulla faccia due volte, poi il verdetto */
 export const scanner = (exe, { prima, linea, dopo, tappe }) => cartella(async d => {
   await Promise.all([writeFile(join(d, 'a.jpg'), prima), writeFile(join(d, 'l.png'), linea), writeFile(join(d, 'd.jpg'), dopo), ...tappe.map((b, i) => writeFile(join(d, `t${i}.png`), b))]); const T = 6.4, tot = 10.5, k = tappe.length
