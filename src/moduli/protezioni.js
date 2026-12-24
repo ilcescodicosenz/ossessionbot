@@ -121,7 +121,7 @@ export default bot => {
       const k = id + a, ora = Date.now(), d = (danni.get(k) || []).filter(x => ora - x < 6e4); ids.forEach(() => d.push(ora)); danni.set(k, d)
       if (d.length >= 5) {
         danni.delete(k); let esito = 'non sono admin e non posso fermarlo'
-        if (bot.ioAdmin(id)) try { await bot.azione(id, a, 'demote'); await bot.sock.groupSettingUpdate(id, 'announcement'); esito = 'poteri tolti e gruppo chiuso' } catch { esito = 'ha creato il gruppo: WhatsApp non mi lascia fermarlo' }
+        if (bot.ioAdmin(id)) try { await bot.azione(id, a, 'demote'); c.chiusoFino = Date.now() + 9e5; await bot.sock.groupSettingUpdate(id, 'announcement'); { const g = bot.gruppi.get(id); if (g) g.announce = true } esito = 'poteri tolti e gruppo chiuso' + (bot.sempreAperto?.(id) ? ' per 15 minuti' : '') } catch { esito = 'ha creato il gruppo: WhatsApp non mi lascia fermarlo' }
         bot.log('antinuke', `${bot.nome(a)}: ${esito}`)
         await bot.manda(id, `🚨 *ANTINUKE* 🚨\n${tag(a)} ha rimosso troppe persone in un minuto.\n➡️ ${esito}.\n\nPer riaprire: ${bot.cfg.prefisso}aperto`, { menziona: [a] })
         await bot.avvisaOwner(`🚨 Antinuke in *${bot.gruppi.get(id)?.subject}*: ${bot.nome(a)} — ${esito}`)
@@ -140,7 +140,7 @@ export default bot => {
       for (const [i, a] of Object.entries(c.attesa || {})) if (a.fine < ora) { delete c.attesa[i]; bot.db.tocca('chat', id); if (bot.parte(id, i) && bot.ioAdmin(id)) { await bot.azione(id, i, 'remove').catch(() => { }); await bot.manda(id, `🚪 ${tag(i)} rimosso: non ha risposto alla verifica.`, { menziona: [i] }) } }
       for (const [i, f] of Object.entries(c.muti || {})) if (f < ora) { delete c.muti[i]; bot.db.tocca('chat', id) }
       for (const [i, f] of Object.entries(c.tempadmin || {})) if (f < ora) { delete c.tempadmin[i]; bot.db.tocca('chat', id); if (bot.isAdmin(id, i)) { await bot.azione(id, i, 'demote').catch(() => { }); await bot.manda(id, `⌛ ${tag(i)} non è più admin: tempo scaduto.`, { menziona: [i] }) } }
-      if (c.notte && bot.ioAdmin(id)) {
+      if (c.notte && bot.ioAdmin(id) && !bot.sempreAperto?.(id)) {
         const { chiudi, apri } = c.notte, dorme = chiudi < apri ? hm >= chiudi && hm < apri : hm >= chiudi || hm < apri
         if (c.notte.dorme !== dorme) {
           c.notte.dorme = dorme; bot.db.tocca('chat', id)

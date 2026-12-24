@@ -1,7 +1,6 @@
 import { stop } from '../core.js'
 import { tag, caso, scegli, pulisci, barra, taglia, mescola } from '../util.js'
 import { RISPOSTE } from '../dati.js'
-import { BESTEMMIE } from './protezioni.js'
 import { createHash } from 'node:crypto'
 export default bot => {
   const D = { cat: 'divertimento', pausa: 3 }, P = () => bot.cfg.prefisso
@@ -23,5 +22,4 @@ export default bot => {
   bot.cmd(['squadre'], { ...D, gruppo: 1, desc: 'Divide dei nomi in squadre', uso: '2 Marco, Luca, Sara, Anna' }, m => { const n = Math.min(8, Math.max(2, +m.arg[0] || 2)), l = mescola(m.resto.replace(/^\d+\s*/, '').split(',').map(s => s.trim()).filter(Boolean)); if (l.length < n) stop(`Esempio: *${P()}squadre 2 Marco, Luca, Sara, Anna*`); return m.rispondi(Array.from({ length: n }, (_, i) => `*Squadra ${i + 1}*: ${l.filter((_, k) => k % n === i).join(', ')}`).join('\n')) })
   const CONTRARIO = Object.fromEntries([...'abcdefghijklmnopqrstuvwxyz'].map((c, i) => [c, [...'ɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz'][i]]))
   bot.cmd(['capovolgi'], { ...D, desc: 'Scrive sottosopra', uso: 'testo' }, m => { const t = m.resto || m.cit?.testo; if (!t) stop('Scrivi qualcosa.'); return m.rispondi([...taglia(pulisci(t), 500)].reverse().map(c => CONTRARIO[c] || c).join('')) })
-  bot.ogniMessaggio(async m => { if (!m.gruppo || !m.c.on.bestemmiometro || m.raw.key.fromMe) return; const n = (pulisci(m.testo).match(BESTEMMIE) || []).length; if (n) { m.u.bestemmie += n; await m.reagisci('🤬'); if (m.u.bestemmie % 10 === 0) await m.scrivi(`⛪ ${m.tag} è a quota *${m.u.bestemmie}* bestemmie. Serve un prete.`, { menziona: [m.chi] }) } })
 }

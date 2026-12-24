@@ -32,7 +32,7 @@ export class Collegamento {
     su('lid-mapping.update', x => bot.collega(x.lid, x.pn))
     su('messaging-history.set', x => { x.lidPnMappings?.forEach(y => bot.collega(y.lid, y.pn)); bot.storiaArrivata?.(x.messages || []) })
     su('groups.upsert', gs => gs.forEach(g => { bot.mettiGruppo(g); bot.log('gruppo', 'Entrato in ' + g.subject) }))
-    su('groups.update', gs => gs.forEach(g => { const v = bot.gruppi.get(g.id); if (v) bot.mettiGruppo({ ...v, ...g, participants: g.participants?.length ? g.participants : v.participants }) }))
+    su('groups.update', gs => gs.forEach(g => { const v = bot.gruppi.get(g.id); if (!v) return; const { author, authorPn, ...x } = g; if (author) bot.collega(author, authorPn); bot.mettiGruppo({ ...v, ...x, participants: x.participants?.length ? x.participants : v.participants }); if (x.announce === true) bot.vistoChiuso?.(g.id, author) }))
     su('group-participants.update', async e => {
       const g = bot.gruppi.get(e.id) || await bot.gruppo(e.id)
       bot.collega(e.author, e.authorPn); e.participants.forEach(p => { bot.collega(p.id, p.phoneNumber); bot.collega(p.id, p.lid) })
