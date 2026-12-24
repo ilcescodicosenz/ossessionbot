@@ -37,23 +37,25 @@ export class Ai {
   async chiedi(messaggi, { max = 700, caldo = 0.8, foto, extra, voce } = {}) {
     if (!this.attiva) { const e = Error('IA non configurata'); e.spenta = true; throw e }
     let ultimo
-    for (const s of this.chiavi()) {
+    /* le frasi che dice di sua iniziativa le chiede prima a Google, che regala più richieste: così Groq resta libero per chi gli parla */
+    const ordine = this.chiavi(); if (extra && ordine.includes('gemini')) ordine.sort((a, b) => (b === 'gemini') - (a === 'gemini'))
+    for (const s of ordine) {
       if (foto && !SERVIZI[s].occhi) continue
       if (this.fermo[s] > Date.now()) continue
       let modelli; try { modelli = await this.scelti(s) } catch (e) { ultimo = e; this.fermo[s] = Date.now() + this.pausa(e); this.bot.log('ia', `${e.message}, provo il prossimo`); continue }
       const ms = foto ? [...messaggi.slice(0, -1), { role: 'user', content: [{ type: 'text', text: messaggi.at(-1).content }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + foto.toString('base64') } }] }] : messaggi
       /* per parlare nel gruppo servono i modelli che scrivono meglio in italiano; quelli piccoli fanno battute senza senso, quindi lì è meglio una frase pronta */
-      const bravura = m => { const i = [/kimi/, /llama.*70b/, /llama-4/, /qwen/, /gpt-oss-120b/].findIndex(g => g.test(m)); return i < 0 ? 9 : i }, adatti = voce && s === 'groq' ? modelli.filter(m => bravura(m) < 9).sort((a, b) => bravura(a) - bravura(b)) : modelli
+      const bravura = m => { const i = [/kimi/, /llama.*70b/, /llama-4/, /qwen/, /gpt-oss-120b/].findIndex(g => g.test(m)); return i < 0 ? 9 : i }, adatti = voce && s === 'groq' ? modelli.filter(m => bravura(m) < 9).sort((a, b) => bravura(a) - bravura(b)) : extra && !voce && s === 'gemini' ? [...modelli].sort((a, b) => /lite/.test(b) - /lite/.test(a)) : modelli
       for (const model of adatti) {
         const k = s + '|' + model, q = this.resto[k]; if (this.fermo[k] > Date.now()) continue
         if (extra && q?.n < 20 && Date.now() - q.t < 36e5) continue // le ultime richieste del giorno restano per chi parla al bot
         try {
-          const r = await this._http(s, '/chat/completions', { method: 'POST', modello: model, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages: ms, max_tokens: max + 800, temperature: caldo, ...(s === 'groq' && /gpt-oss/.test(model) ? { reasoning_effort: voce ? 'medium' : 'low' } : {}) }) })
+          const r = await this._http(s, '/chat/completions', { method: 'POST', modello: model, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages: ms, max_tokens: max + (s === 'gemini' ? 2500 : 600), temperature: caldo, ...(s === 'groq' && /gpt-oss/.test(model) || s === 'gemini' && /flash|pro/.test(model) ? { reasoning_effort: 'low' } : {}) }) })
           const t = r.choices?.[0]?.message?.content?.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim()
           if (!t) throw Error(SERVIZI[s].nome + ': risposta vuota')
           return t.replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#+\s*(.+)$/gm, '*$1*')
         } catch (e) {
-          ultimo = e; const tutto = e.stato === 401 || !e.stato && !/risposta vuota/.test(e.message); this.fermo[tutto ? s : k] = Date.now() + this.pausa(e)
+          ultimo = e; const lento = /timeout|aborted/i.test(e.message), tutto = e.stato === 401 || !e.stato && !lento && !/risposta vuota/.test(e.message); this.fermo[tutto ? s : k] = Date.now() + (lento ? 12e4 : this.pausa(e))
           this.bot.log('ia', `${e.message} (${model}), provo il prossimo`); if (tutto) break
         }
       }
@@ -73,7 +75,7 @@ export default bot => {
   let cercato = 0; const detto = new Map()
   const ai = bot.ai = new Ai(bot), P = () => bot.cfg.prefisso
   if (bot.lib.reale) { ai_cerca() } function ai_cerca() { setTimeout(() => bot.ai.cercaLocale().then(s => s && bot.log('ia', 'Trovata IA sul computer')), 1500); bot.ogniMinuto(() => { if (Date.now() - cercato > 3e5) { cercato = Date.now(); return bot.ai.cercaLocale() } }) }
-  const spiega = (m, e) => { bot.log('ia', e.message); if (m.gruppo && !e.serveGroq) { if (Date.now() - (bot.iaDetto || 0) > 216e5) { bot.iaDetto = Date.now(); bot.avvisaOwner(e.spenta ? `🧠 Nel gruppo cercano l’IA ma è spenta. Accendila: *${P()}chiaveia*` : `🧠 Ho finito le risposte gratuite dell’IA (${e.message}). Intanto vado avanti con frasi pronte e riprendo da solo.${Object.keys(SERVIZI).filter(k => bot.cfg.ia?.[k]).length < 2 ? `\n\nPer averne molte di più aggiungi anche Google, gratis: apri aistudio.google.com/apikey, crea la chiave e mandamela qui così:\n*${P()}chiaveia* codice` : ''}`) } if (e.piena && Date.now() - (detto.get(m.chat) || 0) > 18e4) { detto.set(m.chat, Date.now()); return m.rispondi(stanco(m.c)) } return m.reagisci('😴') } return m.rispondi(e.spenta ? '🧠 L’intelligenza artificiale non è ancora collegata. ' + (m.owner ? 'Accendila gratis: *' + P() + 'chiaveia*' : 'Ci sta pensando il proprietario.') : e.serveGroq ? '🎙️ Per i vocali serve la chiave Groq (gratuita) nel pannello.' : '😮‍💨 L’IA è al limite in questo momento. Riprova tra un minuto.') }
+  const spiega = (m, e) => { bot.log('ia', e.message); if (m.gruppo && !e.serveGroq) { if (Date.now() - (bot.iaDetto || 0) > 216e5) { bot.iaDetto = Date.now(); bot.avvisaOwner(e.spenta ? `🧠 Nel gruppo cercano l’IA ma è spenta. Accendila: *${P()}chiaveia*` : /timeout|aborted/i.test(e.message) ? '🧠 L’IA in questo momento è lenta a rispondere. Le risposte *non* sono finite e la chiave va bene: intanto uso frasi pronte e riprovo da solo tra un paio di minuti.' : `🧠 Ho finito le risposte gratuite dell’IA per ora (${e.message}). Intanto vado avanti con frasi pronte e riprendo da solo.${Object.keys(SERVIZI).filter(k => bot.cfg.ia?.[k]).length < 2 ? `\n\nPer averne molte di più aggiungi anche Google, gratis: apri aistudio.google.com/apikey, crea la chiave e mandamela qui così:\n*${P()}chiaveia* codice` : ''}`) } if (e.piena && Date.now() - (detto.get(m.chat) || 0) > 18e4) { detto.set(m.chat, Date.now()); return m.rispondi(stanco(m.c)) } return m.reagisci('😴') } return m.rispondi(e.spenta ? '🧠 L’intelligenza artificiale non è ancora collegata. ' + (m.owner ? 'Accendila gratis: *' + P() + 'chiaveia*' : 'Ci sta pensando il proprietario.') : e.serveGroq ? '🎙️ Per i vocali serve la chiave Groq (gratuita) nel pannello.' : '😮‍💨 L’IA è al limite in questo momento. Riprova tra un minuto.') }
   const guida = () => `🧠 L’IA è spenta: *manca la chiave* (è gratis).\n\n*1.* Apri console.groq.com/keys ed entra con Google\n*2.* Premi *Create API Key* e copia il codice che inizia con gsk_\n*3.* Mandamelo *in privato*, mai nel gruppo, così:\n*${P()}chiaveia* codice`
   bot.cmd(['chiaveia', 'attivaia'], { cat: 'proprietario', owner: 1, desc: 'Accende l’IA: mi mandi la chiave gratuita in privato', uso: 'codice' }, async m => {
     const k = String(m.arg[0] || '').trim(), s = /^gsk_\w{20,}$/.test(k) ? 'groq' : /^(AIza[\w-]{25,}|AQ\.[\w.-]{20,})$/.test(k) ? 'gemini' : /^sk-or-[\w-]{20,}$/.test(k) ? 'openrouter' : ''
