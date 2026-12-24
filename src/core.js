@@ -131,7 +131,8 @@ export class Bot {
     /* avvisare tante persone insieme è ciò che fa segnalare un numero: mai due volte di fila senza volerlo davvero */
     if (cont.mentions?.length > 30 && chat.endsWith('@g.us')) {
       const M = this.db.doc('massa', chat), ora = Date.now()
-      if (!auto && ora - (M.t || 0) < 216e5 && !(ora - (M.chiesto || 0) < 12e4)) { M.chiesto = ora; throw new ErroreUtente(`⚠️ Hai già taggato tutti qui ${durata(ora - M.t)} fa. Farlo spesso è la prima causa di scollegamento del numero.\nPer farlo lo stesso riscrivi il comando entro 2 minuti.`) }
+      /* al proprietario non si chiede conferma: lo ha deciso lui */
+      if (!auto && !(this.capoFino > ora) && ora - (M.t || 0) < 216e5 && !(ora - (M.chiesto || 0) < 12e4)) { M.chiesto = ora; throw new ErroreUtente(`⚠️ Hai già taggato tutti qui ${durata(ora - M.t)} fa. Farlo spesso è la prima causa di scollegamento del numero.\nPer farlo lo stesso riscrivi il comando entro 2 minuti.`) }
       M.t = ora; M.chiesto = 0
     }
     return this.accoda(async () => {
@@ -190,7 +191,7 @@ export class Bot {
       const qc = this.lib.normalizeMessageContent(ctx.quotedMessage), qchi = this.id(ctx.participant)
       m.cit = { chi: qchi, testo: this.testoDi(qc) || '', tipo: this.tipoDi(qc), cont: qc, io: this.isIo(qchi), raw: { key: { remoteJid: chat, id: ctx.stanzaId, participant: gruppo ? ctx.participant : undefined, fromMe: this.isIo(qchi) }, message: ctx.quotedMessage } }
     }
-    m.owner = !!k.fromMe || this.isOwner(chi); m.admin = gruppo && (m.owner || this.isAdmin(chat, chi)); m.vip = m.owner || m.admin
+    m.owner = !!k.fromMe || this.isOwner(chi); if (m.owner && !k.fromMe) this.capoFino = Date.now() + 9e4; m.admin = gruppo && (m.owner || this.isAdmin(chat, chi)); m.vip = m.owner || m.admin
     if (gruppo) { m.c = this.chat(chat); m.mb = this.membro(chat, chi) }
     m.u = this.utente(chi); if (raw.pushName && !k.fromMe) m.u.nome = raw.pushName.slice(0, 40)
     m.nome = this.nome(chi)
