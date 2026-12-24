@@ -36,12 +36,11 @@ export const INTERRUTTORI = {
   compleanni: ['Auguri automatici', true],
   resoconto: ['A fine giornata manda i numeri del gruppo', false],
   confessioni: ['Messaggi anonimi (approvati prima da te)', false],
-  bestemmiometro: ['Conta le bestemmie', false],
   interprete: ['Traduce da solo chi scrive in un’altra lingua, e chi gli risponde', false],
   modoadmin: ['Solo gli admin possono usare i comandi', false],
 }
 export const BASE_CHAT = () => ({ on: Object.fromEntries(Object.entries(INTERRUTTORI).map(([k, v]) => [k, v[1]])), punizione: 'warn', maxwarn: 3, prefissi: ['39'], parole: [], muti: {}, attesa: {}, tempadmin: {}, note: {}, risposte: {}, regole: '', testoBenvenuto: '', testoAddio: '', oraDomanda: '18:00', slow: 0, spento: false })
-const BASE_UTENTE = { nome: '', soldi: 100, banca: 0, xp: 0, msg: 0, inv: {}, ob: [], cd: {}, bestemmie: 0 }
+const BASE_UTENTE = { nome: '', soldi: 100, banca: 0, xp: 0, msg: 0, inv: {}, ob: [], cd: {} }
 const BASE_MEMBRO = { msg: 0, oggi: 0, giorno: '', warn: [], ultimo: 0 }
 
 export class ErroreUtente extends Error { }

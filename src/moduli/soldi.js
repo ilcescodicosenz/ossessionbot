@@ -82,7 +82,6 @@ export default bot => {
   bot.cmd(['topoggi'], { ...T, desc: 'Chi ha scritto di più oggi' }, top('📆 *I PIÙ ATTIVI DI OGGI*', (i, c) => me(i, c).giorno === bot.oraLocale().giorno ? me(i, c).oggi : 0, 'messaggi'))
   bot.cmd(['topricchi', 'ricchi'], { ...T, desc: 'I più ricchi' }, top('🤑 *I PIÙ RICCHI*', i => (ut(i).soldi || 0) + (ut(i).banca || 0), d))
   bot.cmd(['toplivelli'], { ...T, desc: 'I livelli più alti' }, top('⭐ *LIVELLI*', i => bot.livello(ut(i).xp || 0).n, '⭐'))
-  bot.cmd(['topbestemmie', 'bestemmietop'], { ...T, desc: 'Se il bestemmiometro è acceso' }, top('🤬 *DA CONFESSARE*', i => ut(i).bestemmie, ''))
   bot.cmd(['rank', 'livello', 'lvl'], { cat: 'classifiche', pausa: 4, desc: 'Il tuo livello', uso: '@persona' }, async m => { const i = m.persona(false) || m.chi, u = bot.utente(i), L = bot.livello(u.xp), img = await bot.carta?.profilo(i, u, L, await bot.foto(i)).catch(() => null), t = `⭐ *${bot.nome(i)}* · livello *${L.n}*\n${L.titolo}\n${barra(L.fatti, L.serve)} ${num(L.fatti)}/${num(L.serve)}`; await m.rispondi(img ? { image: img, caption: t } : t) })
 
   /* coppie */

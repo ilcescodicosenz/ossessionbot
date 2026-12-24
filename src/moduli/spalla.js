@@ -2,7 +2,7 @@
 import { tag, tra, caso, scegli, mescola, taglia } from '../util.js'
 import { DELICATO } from './animatore.js'
 const CATS = new Set(['divertimento', 'relazioni', 'giochi', 'serate', 'unici', 'community', 'classifiche', 'soldi'])
-const NO = new Set(['giochi', 'novita', 'dipingi', 'quadretto', 'fine', 'compra', 'negozio', 'inventario', 'portafoglio', 'deposita', 'preleva', 'bestemmiometro', 'dimmi', 'segnala', 'segnalabuio', 'lasciabuio', 'attacca', 'mossa'])
+const NO = new Set(['giochi', 'novita', 'dipingi', 'quadretto', 'fine', 'compra', 'negozio', 'inventario', 'portafoglio', 'deposita', 'preleva', 'dimmi', 'segnala', 'segnalabuio', 'lasciabuio', 'attacca', 'mossa'])
 /* {n} chi ha usato il comando, {b} un altro del gruppo, {c} il comando */
 const DOPO = {
   coppie: ['{n}, adesso però glielo devi dire. Noi restiamo qui a guardare.', 'Io un caffè insieme lo prenderei, giusto per smentire i numeri. Quando?', 'Segno tutto. Se vi sposate voglio un tavolo vicino al buffet.', '{b}, tu che dici, ci credi a questa coppia?', '{n}, l’hai fatto per scherzo o speravi in un numero più alto?', 'Chi altro ha il coraggio? *{c}* e il nome. Quello vero, non un amico.', 'Il numero è una scusa. La domanda è: vi siete mai scritti in privato?', '{b}, provaci tu adesso, e niente scuse.'],
