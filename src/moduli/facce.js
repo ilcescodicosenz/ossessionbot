@@ -1,10 +1,9 @@
-// I video con le vostre facce: il Gran Premio e lo scanner. Uno alla volta, perché il computer è uno solo.
-import { randomInt } from 'node:crypto'
+// I video con le vostre facce: lo scanner, l'amore e la tombola. Uno alla volta, perché il computer è uno solo.
 import { stop } from '../core.js'
 import { pronto } from '../ffmpeg.js'
-import { gara, scanner, andatura } from '../video.js'
+import { scanner } from '../video.js'
 import { amore, estrazione } from '../video2.js'
-import { tag, scegli, mescola, num, attendi } from '../util.js'
+import { attendi } from '../util.js'
 const VOCI = 'Drammi per nulla|Messaggi scritti e cancellati|Puntualità|Fame in questo momento|Voglia di uscire|Scuse già pronte|Permalosità|Orecchio per i pettegolezzi|Dignità dopo mezzanotte|Resistenza ai vocali|Talento nascosto|Gelosia dichiarata|Gelosia vera|Confusione|Fascino involontario|Capacità di dire di no|Pigrizia|Coraggio in chat|Coraggio dal vivo|Risposte entro un’ora|Batteria sociale|Fiuto per i guai|Memoria per i torti|Romanticismo|Autocontrollo a tavola|Testardaggine'.split('|')
 const VERDETTI = 'Sano come un pesce, ma parla di più|Da tenere lontano dal telefono dopo mezzanotte|Caso raro: ha ragione, ma nessuno lo ascolta|Si consiglia un aperitivo ogni sei ore|Contagioso, ma in senso buono|Nessuna cura conosciuta|Serve riposo. O un messaggio di quella persona|Tutto nella norma, ed è questo che preoccupa|Va preso a piccole dosi|Funziona meglio dopo il caffè|Garanzia scaduta, ma ancora affidabile|Da ricoverare in pizzeria|Guarirà quando arriverà puntuale|Dice «tutto bene» e la macchina ha riso|Prescritta una serata fuori|Pericoloso solo se gli chiedi la strada'.split('|')
 const caso = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return () => { h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0; h = Math.imul(h ^ h >>> 13, 3266489909) >>> 0; return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
@@ -12,15 +11,6 @@ export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎'; let occupato = false; const foto = i => Promise.race([bot.foto(i).catch(() => null), attendi(bot.attesaFoto ?? 3000).then(() => null)]), exe = bot.exeVideo = async () => { if (!bot.lib.reale && !bot.ffmpegPronto) throw Error('video spenti nelle prove'); return (bot.ffmpegPronto || pronto)(t => bot.log('video', t)) }
   const inFila = async f => { for (let i = 0; occupato && i < 60; i++) await attendi(1000); occupato = true; try { return await f() } finally { occupato = false } }
   bot.inFila = inFila
-  /* ========== GRAN PREMIO ========== */
-  bot.cmd(['granpremio', 'garavideo', 'corriamo'], { cat: 'serate', gruppo: 1, pausa: 40, desc: 'La gara in video con le vostre facce: vince il più fortunato' }, m => bot.tavolo(m, { nome: 'gran premio', min: 2, max: 8, emo: '🏁', testo: '🏁 *GRAN PREMIO*\nCorrono le vostre facce, in video. Otto posti in griglia.\nPrimo *600*, secondo *300*, terzo *100* gemme.' }, async g => {
-    clearTimeout(g.timer); g.timer = setTimeout(() => { if (g.vivo()) g.via() }, 18e4); g.timer.unref?.(); const chi = mescola([...g.p.keys()]), ordine = mescola(chi), base = 7.6 + randomInt(12) / 10, tempi = new Map(); let t = base; ordine.forEach((i, k) => { if (k) t += (8 + randomInt(k < 3 ? 45 : 90)) / 100; tempi.set(i, t) })
-    const premi = [600, 300, 100], arrivo = () => { ordine.slice(0, 3).forEach((i, k) => { bot.utente(i).soldi += premi[k]; bot.utente(i).xp += 30 - k * 8 }) }, dett = `🏁 *ORDINE D’ARRIVO*\n${ordine.map((i, k) => `${['🥇', '🥈', '🥉'][k] || k + 1 + '.'} ${tag(i)}${k ? `  +${(tempi.get(i) - base).toFixed(2)}s` : `  ${base.toFixed(2)}s`}${premi[k] ? `  *+${premi[k]}* ${d}` : ''}`).join('\n')}\n\nRivincita: *${P()}granpremio*`; let video = null
-    try {
-      await bot.manda(m.chat, '🏁 Motori accesi. Sto girando la gara, un attimo.', { auto: true }); video = await inFila(async () => { const e = await exe(), l = await Promise.all(chi.map(async i => ({ id: i, nome: bot.nome(i), foto: await foto(i) }))), p = await bot.carta.pista(l), facce = await Promise.all(l.map((x, k) => bot.carta.corridore(x.foto, x.id, x.nome, p.lato, k))), r = caso(m.chat + Date.now()), dati = i => l.find(x => x.id === i), fin = await bot.carta.traguardo(ordine.map((i, k) => ({ ...dati(i), tempo: base.toFixed(2) + ' secondi', dietro: '+' + (tempi.get(i) - base).toFixed(2) }))); return gara(e, { pista: p.img, facce, y: p.y, finale: fin, da: 20, lungo: 636 - p.lato, partenza: 2, corse: chi.map(i => andatura(tempi.get(i), r)), sec: 2 + tempi.get(ordine[Math.min(2, ordine.length - 1)]) + .35 }) })
-    } catch (e) { bot.log('errore', 'gran premio: ' + e.message) } if (!g.vivo()) return; g.via(); arrivo()
-    await bot.manda(m.chat, video ? { video, mimetype: 'video/mp4', caption: '🏁 Guardatela fino in fondo. Il risultato arriva tra poco.' } : '🏁 La telecamera si è rotta, ma il fotofinish c’è.', { auto: true }); await attendi(video ? bot.attesaGara ?? 16000 : 0); await bot.manda(m.chat, dett, { menziona: ordine, auto: true }); const v = ordine[0]; await bot.emetti('vittoria', { ...m, chi: v, u: bot.utente(v) })
-  }))
   /* le due facce che si cercano; torna null se il video non si può fare */
   bot.videoAmore = async (a, b, p, frase) => { try { return await inFila(async () => { const e = await exe(), [fa, fb] = await Promise.all([foto(a), foto(b)]); return amore(e, await bot.carta.scenaAmore({ a: { id: a, nome: bot.nome(a), foto: fa }, b: { id: b, nome: bot.nome(b), foto: fb }, p, frase })) }) } catch (e) { if (bot.lib.reale) bot.log('errore', 'video amore: ' + e.message); return null } }
   /* i numeri della tombola, con la voce italiana del computer se c'è. Se il computer è lento lascia perdere: il gioco non aspetta */
