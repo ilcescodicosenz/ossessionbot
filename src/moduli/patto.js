@@ -7,7 +7,7 @@ export default bot => {
   bot.pattoAttivo = chat => { if (bot.bacheca(chat)) return false; const c = bot.chat(chat); return !c.spento && (c.patto?.on ?? !!c.on.animatore) }
   const capo = chat => bot.membri(chat).find(i => bot.isOwner(i) && !bot.isIo(i)), nomeCapo = chat => { const i = capo(chat); return i ? tag(i) : `*${bot.cfg.creatore || 'il proprietario'}*` }
   const staff = chat => bot.admin(chat).filter(i => !bot.isIo(i) && !bot.isOwner(i))
-  const testo = chat => `🛡️ *REGOLE PER GLI ADMIN*\n\n*1. Di notte non si accetta nessuno.*\nDi giorno si entra liberamente. La sera, quando il bot si spegne, per entrare serve l’approvazione: *le richieste non si toccano*. Se entra qualcuno che spamma, a bot spento nessuno lo ferma. Le guarda ${nomeCapo(chat)} il giorno dopo.\n\n*2. Nessuno toglie nessuno senza il permesso di ${nomeCapo(chat)}.*\nPrima lo si tagga qui e si spiega il perché. Decide lui.\n\n*3. Chi spamma link lo toglie il bot.*\nNon serve che lo faccia un admin.\n\nValgono per tutti gli admin, vecchi e nuovi.`
+  const testo = chat => `🛡️ *REGOLE PER GLI ADMIN*\n\n*1. Di notte non si accetta nessuno.*\nDi giorno si entra liberamente. La sera, quando il bot si spegne, per entrare serve l’approvazione: *le richieste non si toccano*. Se entra qualcuno che spamma, a bot spento nessuno lo ferma. Le guarda ${nomeCapo(chat)} il giorno dopo.\n\n*2. Nessuno toglie nessuno senza il permesso di ${nomeCapo(chat)}.*\nPrima lo si tagga qui e si spiega il perché. Decide lui.\n\n*3. Chi spamma link lo toglie il bot.*\nNon serve che lo faccia un admin.\n\n*4. Il gruppo non si chiude mai.*\nNiente «solo gli amministratori possono scrivere», nemmeno di notte: devono poter scrivere tutti. Se qualcuno lo chiude, il bot lo riapre.\n\nValgono per tutti gli admin, vecchi e nuovi.`
   const ricorda = (chat, nuovi) => { const c = capo(chat), l = nuovi || staff(chat); return bot.manda(chat, `${testo(chat)}\n\n${nuovi ? `👑 Benvenuto tra gli admin: ${nuovi.map(tag).join(' ')}` : l.map(tag).join(' ')}`.trim(), { menziona: [...new Set([...(c ? [c] : []), ...l])], auto: true }) }
 
   bot.cmd(['regoleadmin', 'regolestaff'], { ...A, admin: 1, pausa: 20, desc: 'Le regole per gli admin, ricordate ogni tot giorni', uso: 'ogni 2 21:00 (oppure off)' }, async m => {
@@ -16,8 +16,25 @@ export default bot => {
     const n = /^ogni\s+(\d{1,2})\b/.exec(a)?.[1], h = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/.exec(m.resto); if (!n && !h || n && (+n < 1 || +n > 30)) stop(`Così: *${P()}regoleadmin ogni 2 21:00*, oppure *on* / *off*`); if (n) d.ogni = +n; if (h) d.ora = h[1].padStart(2, '0') + ':' + h[2]; d.on = true; return m.rispondi(`🛡️ Le ricordo ogni *${d.ogni}* ${d.ogni === 1 ? 'giorno' : 'giorni'} alle *${d.ora}*.`)
   })
   const giorni = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5)
-  bot.ricordaPatto = async () => { const l = bot.oraLocale(); for (const id of bot.gruppi.keys()) { if (!bot.pattoAttivo(id) || !staff(id).length) continue; const d = D(bot.chat(id)), [h, mi] = d.ora.split(':').map(Number), ora = l.h * 60 + l.min, q = h * 60 + mi; if (ora < q || ora > q + 150 || bot.partite.has(id) || d.g && giorni(d.g, l.giorno) < d.ogni) continue; d.g = l.giorno; await ricorda(id) } }
+  /* le regole sono cambiate: si ripetono alla prima occasione */
+  const VERSIONE = 2
+  bot.ricordaPatto = async () => { const l = bot.oraLocale(); for (const id of bot.gruppi.keys()) { if (!bot.pattoAttivo(id) || !staff(id).length) continue; const d = D(bot.chat(id)); if (d.v !== VERSIONE) { d.v = VERSIONE; d.g = ''; bot.db.tocca('chat', id) } const [h, mi] = d.ora.split(':').map(Number), ora = l.h * 60 + l.min, q = h * 60 + mi; if (ora < q || ora > q + 150 || bot.partite.has(id) || d.g && giorni(d.g, l.giorno) < d.ogni) continue; d.g = l.giorno; await ricorda(id) } }
   bot.ogniMinuto(() => bot.ricordaPatto())
+
+  /* ---------- il gruppo resta aperto a tutti ---------- */
+  const colpa = new Map(), prova = new Map(), detto = new Map()
+  bot.sempreAperto = chat => !bot.bacheca(chat) && !bot.chat(chat).spento && (bot.chat(chat).patto?.aperto ?? bot.pattoAttivo(chat))
+  /** chi l'ha chiuso, se WhatsApp lo dice; poi si riapre dopo pochi secondi */
+  bot.vistoChiuso = (chat, da) => { if (da) colpa.set(chat, bot.id(da)); setTimeout(() => bot.riapriGruppo(chat).catch(e => bot.guasto('riapertura', e)), bot.attesaApri ?? 4000).unref?.() }
+  bot.riapriGruppo = async chat => {
+    const g = bot.gruppi.get(chat), c = bot.chat(chat), ora = Date.now(); if (!g?.announce || !bot.sempreAperto(chat) || (c.chiusoFino || 0) > ora || (prova.get(chat) || 0) > ora) return false; const a = colpa.get(chat); prova.set(chat, ora + 3e4)
+    if (!bot.ioAdmin(chat)) { const l = bot.oraLocale(), d = D(c); if (d.avvisoChiuso !== l.giorno && l.h >= 8) { d.avvisoChiuso = l.giorno; bot.db.tocca('chat', chat); await bot.avvisaOwner(`🔒 *${g.subject}* è chiuso: scrivono solo gli admin. Io non sono admin e non posso riaprirlo.\nFammi admin, oppure aprilo tu dalle impostazioni del gruppo.`) } return false }
+    try { await bot.sock.groupSettingUpdate(chat, 'not_announcement') } catch (e) { prova.set(chat, ora + 6e5); bot.log('errore', 'riapertura gruppo: ' + e.message); return false }
+    g.announce = false; colpa.delete(chat); prova.delete(chat); delete c.chiusoFino; bot.db.tocca('chat', chat); bot.log('gruppo', 'Riaperto ' + g.subject); if ((detto.get(chat) || 0) > ora) return true; detto.set(chat, ora + 6e5)
+    const altri = a && !bot.isIo(a) && !bot.isOwner(a) ? a : null; await bot.manda(chat, altri ? `🔓 Riaperto: possono scrivere *tutti*.\n\n${tag(altri)}, il gruppo non si chiude mai ai soli admin, nemmeno di notte.` : '🔓 Il gruppo era rimasto chiuso ai soli admin. L’ho riaperto: possono scrivere *tutti*.', { menziona: altri ? [altri] : [], auto: true }); return true
+  }
+  bot.ogniMinuto(async () => { for (const [id, g] of bot.gruppi) if (g.announce) await bot.riapriGruppo(id) })
+  bot.cmd(['sempreaperto', 'maichiuso'], { ...A, owner: 1, desc: 'Se qualcuno chiude il gruppo ai soli admin, il bot lo riapre', uso: 'on' }, async m => { const a = pulisci(m.arg[0]); if (['on', 'off'].includes(a)) { D(m.c).aperto = a === 'on'; if (a === 'on') { delete m.c.chiusoFino; await bot.riapriGruppo(m.chat) } } return m.rispondi(bot.sempreAperto(m.chat) ? `🔓 Attivo: il gruppo resta aperto a tutti. Se qualcuno lo chiude, lo riapro.\nPer spegnerlo: *${P()}sempreaperto off*` : `🔒 Spento: se il gruppo viene chiuso, resta chiuso.\nPer accenderlo: *${P()}sempreaperto on*`) })
 
   /* ---------- togliere qualcuno: decide il proprietario ---------- */
   const concessi = new Map(), K = (c, i) => c + '|' + i
