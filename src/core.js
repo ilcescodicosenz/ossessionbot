@@ -37,6 +37,7 @@ export const INTERRUTTORI = {
   resoconto: ['A fine giornata manda i numeri del gruppo', false],
   confessioni: ['Messaggi anonimi (approvati prima da te)', false],
   bestemmiometro: ['Conta le bestemmie', false],
+  interprete: ['Traduce da solo chi scrive in un’altra lingua, e chi gli risponde', false],
   modoadmin: ['Solo gli admin possono usare i comandi', false],
 }
 export const BASE_CHAT = () => ({ on: Object.fromEntries(Object.entries(INTERRUTTORI).map(([k, v]) => [k, v[1]])), punizione: 'warn', maxwarn: 3, prefissi: ['39'], parole: [], muti: {}, attesa: {}, tempadmin: {}, note: {}, risposte: {}, regole: '', testoBenvenuto: '', testoAddio: '', oraDomanda: '18:00', slow: 0, spento: false })
@@ -74,7 +75,7 @@ export class Bot {
 
   utente(id) { return this.db.doc('utente', this.id(id), BASE_UTENTE) }
   membro(chat, id) { return this.db.doc('membro', chat + '|' + this.id(id), BASE_MEMBRO) }
-  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } return c }
+  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.conInterprete) { c.conInterprete = 1; c.on.interprete = !!c.on.animatore } if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } return c }
   /** i messaggi che partono da soli: solo dove un admin li ha accesi, mai nelle bacheche delle community */
   daSolo(id, k) { const c = this.chat(id), g = this.gruppi.get(id); return !!(c.on[k] && !c.spento && !c.on.modoadmin && g && !this.bacheca(id) && !g.announce) }
   nome(id) { const u = this.db.leggi('utente', this.id(id)); return u?.profilo?.nome || u?.nome || (this.numero(id) ? '+' + this.numero(id).slice(0, -4) + '••••' : 'utente') }
