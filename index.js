@@ -14,7 +14,7 @@ import { lib, Collegamento } from './src/wa.js'
 import { tieni } from './src/sveglio.js'
 
 const radice = dirname(fileURLToPath(import.meta.url)), dati = join(radice, 'dati')
-const { cfg, salva } = apriConfig(join(dati, 'impostazioni.json'), join(radice, 'fondatore.json'))
+const { cfg, salva, pulisciFile } = apriConfig(join(dati, 'impostazioni.json'), join(radice, 'fondatore.json'))
 const db = new Archivio(dati)
 const bot = carica(new Bot({ db, cfg, lib, salvaCfg: salva }))
 bot.cartella = radice
@@ -36,6 +36,9 @@ srv.listen(porta, '127.0.0.1', () => {
 setInterval(() => bot.battito(), 20000)
 /* dice al guardiano che è vivo; se si pianta davvero, il guardiano lo riaccende */
 setInterval(() => { try { process.send?.('vivo') } catch { } }, 15000)
+/* un proprietario tolto si cancella dai file e dall'archivio, qualche secondo dopo il collegamento */
+const scorda = () => { for (const n of pulisciFile()) { bot.scorda(n); bot.log('proprietario', 'Numero tolto da tutti i file') } }
+scorda(); bot.ogniMinuto(scorda)
 if (db.ripristinato) setTimeout(() => bot.avvisaOwner?.(db.ripristinato === 'vuoto' ? '🛟 L’archivio era rovinato e non c’erano copie: sono ripartito da zero. Il file vecchio è conservato nella cartella dati.' : `🛟 L’archivio era rovinato: sono ripartito dalla copia *${db.ripristinato}*. Il file vecchio è conservato.`), 60000)
 db.suErrore = e => bot.guasto('salvataggio', e)
 bot.sveglio = si => tieni(si, t => bot.log('sveglio', t)); if (cfg.tieniSveglio !== false) bot.sveglio(true)

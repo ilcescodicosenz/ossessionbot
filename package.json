@@ -1,6 +1,6 @@
 {
   "name": "ossession-bot",
-  "version": "3.33.1",
+  "version": "3.33.2",
   "description": "Ossession Bot - il bot WhatsApp per i gruppi italiani",
   "type": "module",
   "main": "index.js",
