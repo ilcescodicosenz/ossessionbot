@@ -21,7 +21,7 @@ export function pannello(bot, wa, radice) {
     'GET gruppi': () => ({ interruttori: Object.fromEntries(Object.entries(INTERRUTTORI).map(([k, v]) => [k, v[0]])), gruppi: [...bot.gruppi.values()].map(g => { const s = bot.chat(g.id); return { id: g.id, nome: g.subject, membri: g.participants?.length || 0, admin: bot.ioAdmin(g.id), voce: bot.voce?.(g.id) || '', on: s.on, spento: s.spento, punizione: s.punizione, maxwarn: s.maxwarn } }).sort((a, b) => b.membri - a.membri) }),
     'POST gruppo': ({ id, chiave, valore }) => {
       if (!bot.gruppi.has(id)) throw Error('gruppo sconosciuto'); const s = bot.chat(id)
-      if (Object.hasOwn(INTERRUTTORI, chiave)) { s.on[chiave] = !!valore; bot.db.tocca('chat', id); if (chiave === 'animatore') { s.voce = 1; if (valore) bot.db.doc('anima', id).muto = 0 } } else if (chiave === 'spento') s.spento = !!valore; else if (chiave === 'punizione' && ['elimina', 'warn', 'kick'].includes(valore)) s.punizione = valore; else throw Error('impostazione sconosciuta'); return { ok: 1 }
+      if (Object.hasOwn(INTERRUTTORI, chiave)) { s.on[chiave] = !!valore; bot.db.tocca('chat', id); if (chiave === 'animatore') { if (valore) bot.db.doc('anima', id).muto = 0 } } else if (chiave === 'spento') s.spento = !!valore; else if (chiave === 'punizione' && ['elimina', 'warn', 'kick'].includes(valore)) s.punizione = valore; else throw Error('impostazione sconosciuta'); return { ok: 1 }
     },
     'POST config': x => {
       const t = (k, n) => { if (typeof x[k] === 'string' && x[k].trim()) c()[k] = x[k].trim().slice(0, n) }
