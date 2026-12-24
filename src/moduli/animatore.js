@@ -50,7 +50,7 @@ const TEMI = ['una domanda secca e curiosa su appuntamenti o rapporti', 'una pro
 const INT = 'Qual è la prima cosa che noti in una persona?|Un’occasione che rimpiangi?|Quando hai mentito l’ultima volta?|Cosa ti fa arrabbiare subito?|Il gesto più romantico che hai fatto?|Chi in questo gruppo ti incuriosisce di più?|Una cosa che nessuno qui sa di te?|Qual è la tua peggiore abitudine?|Per cosa lasceresti tutto domani?|Cosa cerchi davvero in questo gruppo?'.split('|')
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', S = { cat: 'serate', gruppo: 1 }, corsa = new Set(), D = c => bot.db.doc('anima', c, { n: 0, t: 0, g: '', oggi: 0, ignorati: 0, seg: 0, spunti: [] })
-  bot.animaAttesa = () => tra(3000, 8000); bot.animaSola = 75000
+  bot.animaAttesa = () => tra(3000, 8000); bot.animaSola = 75000; bot.animaZitti = 2
   const sole = new Map()
   /* «sta scrivendo…» come chiunque altro */
   const scrivendo = async (chat, t) => { if (!bot.animaAttesa()) return; try { await bot.sock.sendPresenceUpdate?.('composing', chat); await attendi(Math.min(6000, 900 + t.length * 45)); await bot.sock.sendPresenceUpdate?.('paused', chat) } catch { } }
@@ -66,10 +66,10 @@ LIMITI. Se chiedono, dici che sei un bot. Non inventare fatti su nessuno. Punzec
     const l = bot.oraLocale(), s = (bot.storico.get(chat) || []).slice(-25).join('\n')
     return pulita(await bot.ai.chiedi([{ role: 'system', content: anima(chat) }, { role: 'user', content: `Sono le ${l.ora}. Ultimi messaggi:\n${(s || '(nessuno)').slice(-3000)}\n\n${cosa}` }], { max: 160, caldo: 1, extra }))
   }
-  const parla = async (chat, t, menziona = [], spinta, cita) => { const a = D(chat); a.t = Date.now(); a.n = 0; bot.haDetto?.(chat, t); if (spinta !== 0) a.oggi++; if (spinta) a.ignorati++; const s = bot.storico.get(chat) || []; s.push(`${bot.cfg.nome}: ${t}`); bot.storico.set(chat, s.slice(-300)); bot.animaDetto?.(chat, t); await scrivendo(chat, t); await bot.manda(chat, t, { menziona, rispondi: cita }) }
+  const parla = async (chat, t, menziona = [], spinta, cita) => { const a = D(chat); a.t = Date.now(); a.n = 0; bot.haDetto?.(chat, t); if (spinta !== 0) a.oggi++; if (spinta) a.ignorati++; bot.log('voce', `${taglia((bot.gruppi.get(chat)?.subject || '').normalize('NFKC'), 22)}: ${taglia(t.replace(/\s+/g, ' '), 80)}`); const s = bot.storico.get(chat) || []; s.push(`${bot.cfg.nome}: ${t}`); bot.storico.set(chat, s.slice(-300)); bot.animaDetto?.(chat, t); await scrivendo(chat, t); await bot.manda(chat, t, { menziona, rispondi: cita }) }
   /* servono a chi, nel bot, vuole parlare con la stessa voce */
   bot.pensa = pensa; bot.dice = (chat, t, menziona, cita) => parla(chat, t, menziona, undefined, cita); bot.livelloAnima = c => c.anima || 'sempre'
-  bot.giaLetto = chat => { D(chat).letto = Date.now() }; bot.zittoFino = chat => D(chat).muto || 0
+  bot.ultimaVoce = chat => D(chat).t || 0; bot.giaLetto = chat => { D(chat).letto = Date.now() }; bot.zittoFino = chat => D(chat).muto || 0
   const una = async (chat, f) => { if (corsa.has(chat)) return; corsa.add(chat); try { await f() } catch (e) { bot.log('ia', 'animatore: ' + e.message) } finally { corsa.delete(chat) } }
   /* prima l'IA; se è spenta o ha finito il limite, una frase pronta: il bot non resta mai muto */
   const frase = async (chat, cosa, riserva, extra) => {
@@ -96,11 +96,13 @@ LIMITI. Se chiedono, dici che sei un bot. Non inventare fatti su nessuno. Punzec
       if (!az.length && !/RISPONDI|REAGISCI|SALTA/i.test(t) && t.length < 220) az = [['RISPONDI', nuovi.at(-1), t]]
     } catch (e) { bot.animaIA = { t: Date.now(), ok: 0, x: e.message }; bot.log('ia', 'uso una frase pronta: ' + e.message) }
     if (!bot.animaIA?.ok || !bot.ai?.attiva) { if (piano) return; const x = [...nuovi].reverse().find(y => y.vero && pronta(c, y.testo)) || nuovi.at(-1); let f = x.vero ? chiama ? chiamata(c, x.testo) : pronta(c, x.testo) : ''; if (!f && a.giri % 2 === 0) f = infila(c); if (f && !(a.dette ??= []).includes(f)) { a.dette = [...a.dette, f].slice(-14); az = [['RISPONDI', x, f]] } else az = caso(3) === 0 ? [['REAGISCI', x, scegli(['😂', '👀', '🔥', '💀', '🤝'])]] : [] }
+    /* due giri di fila senza dire niente: stavolta parla comunque, è lì per questo */
+    if (!az.some(x => x[0] === 'RISPONDI') && !piano && (a.zitti = (a.zitti || 0) + 1) >= bot.animaZitti) { const x = [...nuovi].reverse().find(y => y.vero && pronta(c, y.testo)) || nuovi.at(-1); let f = ''; for (let i = 0; i < 8 && !f; i++) { const y = x.vero && !i && pronta(c, x.testo) || infila(c); if (!(a.dette ??= []).includes(y)) f = y } if (f) { a.dette = [...a.dette, f].slice(-14); az = [['RISPONDI', x, f]] } }
     let detto = false; for (const [k, x, t] of az.slice(0, 2)) {
       if (k === 'REAGISCI') { const e = /\p{Extended_Pictographic}(?:\ufe0f|\u200d\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/u.exec(t)?.[0]; if (e) await bot.manda(chat, { react: { text: e, key: x.raw.key } }, { urgente: true }).catch(() => { }); continue }
-      const p = pulita(t); if (!p || detto || (a.dette2 ??= []).includes(p)) continue; detto = true; a.dette2 = [...a.dette2, p].slice(-20); a.parlati = [...new Set([...(a.parlati || []), x.chi])].slice(-200)
-      /* cita il messaggio solo quando serve a capire a chi parla */
-      const ultimo = (viste.get(chat) || []).filter(y => !y.io).at(-1); await parla(chat, p, [], undefined, ultimo === x && caso(3) ? undefined : x.raw)
+      const p = pulita(t); if (!p || detto || (a.dette2 ??= []).includes(p)) continue; detto = true; a.zitti = 0; a.dette2 = [...a.dette2, p].slice(-20); a.parlati = [...new Set([...(a.parlati || []), x.chi])].slice(-200)
+      /* cita sempre il messaggio a cui risponde: così si capisce con chi parla */
+      await parla(chat, p, [], undefined, x.raw)
     }
     const dopo = (viste.get(chat) || []).filter(x => x.t > a.letto && !x.io); if (dopo.length) programma(chat, detto)
   }
@@ -116,7 +118,7 @@ LIMITI. Se chiedono, dici che sei un bot. Non inventare fatti su nessuno. Punzec
   /* si infila nel discorso, continua se gli danno corda, risponde quando lo nominano */
   bot.ogniMessaggio(async m => {
     if (!m.gruppo || m.raw.key.fromMe || !m.testo || m.testo.startsWith(P()) || !bot.daSolo(m.chat, 'animatore')) return; const a = D(m.chat), L = liv(m.c); nuovoGiorno(a); const torna = a.ult && Date.now() - Math.max(a.ult, a.t) > 45 * 6e4; a.n++; a.ignorati = 0; a.ult = Date.now(); sola(m.chat)
-    if (/\b(zitto|basta|taci|stai zitto|smettila|hai rotto)\b/.test(pulisci(m.testo)) && (/\bbot\b/.test(pulisci(m.testo)) || m.cit?.io)) { a.muto = Date.now() + 72e5; bot.animaFerma(m.chat); await m.rispondi(scegli(['Va bene, mi offendo in silenzio. Ci sentiamo tra due ore.', 'Ricevuto. Vado a parlare con il frigorifero, almeno lui ascolta.', 'Due ore di silenzio. Poi però mi manchi tu.'])); return false }
+    if (/\b(zitto|basta|taci|stai zitto|smettila|hai rotto)\b/.test(pulisci(m.testo)) && (/\bbot\b/.test(pulisci(m.testo)) || m.cit?.io)) { const n = m.vip ? 120 : 10; a.muto = Date.now() + n * 6e4; bot.animaFerma(m.chat); await m.rispondi(scegli(m.vip ? ['Va bene, mi offendo in silenzio. Ci sentiamo tra due ore.', 'Ricevuto. Vado a parlare con il frigorifero, almeno lui ascolta.', 'Due ore di silenzio. Poi però mi mancate.'] : ['Dieci minuti di pausa, poi torno. Per zittirmi di più serve un admin.', 'Va bene, dieci minuti. Conto i secondi.'])); return false }
     if (a.muto > Date.now() || L.vivo) return
     if (bot.partite.has(m.chat) || !sveglio(ora()) || m.citati.some(i => bot.isIo(i)) || m.cit?.io || Date.now() - Number(m.raw.messageTimestamp) * 1000 > 9e4) return
     if (/(ahah|hahah|😂|🤣){1,}/i.test(m.testo) && caso(14) === 0 && Date.now() - (a.r || 0) > 3e5) { a.r = Date.now(); return m.reagisci(scegli(['😂', '💀', '🔥', '👀'])) }
@@ -129,7 +131,7 @@ LIMITI. Se chiedono, dici che sei un bot. Non inventare fatti su nessuno. Punzec
     bot.animaUltima = una(m.chat, async () => {
       await attendi(bot.animaAttesa()); if (bot.partite.has(m.chat) || teso(m.chat)) return
       const t = await frase(m.chat, chiamato ? `${m.nome} ti ha appena nominato. Rispondi a tono.` : segue ? 'Hai parlato poco fa. Se gli ultimi messaggi rispondono a te o al tuo argomento continua il discorso, altrimenti SALTA.' : torna ? `${m.nome} è il primo a scrivere dopo un bel po’ di silenzio. Accoglilo a modo tuo e aggancialo a quello che ha scritto.` : `Entra nel discorso così: ${scegli(MOSSE)}. Deve venire voglia di risponderti.`, () => chiamato ? chiamata(m.c, m.testo) : segue ? facile : facile || (L.pronto ? infila(m.c) : ''), !chiamato)
-      if (entra && !t) { a.n = Math.floor(L.ogni / 2); return } if (!t) { if (segue) a.seg++; return } sola(m.chat); a.seg = entra && !segue && !chiamato ? 0 : a.seg + 1; await parla(m.chat, t, [], entra ? undefined : 0, chiamato ? m.raw : undefined)
+      if (entra && !t) { a.n = Math.floor(L.ogni / 2); return } if (!t) { if (segue) a.seg++; return } sola(m.chat); a.seg = entra && !segue && !chiamato ? 0 : a.seg + 1; await parla(m.chat, t, [], entra ? undefined : 0, m.raw)
     })
   })
   /* riaccende la chat quando si spegne */
@@ -155,9 +157,14 @@ LIMITI. Se chiedono, dici che sei un bot. Non inventare fatti su nessuno. Punzec
   const elenco = chat => bot.membri(chat).filter(i => !bot.isIo(i) && !bot.db.leggi('utente', i)?.noTag)
   const vivi = chat => bot.membri(chat).filter(i => !bot.isIo(i) && !bot.db.leggi('utente', i)?.noTag && Date.now() - (bot.db.leggi('membro', chat + '|' + i)?.ultimo || 0) < 2 * 864e5)
   bot.ogniMinuto(() => bot.anima())
+  /* nei gruppi del proprietario il bot parla da solo di serie: si accende una volta, poi comanda chi lo spegne */
+  bot.accendiVoce = () => { for (const [id, g] of bot.gruppi) { if (bot.bacheca(id) || !g.participants?.length) continue; const c = bot.chat(id); if (c.voce || !bot.membri(id).some(i => bot.isOwner(i))) continue; c.voce = 1; c.on.animatore = c.on.serate = true; D(id).muto = 0; bot.db.tocca('chat', id); bot.log('voce', `Accesa in ${g.subject}`) } }
+  bot.ogniMinuto(() => bot.accendiVoce())
+  /** perché parla o perché tace, in una riga: lo mostra il pannello */
+  bot.voce = id => { const g = bot.gruppi.get(id), c = bot.chat(id), a = D(id), L = liv(c), q = t => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: bot.cfg.fuso }); return bot.bacheca(id) ? 'È la bacheca della community: qui non scrive mai da solo.' : c.spento ? 'Tace: il bot è spento in questo gruppo.' : !c.on.animatore ? 'Tace: la voce «animatore» qui sotto è spenta.' : c.on.modoadmin ? 'Tace: è acceso «modoadmin».' : g?.announce ? 'Tace: il gruppo è chiuso ai soli admin.' : a.muto > Date.now() ? `Tace fino alle ${q(a.muto)}: gli hanno scritto «bot basta».` : !sveglio(ora(), L) ? 'Dorme: riprende alle 9.' : a.oggi >= L.max ? 'Per oggi ha già parlato abbastanza.' : `Parla da solo.${a.t ? ` Ultima volta alle ${q(a.t)}, oggi ${a.oggi || 0}.` : ''}${!bot.ai?.attiva ? ' L’IA è spenta: usa frasi pronte.' : bot.animaIA && !bot.animaIA.ok ? ' L’IA è al limite gratuito: usa frasi pronte.' : ''}` }
   bot.cmd(['animatore', 'interagisci'], { cat: 'admin', gruppo: 1, admin: 1, desc: 'Quanto il bot parla da solo: poco, medio, tanto, scatenato, sempre', uso: 'sempre' }, m => {
-    const a = pulisci(m.arg[0]); if (LIVELLI[a]) { m.c.on.animatore = m.c.on.serate = true; m.c.anima = a } else if (['off', 'on'].includes(a)) m.c.on.animatore = m.c.on.serate = a === 'on'; else if (a) stop(`Scegli: *${P()}animatore poco*, *medio*, *tanto*, *scatenato*, *sempre* oppure *off*`)
-    return m.rispondi(m.c.on.animatore ? `🗣️ Qui parlo da solo: *${m.c.anima || 'sempre'}*, fino a ${liv(m.c).max} volte al giorno.\n${liv(m.c).sveglia ? `Se il gruppo dorme lo sveglio con un avviso a tutti, al massimo ${liv(m.c).sveglia === 1 ? 'una volta' : 'due volte'} al giorno.\n` : ''}Se nessuno mi risponde ${liv(m.c).insiste || 2} volte di fila mi fermo. Se rompo troppo: «bot basta» e taccio due ore.${bot.ai?.attiva ? `\n\n🧠 Per stare nel discorso leggo gli ultimi messaggi con l’IA.${bot.animaIA && !bot.animaIA.ok ? ' *Adesso è al limite gratuito*: vado avanti con frasi pronte.' : ''}` : `\n\n🧠 Senza IA uso frasi pronte. Accendila: *${P()}chiaveia*`}\n\n${stato(m.c, D(m.chat))}*${P()}animatore poco · medio · tanto · scatenato · sempre · off*` : `🤐 Parlo solo se mi chiamate. Per riaccendermi: *${P()}animatore medio*`)
+    const a = pulisci(m.arg[0]); if (LIVELLI[a]) { m.c.on.animatore = m.c.on.serate = true; m.c.anima = a; D(m.chat).muto = 0 } else if (['off', 'on'].includes(a)) { m.c.on.animatore = m.c.on.serate = a === 'on'; if (a === 'on') D(m.chat).muto = 0 } else if (a) stop(`Scegli: *${P()}animatore poco*, *medio*, *tanto*, *scatenato*, *sempre* oppure *off*`)
+    return m.rispondi(m.c.on.animatore ? `🗣️ Qui parlo da solo: *${m.c.anima || 'sempre'}*, fino a ${liv(m.c).max} volte al giorno.\n${liv(m.c).sveglia ? `Se il gruppo dorme lo sveglio con un avviso a tutti, al massimo ${liv(m.c).sveglia === 1 ? 'una volta' : 'due volte'} al giorno.\n` : ''}Se nessuno mi risponde ${liv(m.c).insiste || 2} volte di fila mi fermo. Se rompo troppo: «bot basta»: taccio due ore se lo dice un admin, dieci minuti se lo dice un altro.${bot.ai?.attiva ? `\n\n🧠 Per stare nel discorso leggo gli ultimi messaggi con l’IA.${bot.animaIA && !bot.animaIA.ok ? ' *Adesso è al limite gratuito*: vado avanti con frasi pronte.' : ''}` : `\n\n🧠 Senza IA uso frasi pronte. Accendila: *${P()}chiaveia*`}\n\n${stato(m.c, D(m.chat))}*${P()}animatore poco · medio · tanto · scatenato · sempre · off*` : `🤐 Parlo solo se mi chiamate. Per riaccendermi: *${P()}animatore medio*`)
   })
   bot.cmd(['zittoovunque', 'zitto'], { cat: 'proprietario', owner: 1, desc: 'Ferma i messaggi automatici in tutti i gruppi' }, m => { let n = 0; for (const id of bot.gruppi.keys()) { const c = bot.chat(id); if (c.on.animatore || c.on.serate) n++; c.on.animatore = c.on.serate = c.on.domanda = c.on.resoconto = false } bot.db.salva(); return m.rispondi(`🤐 Non scrivo più da solo in nessun gruppo${n ? ` (era acceso in ${n})` : ''}. Dove mi vuoi, scrivi lì *${P()}animatore medio*.`) })
   /* ---------- cancella ciò che il bot ha scritto nelle bacheche delle community ---------- */

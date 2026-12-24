@@ -20,14 +20,14 @@ const SINGOLI = ['Oggi l’aura di {a} è a *{x}%*. Qualcuno sa cosa è successo
 /* giochi senza risposte segrete: qui può improvvisare con l'IA */
 const LIBERI = new Set(['ruotamatta', 'villa', 'thriller', 'avventura', 'pallate', 'nascondino', 'navale', 'palio', 'mercante', 'tombola', 'setteemezzo', 'pacchi', 'minoranza', 'staffetta', 're', 'ultimo', 'scrigno', 'asta', 'chidivoi', 'cincin'])
 export default bot => {
-  const P = () => bot.cfg.prefisso, stato = new Map(), viste = new WeakSet(), S = c => { let x = stato.get(c); if (!x) stato.set(c, x = { t: 0, dette: [], da: 0, ini: Date.now() }); return x }
+  const P = () => bot.cfg.prefisso, stato = new Map(), viste = new WeakSet(), S = c => { let x = stato.get(c); if (!x) stato.set(c, x = { t: 0, dette: [], da: 0, ini: Date.now() - bot.spalla.iniziativa + 9e4 }); return x }
   bot.spalla = { gap: 40000, attesa: [4000, 8000], ritmo: [28000, 50000], iniziativa: 25 * 6e4 }
   const puo = chat => bot.daSolo(chat, 'animatore') && ['sempre', 'scatenato', 'tanto'].includes(bot.livelloAnima(bot.chat(chat))) && bot.zittoFino(chat) < Date.now() && !(bot.storico.get(chat) || []).slice(-6).some(x => DELICATO.test(x))
   const libero = i => !bot.isIo(i) && !bot.db.leggi('utente', i)?.noTag, mb = (c, i) => bot.db.leggi('membro', c + '|' + i)
   /* chi ha scritto da poco, così il bot nomina gente che c'è */
   const presenti = (chat, senza = [], ore = 6) => bot.membri(chat).filter(i => libero(i) && !senza.includes(i) && Date.now() - (mb(chat, i)?.ultimo || 0) < ore * 36e5)
   const una = (chat, l, d) => { const s = S(chat), altri = presenti(chat, [d.chi]), b = d.b && libero(d.b) ? d.b : altri.length ? scegli(altri) : null, buone = l.filter(x => b || !x.includes('{b}')), f = scegli(buone.filter(x => !s.dette.includes(x)).length ? buone.filter(x => !s.dette.includes(x)) : buone); s.dette = [...s.dette, f].slice(-25); return f.replaceAll('{n}', d.nome).replaceAll('{b}', b ? bot.nome(b) : '').replaceAll('{c}', P() + (d.c || '')) }
-  const dillo = async (chat, cosa, riserva) => { let t = ''; if (cosa && bot.ai?.attiva) try { t = await bot.pensa(chat, cosa) } catch { /* frase pronta */ } t ||= riserva(); if (t) { S(chat).t = Date.now(); await bot.dice(chat, t) } }
+  const dillo = async (chat, cosa, riserva, cita) => { let t = ''; if (cosa && bot.ai?.attiva) try { t = await bot.pensa(chat, cosa) } catch { /* frase pronta */ } t ||= riserva(); if (t) { S(chat).t = Date.now(); await bot.dice(chat, t, [], cita) } }
   const dopo = (ms, f) => { const t = setTimeout(() => { bot.spallaUltima = f().catch(e => bot.log('errore', 'spalla: ' + e.message)) }, ms); t.unref?.(); return t }
 
   /* ---------- dopo un comando ---------- */
@@ -36,7 +36,7 @@ export default bot => {
     if (g) { if (!viste.has(g)) { viste.add(g); segui(m.chat, g, d) } return } if (s.presto || Date.now() - s.t < bot.spalla.gap) return; s.presto = 1
     const u = bot.ultimaUscita?.get(m.chat), esito = u && Date.now() - u.t < 30000 ? taglia(u.x.replace(/[*_~]/g, '').replace(/\s+/g, ' '), 260) : ''
     dopo(tra(...bot.spalla.attesa), async () => { s.presto = 0; if (bot.partite.has(m.chat) || !puo(m.chat)) return; const tipo = c.cat === 'relazioni' || /amore|coppi|fusione|odio|fidanzat|cotta|legam/.test(c.nome) ? 'coppie' : c.cat === 'divertimento' ? 'scherzi' : c.cat === 'soldi' ? 'soldi' : c.cat === 'classifiche' ? 'classifiche' : 'altro'
-      await dillo(m.chat, `${m.nome} ha appena usato il tuo comando ${P()}${c.nome}${esito ? ` ed è uscito: «${esito}»` : ''}. Non ripetere il risultato: commentalo come farebbe un amico al tavolo, su un dettaglio preciso, e chiudi mettendo in mezzo ${d.b ? bot.nome(d.b) : 'un’altra persona della chat'} con una domanda o una sfida a cui viene facile rispondere.`, () => una(m.chat, DOPO[tipo], d)) })
+      await dillo(m.chat, `${m.nome} ha appena usato il tuo comando ${P()}${c.nome}${esito ? ` ed è uscito: «${esito}»` : ''}. Non ripetere il risultato: commentalo come farebbe un amico al tavolo, su un dettaglio preciso, e chiudi mettendo in mezzo ${d.b ? bot.nome(d.b) : 'un’altra persona della chat'} con una domanda o una sfida a cui viene facile rispondere.`, () => una(m.chat, DOPO[tipo], d), m.raw) })
   })
 
   /* ---------- durante la partita ---------- */
@@ -52,7 +52,7 @@ export default bot => {
   /* ---------- parte lui, anche se nessuno usa i comandi ---------- */
   bot.iniziativa = async () => {
     const l = bot.oraLocale(); if (l.h < 10) return; for (const id of bot.gruppi.keys()) {
-      if (!puo(id) || bot.partite.has(id)) continue; const s = S(id), ora = Date.now(); if (ora - s.ini < bot.spalla.iniziativa || ora - s.t < 5 * 6e4) continue; const p = mescola(presenti(id, [], 12)); if (!p.length) continue; s.ini = ora + tra(0, 10) * 6e4
+      if (!puo(id) || bot.partite.has(id)) continue; const s = S(id), ora = Date.now(); if (ora - s.ini < bot.spalla.iniziativa || ora - Math.max(s.t, bot.ultimaVoce(id)) < 5 * 6e4) continue; const p = mescola(presenti(id, [], 12)); if (!p.length) continue; s.ini = ora + tra(0, 10) * 6e4
       const L = p.length > 1 && caso(3) ? COPPIE : SINGOLI, f = scegli(L.filter(x => !s.dette.includes(x))) || scegli(L); s.dette = [...s.dette, f].slice(-25); const men = f.includes('{b}') ? p.slice(0, 2) : p.slice(0, 1); s.t = ora
       await bot.dice(id, f.replaceAll('{a}', tag(men[0])).replaceAll('{b}', tag(men[1] || men[0])).replace('{x}', tra(7, 99)), men)
     }
