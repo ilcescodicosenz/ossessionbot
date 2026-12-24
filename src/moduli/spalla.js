@@ -21,7 +21,7 @@ const SINGOLI = ['Oggi l’aura di {a} è a *{x}%*. Qualcuno sa cosa è successo
 const LIBERI = new Set(['ruotamatta', 'villa', 'thriller', 'avventura', 'pallate', 'nascondino', 'navale', 'palio', 'mercante', 'tombola', 'setteemezzo', 'pacchi', 'minoranza', 'staffetta', 're', 'ultimo', 'scrigno', 'asta', 'chidivoi', 'cincin'])
 export default bot => {
   const P = () => bot.cfg.prefisso, stato = new Map(), viste = new WeakSet(), S = c => { let x = stato.get(c); if (!x) stato.set(c, x = { t: 0, dette: [], da: 0, ini: Date.now() - bot.spalla.iniziativa + 9e4 }); return x }
-  bot.spalla = { gap: 40000, attesa: [4000, 8000], ritmo: [28000, 50000], iniziativa: 25 * 6e4 }
+  bot.spalla = { gap: 150000, attesa: [4000, 8000], ritmo: [45000, 80000], iniziativa: 50 * 6e4 }
   const puo = chat => bot.daSolo(chat, 'animatore') && ['sempre', 'scatenato', 'tanto'].includes(bot.livelloAnima(bot.chat(chat))) && bot.zittoFino(chat) < Date.now() && !(bot.storico.get(chat) || []).slice(-6).some(x => DELICATO.test(x))
   const libero = i => !bot.isIo(i) && !bot.db.leggi('utente', i)?.noTag, mb = (c, i) => bot.db.leggi('membro', c + '|' + i)
   /* chi ha scritto da poco, così il bot nomina gente che c'è */
@@ -43,7 +43,7 @@ export default bot => {
   const segui = (chat, g, d) => {
     let n = 0, prima = Date.now(); const s = S(chat), giro = () => dopo(tra(...bot.spalla.ritmo), async () => {
       if (bot.partite.get(chat) !== g || !puo(chat)) return; const attivi = [...(g.dentro || [])].filter(libero), scritto = (s.ult || 0) > prima; prima = Date.now(); const apre = g.apre?.(), b = scegli([...attivi.filter(i => i !== d.chi), null]), q = { ...d, b }
-      if (++n > 6 || s.muti >= 2) return; s.muti = scritto ? 0 : (s.muti || 0) + 1; if (Date.now() - s.t < bot.spalla.gap / 2) return giro()
+      if (++n > 3 || s.muti >= 2) return; s.muti = scritto ? 0 : (s.muti || 0) + 1; if (Date.now() - s.t < bot.spalla.gap / 4) return giro()
       const L = apre ? ENTRATA : scritto ? TIFO : FERMI; await dillo(chat, !apre && scritto && LIBERI.has(d.c) && caso(2) ? `State giocando a ${P()}${d.c}${attivi.length ? `, in campo: ${attivi.slice(0, 8).map(bot.nome.bind(bot)).join(', ')}` : ''}. Fai il tifoso di parte: una battuta corta su come sta andando, prendendo in giro uno dei giocatori per nome. Non spiegare le regole, non dare risposte né indizi, non dire chi ha vinto.` : '', () => una(chat, L, q)); giro()
     }); s.muti = 0; giro()
   }
