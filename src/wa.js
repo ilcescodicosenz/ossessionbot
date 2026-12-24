@@ -30,7 +30,8 @@ export class Collegamento {
     su('creds.update', saveCreds)
     su('connection.update', u => this.cambio(u))
     su('lid-mapping.update', x => bot.collega(x.lid, x.pn))
-    su('messaging-history.set', x => { x.lidPnMappings?.forEach(y => bot.collega(y.lid, y.pn)); bot.storiaArrivata?.(x.messages || []) })
+    su('messaging-history.set', x => { x.lidPnMappings?.forEach(y => bot.collega(y.lid, y.pn)); bot.chatViste?.(x.chats); bot.storiaArrivata?.(x.messages || []) })
+    su('chats.upsert', l => bot.chatViste?.(l)); su('chats.update', l => bot.chatViste?.(l))
     su('groups.upsert', gs => gs.forEach(g => { bot.mettiGruppo(g); bot.log('gruppo', 'Entrato in ' + g.subject) }))
     su('groups.update', gs => gs.forEach(g => { const v = bot.gruppi.get(g.id); if (!v) return; const { author, authorPn, ...x } = g; if (author) bot.collega(author, authorPn); bot.mettiGruppo({ ...v, ...x, participants: x.participants?.length ? x.participants : v.participants }); if (x.announce === true) bot.vistoChiuso?.(g.id, author) }))
     su('group-participants.update', async e => {
@@ -44,7 +45,7 @@ export class Collegamento {
     })
     su('group.join-request', r => bot.emetti('richiesta', r))
     su('call', cs => Promise.all(cs.map(c => bot.emetti('chiamata', c))))
-    su('messages.upsert', async ({ messages, type }) => { if (type === 'notify') for (const m of messages) bot.ricevi(m).catch(e => bot.guasto('ricevi', e)) })
+    su('messages.upsert', async ({ messages, type }) => { for (const m of messages) bot.chatScritta?.(m); if (type === 'notify') for (const m of messages) bot.ricevi(m).catch(e => bot.guasto('ricevi', e)) })
     su('messages.update', async us => { for (const { key, update } of us) {
       const nuovo = update.message?.editedMessage?.message
       if (nuovo) await bot.emetti('modificato', { key, message: nuovo })
