@@ -30,6 +30,8 @@ export default bot => {
   const punisci = async (m, motivo) => {
     bot.conta.bloccati++; bot.log('protezione', `${m.nome} in ${bot.gruppi.get(m.chat)?.subject || 'gruppo'}: ${motivo}`)
     await bot.cancella(m)
+    /* chi è appena entrato e pubblicizza un altro gruppo è uno spammer: fuori subito, senza i tre avvertimenti */
+    if (motivo === 'link di un altro gruppo' && m.c.punizione !== 'elimina' && bot.pattoAttivo?.(m.chat) && Date.now() - (m.mb.entrato || 0) < 864e5) { const fatto = await bot.azione(m.chat, m.chi, 'remove').then(() => true, () => false); if (fatto) return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link: tolto/a dal bot.`, { menziona: [m.chi] }) }
     if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove').catch(() => { }); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}`, { menziona: [m.chi] }) }
     if (m.c.punizione === 'warn') return bot.ammonisci(m.chat, m.chi, motivo)
   }
