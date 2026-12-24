@@ -13,7 +13,6 @@ const TIPI = { antiaudio: 'audioMessage', antisticker: 'stickerMessage', antifot
 // toglie i trucchi per nascondere i link: caratteri invisibili, spazi attorno ai punti, "punto"
 const smaschera = t => t.normalize('NFKC').replace(/[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g, '')
 const strizza = t => t.replace(/\s*(?:\(|\[)?(?:\bpunto\b|\bdot\b)(?:\)|\])?\s*/gi, '.').replace(/\s*([./])\s*/g, '$1')
-export const BESTEMMIE = /\b(?:porco|porca|dio|madonna|cristo|gesu)\s*(?:il\s*|la\s*)?(?:dio|madonna|cane|porco|porca|maiale|maiala|bestia|ladro|boia|merda|cristo|gesu)\b|\bporcodd?io\b|\bdioca+ne\b|\bdiopor+co\b|\bporcamadonna\b/g
 
 export default bot => {
   /* --- punizioni --- */
