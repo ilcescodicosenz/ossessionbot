@@ -55,7 +55,9 @@ export default bot => {
   bot.autoAggiorna = async () => {
     const l = bot.oraLocale(), s = bot.db.doc('sistema', 'auto')
     if (s.avviso && l.h >= 9 && l.h < 23) { const t = s.avviso; delete s.avviso; await bot.avvisaOwner(t) }
-    if (!bot.aggiornatore || !bot.cfg.autoAggiorna || occupato || bot.partite.size || bot.buio?.coppie.size || s.giorno === l.giorno || l.h < 4 || l.h > 6) return
+    if (!bot.aggiornatore || !bot.cfg.autoAggiorna || occupato || bot.partite.size || bot.buio?.coppie.size || s.giorno === l.giorno) return
+    /* di notte tra le 4 e le 7; se il PC era spento, di giorno appena il gruppo tace da un quarto d'ora */
+    const quieto = l.h >= 8 && l.h < 23 && Date.now() - bot.avvio > 6e5 && Date.now() - (bot.ultimoMessaggio || 0) > 9e5; if (!(l.h >= 4 && l.h <= 6) && !quieto) return
     s.giorno = l.giorno; await bot.svuota([]).catch(() => { }); occupato = true; let v
     try {
       v = await bot.aggiornatore.cerca(); if (!v.cambiati.length || [s.ko, bot.aggiornatore.salta()].includes(v.id)) return
@@ -64,7 +66,8 @@ export default bot => {
     } catch (e) { if (v) s.ko = v.id; bot.log('errore', 'aggiornamento automatico: ' + e.message) } finally { occupato = false }
   }
   bot.esci ??= c => process.exit(c); bot.ogniMinuto(() => bot.autoAggiorna())
-  bot.cmd(['autoaggiorna'], { ...O, desc: 'Accende o spegne l’aggiornamento automatico', uso: 'off' }, m => { const a = pulisci(m.arg[0]); if (['on', 'off'].includes(a)) { bot.cfg.autoAggiorna = a === 'on'; bot.salvaCfg() } return m.rispondi(`${bot.cfg.autoAggiorna ? '🟢 Controllo ogni notte e mi aggiorno da solo.' : '🔴 Aggiornamento automatico spento.'}\nSubito: *${P()}aggiorna*`) })
+  bot.cmd(['tienisveglio', 'nondormire'], { ...O, desc: 'Finché il bot è acceso il PC non va in sospensione', uso: 'off' }, m => { const a = pulisci(m.arg[0]); if (['on', 'off'].includes(a)) { bot.cfg.tieniSveglio = a === 'on'; bot.salvaCfg(); bot.sveglio?.(a === 'on') } return m.rispondi(bot.cfg.tieniSveglio === false ? `😴 Il PC può andare in sospensione da solo, e allora il bot si ferma.\nPer evitarlo: *${bot.cfg.prefisso}tienisveglio on*` : `☕ Finché sono acceso il PC *non va in sospensione da solo*. Lo schermo può spegnersi.\n\nNon posso evitarlo se lo spegni tu, se chiudi il coperchio del portatile o se Windows si riavvia per gli aggiornamenti.\nPer toglierlo: *${bot.cfg.prefisso}tienisveglio off*`) })
+  bot.cmd(['autoaggiorna'], { ...O, desc: 'Accende o spegne l’aggiornamento automatico', uso: 'off' }, m => { const a = pulisci(m.arg[0]); if (['on', 'off'].includes(a)) { bot.cfg.autoAggiorna = a === 'on'; bot.salvaCfg() } return m.rispondi(`${bot.cfg.autoAggiorna ? '🟢 Controllo una volta al giorno e mi aggiorno da solo, di notte o quando il gruppo tace.' : '🔴 Aggiornamento automatico spento.'}\nSubito: *${P()}aggiorna*`) })
   bot.cmd(['tornaindietro'], { ...O, desc: 'Rimette la versione di prima dell’ultimo aggiornamento' }, async m => { try { bot.aggiornatore.indietro() } catch (e) { stop('⚠️ ' + e.message) } await m.rispondi('⏪ Rimessa la versione di prima. Mi riavvio.'); bot.db.doc('sistema', 'riavvio', { chat: m.pv || m.chat, t: Date.now() }); bot.db.salva(); setTimeout(() => bot.esci(77), 1500) })
   bot.cmd(['diagnosi', 'controllo'], { ...O, pausa: 10, desc: 'Controlla da solo cosa non va' }, m => {
     const g = [...bot.gruppi.values()], no = g.filter(x => !bot.ioAdmin(x.id)), er = bot.registro.filter(r => r.tipo === 'errore' && Date.now() - r.t < 864e5), mb = Math.round(process.memoryUsage().rss / 1048576)

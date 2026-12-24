@@ -65,7 +65,8 @@ export class Collegamento {
       const nb = this.sock.user?.id?.split(/[:@]/)[0]; if (nb && bot.cfg.numeroBot !== nb) { bot.cfg.numeroBot = nb; bot.salvaCfg() }
       if (this.sock.user?.lid) bot.collega(this.sock.user.id, this.sock.user.lid)
       bot.log('collega', '✅ Collegato a WhatsApp')
-      for (const g of Object.values(await this.sock.groupFetchAllParticipating())) bot.mettiGruppo(g)
+      let gg; for (let k = 0; k < 4 && !gg; k++) try { gg = await this.sock.groupFetchAllParticipating() } catch (e) { bot.log('gruppo', 'non riesco a leggere i gruppi, riprovo: ' + e.message); await new Promise(r => setTimeout(r, 4000 * (k + 1))) }
+      for (const g of Object.values(gg || {})) bot.mettiGruppo(g)
       bot.log('gruppo', bot.gruppi.size + ' gruppi caricati')
       await bot.emetti('collegato')
     }
