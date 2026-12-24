@@ -1,6 +1,6 @@
 {
- "versione": "3.42.0",
- "novita": "Il video dell'amore (.amore), la tombola in video con la voce, il film della settimana ogni domenica sera (.filmsettimana), menu più corto con solo le cose belle",
+ "versione": "3.42.1",
+ "novita": "L'IA risponde più in fretta con la chiave Google, e se è solo lenta il bot non dice più che le risposte sono finite",
  "file": {
   "LEGGIMI.txt": "1c40a77d24a938957775e1d9691156953eae476606fa6d1a3cb093ad29e08f33",
   "avvia.sh": "05b85ee79f796449af4982f6589fcc3548e22493b8a17e3ebc8f50587a307165",
@@ -27,12 +27,12 @@
   "media/robot.jpg": "92e6c7b3f525365b6081d5914809129e1714cf66d0dc66321f1223b0e97f2d3a",
   "media/serate.jpg": "13fa9d0e59792c61335b3a0d890fc3af76702e59a840a43d0f3e797d80ec4d35",
   "media/soldi.jpg": "8668f2b40e946d1c8cb523a7630d332c55e67dd194bc445ab85345e7ccd810b2",
-  "package.json": "586294f9929e36b2cf732153ce9a88d70c5ce605d31abc3125b61ed4e05e5982",
+  "package.json": "365e6cf963d030470e4057fc1fe9c67e613f71418ff85287a3b05cc6d08f7354",
   "prove/controllo.js": "5480fa00c051f65be62a943459db5d5385edde0436d9f6948cabf50fcd603160",
   "prove/prova.js": "0e0080c823e1f358965317bf79435f807de1ffda29792448ff994416fd3f69c6",
   "prove/versione.js": "cde7fbbfe6d7edd28382f0200b3e076e2a4f79cfa0892af4765879b803126c3f",
   "src/aggiorna.js": "090e0155e182e45dee49761cddf1317a1a4478f6ab9b3d13b7ddbff2a28e6bc7",
-  "src/ai.js": "3962bf382c0c4a476af708e362dc8926cdc8b2666ba3e8bcfa2bc7184abe62e2",
+  "src/ai.js": "9d83251a48a92869c570da46178f7cb89a2d1efd6bdc6c4b2b6762aa7f8a5afc",
   "src/bestemmie.js": "4e71253b3a609e46be528f2caaf2bab8c35934f98b59c18174b6ae1879b29280",
   "src/carica.js": "81b16e976509d2a1a6cb6380e9a76ecc77ff7b8a196f79c9163bdce3d7cb5148",
   "src/carta.js": "fac7d8cdbefa36ab77f88e0c0099ea5e0752c0c5242fe5fcc6c2deef4e09a59c",
