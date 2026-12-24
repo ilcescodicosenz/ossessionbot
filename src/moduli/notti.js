@@ -87,7 +87,7 @@ export default bot => {
   const mostra = async (m, foto, t, men = []) => { const i = await foto?.catch(() => null); return bot.manda(m.chat, i ? { image: i, caption: t, ...(men.length ? { mentions: men.map(x => bot.jidMenzione(m.chat, x)) } : {}) } : t, { menziona: men, auto: true }) }
   const dice = (m, t, men = []) => bot.manda(m.chat, t, { menziona: men, auto: true })
   /* si entra come a tombola: io, .io o una reazione. A chi non ha gemme offre il banco */
-  const tavolo = async (m, { nome, sec = bot.ENTRATA, costo = 0, max = 30, min = 2, emo, testo, foto }, inizia) => {
+  const tavolo = bot.tavolo = async (m, { nome, sec = bot.ENTRATA, costo = 0, max = 30, min = 2, emo, testo, foto }, inizia) => {
     const parti = async () => { if (g.fase) return; if (g.p.size < min) { for (const [i, v] of g.p) bot.utente(i).soldi += v; g.via(); return dice(m, `${emo} Servono almeno ${min} persone. ${costo ? 'Gemme restituite.' : 'Sarà per la prossima.'}`) } g.fase = 1; await inizia(g) }, g = bot.gara(m, sec, parti); Object.assign(g, { nome, p: new Map(), fase: 0, piatto: 0, apre: () => !g.fase })
     const entra = x => { if (g.p.has(x.chi)) return true; if (g.p.size >= max) return false; const v = Math.min(costo, x.u.soldi) === costo ? costo : 0; x.u.soldi -= v; g.piatto += costo; g.p.set(x.chi, v); return true }
     g.testo = async (x, t) => { if (!g.fase) { if (t === 'via' && (x.chi === m.chi || bot.isIo(m.chi) && g.p.has(x.chi)) && g.p.size >= min) { clearTimeout(g.timer); return parti() } if (vuole(t)) await x.reagisci(entra(x) ? emo : '🚫'); return } await g.gioca?.(x, t) }; if (!bot.isIo(m.chi)) entra(m)
