@@ -17,7 +17,7 @@ export default bot => {
   bot.tombolaPausa = 13000
   const testo = (c, u) => '```' + c.map(r => r.map(n => n ? (u.has(n) ? '●'.padStart(2) : String(n).padStart(2)) : ' ·').join(' ')).join('\n') + '```'
   bot.cmd(['tombola', 'tombolata'], { cat: 'serate', gruppo: 1, pausa: 20, desc: 'La tombola con la smorfia: ambo, terno e via' }, async m => {
-    const g = bot.gara(m, 75, () => inizia()), gio = new Map(), offerti = new Set(), tardi = new Set(), usciti = new Set(); let sacco = mescola(Array.from({ length: 90 }, (_, i) => i + 1)), fase = 0, piatto = 500, partita = false
+    const g = bot.gara(m, bot.ENTRATA, () => inizia()), gio = new Map(), offerti = new Set(), tardi = new Set(), usciti = new Set(); let sacco = mescola(Array.from({ length: 90 }, (_, i) => i + 1)), fase = 0, piatto = 500, partita = false
     const entra = x => { if (gio.has(x.chi)) return false; if (gio.size >= 80) return null; if (x.u.soldi < COSTO) offerti.add(x.chi); else { x.u.soldi -= COSTO; piatto += COSTO } gio.set(x.chi, cartella()); return true }
     const vedi = async x => { const c = gio.get(x.chi); if (!c) return; const img = await bot.carta?.tombola(x.nome, c, usciti).catch(() => null), t = `🎟️ *Cartella di ${x.nome}*`; await x.rispondi(img ? { image: img, caption: t } : `${t}\n${testo(c, usciti)}`) }
     g.testo = async (x, t) => { 
@@ -40,7 +40,7 @@ export default bot => {
       await bot.manda(m.chat, `🔢 ${n.map(x => `*${x}* ${S[x - 1]}`).join('\n🔢 ')}${vinti.length ? '\n\n' + vinti.map(([nome, v, p]) => `🎉 *${nome.toUpperCase()}!* ${v.map(tag).join(' ')} · +${num(p)} ${d}${v.length > 1 ? ' a testa' : ''}`).join('\n') : ''}\n\n${fine ? `🏁 Finita in ${usciti.size} numeri. Rivincita? *${P()}tombola*` : `Usciti ${usciti.size}, si gioca per: *${PREMI[fase][0].toLowerCase()}*`}`, { menziona: vinti.flatMap(x => x[1]), auto: true }); if (!fine) prossimo()
     }
     if (!bot.isIo(m.chi)) entra(m)
-    const avviso = setTimeout(() => { if (g.vivo() && !partita) bot.manda(m.chat, `🎟️ Mancano 30 secondi. ${gio.size === 1 ? 'Dentro c’è solo' : `Dentro siete *${gio.size}*:`} ${[...gio.keys()].map(i => bot.nome(i)).join(', ') || 'nessuno'}.\nChi manca scriva *io*.`).catch(() => { }) }, 45000); avviso.unref?.()
-    g.annuncio = (await m.scrivi(`🎟️ *TOMBOLA!* Apre ${m.nome}\n\nScrivi *io*, o metti una reazione a questo messaggio, e hai la cartella (${COSTO} ${d}, tutte nel piatto).\nQuando sei dentro ti rispondo con 🎟️\n\nIl banco ci mette 500 ${d}. Si parte tra 75 secondi.`))?.key?.id
+    const avviso = setTimeout(() => { if (g.vivo() && !partita) bot.manda(m.chat, `🎟️ Mancano 30 secondi. ${gio.size === 1 ? 'Dentro c’è solo' : `Dentro siete *${gio.size}*:`} ${[...gio.keys()].map(i => bot.nome(i)).join(', ') || 'nessuno'}.\nChi manca scriva *io*.`).catch(() => { }) }, (bot.ENTRATA - 30) * 1000); avviso.unref?.()
+    g.annuncio = (await m.scrivi(`🎟️ *TOMBOLA!* Apre ${m.nome}\n\nScrivi *io*, o metti una reazione a questo messaggio, e hai la cartella (${COSTO} ${d}, tutte nel piatto).\nQuando sei dentro ti rispondo con 🎟️\n\nIl banco ci mette 500 ${d}. Si parte tra ${bot.ENTRATA} secondi.`))?.key?.id
   })
 }
