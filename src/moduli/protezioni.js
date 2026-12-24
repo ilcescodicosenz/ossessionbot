@@ -21,6 +21,7 @@ export default bot => {
     const c = bot.chat(chat), w = bot.membro(chat, id)
     w.warn = w.warn.filter(x => Date.now() - x.t < 30 * 864e5); w.warn.push({ t: Date.now(), motivo, da })
     if (w.warn.length >= c.maxwarn && bot.ioAdmin(chat) && !bot.isAdmin(chat, id)) {
+      if (await bot.chiedePermesso(chat, da, id, 'kick', `${c.maxwarn} avvertimenti su ${c.maxwarn}. ${motivo}`)) { w.warn.pop(); return }
       w.warn = []; await bot.azione(chat, id, 'remove'); bot.log('espulso', `${bot.nome(id)}: ${motivo}`)
       return bot.manda(chat, `🚫 ${tag(id)} rimosso: ${c.maxwarn} avvertimenti su ${c.maxwarn}.\n📝 Ultimo motivo: ${motivo}`, { menziona: [id] })
     }
