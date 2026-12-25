@@ -55,4 +55,223 @@ export default bot => {
     try {
       const parole = frase.split(/\s+/).slice(0, 8)
       const paroleRicerca = parole.map(p => `(title:${p} OR creator:${p})`).join(' AND ')
-      const q = `collection:netlabels AND mediatype:
+      const q = `collection:netlabels AND mediatype:audio AND licenseurl:*creativecommons* AND ${paroleRicerca}`
+      const endpoint = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent(q) +
+        '&fl[]=identifier&fl[]=title&fl[]=creator&rows=10&sort[]=downloads%20desc&output=json'
+      const risultati = (await bot.prendi(endpoint))?.response?.docs || []
+      for (const voce of risultati.slice(0, 3)) {
+        if (!/^[a-z0-9._-]{1,120}$/i.test(voce.identifier || '') ||
+          !somiglianza(frase, [voce.title, voce.creator].flat().join(' '))) continue
+        // dentro un album si manda solo la traccia chiesta, mai la prima che capita
+        const chiavi = pulisci([voce.creator].flat().join(' ')).split(/\s+/), titolo = parole.filter(p => !chiavi.includes(p))
+
+        const info = await bot.prendi('https://archive.org/metadata/' + encodeURIComponent(voce.identifier))
+        const meta = info?.metadata || {}
+        const licenza = meta.licenseurl || meta.license_url || ''
+        if (!licenzaValida(licenza)) continue
+        const mp3 = (info.files || []).filter(f =>
+          /\.mp3$/i.test(f.name || '') &&
+          Number(f.size) >= 1e6 &&
+          Number(f.size) <= LIMITE_AUDIO &&
+          !/64kb/i.test(f.format || '')
+        )
+        const file = mp3.find(f => titolo.length && titolo.every(p => pulisci(`${f.title || ''} ${f.name}`).includes(p))) || (mp3.length === 1 ? mp3[0] : null)
+        if (!file) continue
+
+        const parti = file.name.split('/')
+        if (parti.some(p => !p || p === '.' || p === '..')) continue
+        const url = `https://archive.org/download/${encodeURIComponent(voce.identifier)}/${parti.map(encodeURIComponent).join('/')}`
+        const audio = await leggiAudio(await fetch(url, { signal: AbortSignal.timeout(90000) }))
+        if (!audio || !mp3Valido(audio)) continue
+        return {
+          audio,
+          titolo: taglia(file.title || meta.title || voce.title || 'Brano indipendente', 100),
+          artista: taglia([meta.creator, file.artist].flat().filter(Boolean)[0] || 'Artista indipendente', 80),
+          licenza
+        }
+      }
+    } catch (e) {
+      bot.log('musica', 'Archivio musicale non raggiungibile: ' + (e?.message || e))
+    }
+    return null
+  }
+
+  bot.cercaMusicaCompleta = cercaCompleta
+
+  const scaricaConYtDlp = async (query, fonte, timeoutMs = 120000) => {
+    const { execFile } = await import('node:child_process')
+    const { promisify } = await import('node:util')
+    const fs = await import('node:fs/promises')
+    const os = await import('node:os')
+    const path = await import('node:path')
+    const run = promisify(execFile)
+
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ossession-play-'))
+    const outTemplate = path.join(dir, 'brano.%(ext)s')
+
+    try {
+      await run('yt-dlp', [
+        '--no-playlist',
+        '-f', 'bestaudio[ext=m4a]/bestaudio',
+        '-x', '--audio-format', 'mp3',
+        '-o', outTemplate,
+        `${fonte}:${query}`
+      ], { timeout: timeoutMs })
+
+      const files = await fs.readdir(dir)
+      const file = files.find(f => f.startsWith('brano.'))
+      if (!file) return null
+      return await fs.readFile(path.join(dir, file))
+    } catch {
+      return null
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
+    }
+  }
+
+  const scaricaDaApiEsterne = async query => {
+    const endpoints = Array.isArray(bot.cfg?.apiAudio) ? bot.cfg.apiAudio : []
+    for (const base of endpoints) {
+      try {
+        const url = `${base.replace(/\/+$/, '')}?q=${encodeURIComponent(query)}`
+        const res = await fetch(url, { signal: AbortSignal.timeout(30000) })
+        if (!res.ok) continue
+        const data = await res.json().catch(() => null)
+        const audioUrl = data?.audioUrl || data?.url || data?.download
+        if (!audioUrl) continue
+        const buf = await leggiAudio(await fetch(audioUrl, { signal: AbortSignal.timeout(90000) }))
+        if (buf) return buf
+      } catch {
+        continue
+      }
+    }
+    return null
+  }
+
+  const handlerPlay = async m => {
+    if (!m.resto) stop(`🎵 Dimmi cosa mettere, tipo *${bot.cfg.prefisso}play Ozuna Dile Que Tu Me Quieres*`)
+
+    const query = taglia(m.resto.trim(), 120)
+    const link = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+    await m.rispondi(`🎧 *${query}*\n🔗 ${link}\nUn attimo, provo a tirarti fuori il vocale intero...`)
+
+    const tentativi = [
+      {
+        nome: 'archivio libero',
+        avviso: 'Niente di utile lì, provo su YouTube...',
+        run: async () => (await cercaCompleta(query))?.audio || null
+      },
+      {
+        nome: 'YouTube',
+        avviso: 'YouTube ha fatto storie, passo su SoundCloud...',
+        run: () => scaricaConYtDlp(query, 'ytsearch1')
+      },
+      {
+        nome: 'SoundCloud',
+        avviso: 'Nulla pure lì, controllo le API di riserva...',
+        run: () => scaricaConYtDlp(query, 'scsearch1')
+      },
+      {
+        nome: 'API esterne',
+        avviso: null,
+        run: () => scaricaDaApiEsterne(query)
+      }
+    ]
+
+    for (let i = 0; i < tentativi.length; i++) {
+      const t = tentativi[i]
+      const audio = await t.run()
+      if (audio) {
+        const opus = await aOpus(audio, bot.log)
+        if (opus) {
+          await m.scrivi({ audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true })
+          return
+        }
+      }
+      if (t.avviso && i < tentativi.length - 1) {
+        await m.rispondi(`⚠️ ${t.avviso}`)
+      }
+    }
+
+    await m.rispondi('😅 Il link te l’ho lasciato, ma oggi nessuna fonte mi ha mollato il brano intero. Riprova tra un po’ o usa `.playlibera`.')
+  }
+
+  if (bot.comandi.has('play')) {
+    const vecchio = bot.comandi.get('play')
+    vecchio.desc = 'Invia link e vocale intero con fallback tra più fonti'
+    vecchio.uso = 'artista titolo'
+    vecchio.fai = handlerPlay
+  } else {
+    bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia link e vocale intero con fallback tra più fonti', uso: 'artista titolo' }, handlerPlay)
+  }
+
+  bot.cmd(['playlibera'], { cat: 'musica', pausa: 15, desc: 'Cerca e invia un brano intero con licenza Creative Commons', uso: 'artista titolo' }, async m => {
+    if (!m.resto) stop(`🎵 Scrivi artista e titolo. Esempio: *${bot.cfg.prefisso}playlibera artista titolo*`)
+    const brano = await cercaCompleta(m.resto)
+    if (!brano) stop('🎵 Non ho trovato un brano completo con licenza libera. Prova con un altro titolo o con artista e titolo.')
+    await m.rispondi(`🎧 *${brano.titolo}*\n👤 ${brano.artista}\n📜 Licenza: ${brano.licenza}`)
+    const opus = await aOpus(brano.audio, bot.log)
+    await m.scrivi({ audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true })
+  })
+
+  bot.cmd(['anteprima'], { cat: 'musica', pausa: 10, desc: 'Invia l’anteprima breve ufficiale di una canzone', uso: 'artista titolo' }, async m => {
+    if (!m.resto) stop(`🎵 Scrivi artista e titolo. Esempio: *${bot.cfg.prefisso}anteprima artista titolo*`)
+    const risposta = await bot.prendi('https://itunes.apple.com/search?country=IT&media=music&entity=song&limit=1&term=' + encodeURIComponent(m.resto))
+    const brano = risposta?.results?.[0]
+    if (!brano?.previewUrl || !brano.previewUrl.startsWith('https://audio-ssl.itunes.apple.com/')) stop('🎵 Non ho trovato un’anteprima disponibile.')
+    const audio = await leggiAudio(await fetch(brano.previewUrl, { signal: AbortSignal.timeout(15000) }), 8 * 1024 * 1024)
+    if (!audio) stop('🎵 L’anteprima non è disponibile al momento.')
+    await m.rispondi({ audio, mimetype: 'audio/mp4', fileName: `${taglia(brano.trackName || 'anteprima', 80)}.m4a` })
+  })
+
+  bot.cmd(['richiedibrano'], { cat: 'musica', gruppo: 1, pausa: 5, desc: 'Aggiunge una canzone alla coda condivisa del gruppo', uso: 'artista - titolo' }, async m => {
+    const titolo = taglia(m.resto.trim(), 100)
+    if (titolo.length < 3) stop(`🎵 Scrivi artista e titolo. Esempio: *${bot.cfg.prefisso}richiedibrano artista - canzone*`)
+    const coda = m.c.codaMusica ??= []
+    if (coda.some(x => pulisci(x.titolo) === pulisci(titolo))) stop('🎵 Questo brano è già in coda.')
+    if (coda.length >= 20) stop('🎵 La coda è piena (20 brani). Aspetta che partano i prossimi.')
+    coda.push({ titolo, chi: m.chi, richiesto: Date.now() })
+    return m.rispondi(`🎶 Aggiunta alla coda al n. *${coda.length}*: *${titolo}*`)
+  })
+
+  bot.cmd(['coda'], { cat: 'musica', gruppo: 1, desc: 'Mostra la coda musicale condivisa del gruppo' }, m => {
+    const coda = m.c.codaMusica || []
+    const inCorso = m.c.branoInCorso
+    if (!coda.length && !inCorso) return m.rispondi('🎶 La coda è vuota. Aggiungi un brano con *' + bot.cfg.prefisso + 'richiedibrano artista - titolo*')
+    return m.rispondi([
+      inCorso ? `▶️ *ORA IN ASCOLTO:* ${inCorso.titolo}` : '',
+      coda.length ? `🎶 *PROSSIMI BRANI (${coda.length}/20)*\n${coda.slice(0, 20).map((x, i) => `${i + 1}. ${x.titolo}`).join('\n')}` : '🎶 Nessun altro brano in coda.'
+    ].filter(Boolean).join('\n\n'))
+  })
+
+  bot.cmd(['prossimabrano'], { cat: 'musica', gruppo: 1, admin: 1, desc: 'Pubblica il prossimo brano e il link per ascoltarlo' }, m => {
+    const prossimo = m.c.codaMusica?.shift()
+    if (!prossimo) stop(`🎶 La coda è vuota. Aggiungi un brano con *${bot.cfg.prefisso}richiedibrano artista - titolo*`)
+    m.c.branoInCorso = { ...prossimo, voti: {} }
+    return m.rispondi(`🎶 *BRANO SCELTO DAL GRUPPO*\n🎵 ${prossimo.titolo}\n🔎 https://www.youtube.com/results?search_query=${encodeURIComponent(prossimo.titolo)}`)
+  })
+
+  bot.cmd(['branoattuale'], { cat: 'musica', gruppo: 1, desc: 'Mostra il brano scelto e il link per ascoltarlo' }, m => {
+    const brano = m.c.branoInCorso
+    if (!brano) stop('🎶 Il gruppo non ha ancora scelto un brano. Usa *' + bot.cfg.prefisso + 'coda* per vedere le richieste.')
+    return m.rispondi(`🎧 *BRANO SCELTO DAL GRUPPO*\n${brano.titolo}\n\n🔎 https://www.youtube.com/results?search_query=${encodeURIComponent(brano.titolo)}`)
+  })
+
+  bot.cmd(['votabrano'], { cat: 'musica', gruppo: 1, pausa: 3, desc: 'Vota da 1 a 5 il brano attuale', uso: '1–5' }, m => {
+    const brano = m.c.branoInCorso
+    if (!brano) stop('🎶 Non c’è un brano da votare.')
+    const voto = Number(m.arg[0])
+    if (!Number.isInteger(voto) || voto < 1 || voto > 5) stop(`⭐ Vota da 1 a 5. Esempio: *${bot.cfg.prefisso}votabrano 5*`)
+    brano.voti ??= {}
+    brano.voti[bot.id(m.chi)] = voto
+    const voti = Object.values(brano.voti), media = voti.reduce((a, x) => a + x, 0) / voti.length
+    return m.rispondi(`⭐ Voto registrato per *${brano.titolo}*: *${media.toFixed(1)}/5* (${voti.length} ${voti.length === 1 ? 'voto' : 'voti'})`)
+  })
+
+  bot.cmd(['svuotacoda'], { cat: 'musica', gruppo: 1, admin: 1, desc: 'Svuota le richieste in attesa della coda musicale' }, m => {
+    const coda = m.c.codaMusica ??= []
+    const rimossi = coda.length
+    coda.length = 0
+    return m.rispondi(rimossi ? `🧹 Rimossi *${rimossi}* brani in attesa. Il brano attuale non cambia.` : '🎶 La coda era già vuota.')
+  })
+}
