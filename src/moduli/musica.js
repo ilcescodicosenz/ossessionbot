@@ -115,6 +115,7 @@ export default bot => {
 
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ossession-play-'))
     const outTemplate = path.join(dir, 'brano.%(ext)s')
+    const opusPath = path.join(dir, 'vocale.ogg')
 
     try {
       await run(exe, [
@@ -127,10 +128,24 @@ export default bot => {
       const files = await fs.readdir(dir)
       const file = files.find(f => f.startsWith('brano.'))
       if (!file) return null
-      return await fs.readFile(path.join(dir, file))
+
+      const inputPath = path.join(dir, file)
+      await run('ffmpeg', [
+        '-y',
+        '-i', inputPath,
+        '-vn',
+        '-c:a', 'libopus',
+        '-ac', '1',
+        '-ar', '48000',
+        '-b:a', '64k',
+        '-application', 'voip',
+        opusPath
+      ], { timeout: 90000, windowsHide: true })
+
+      return { audio: await fs.readFile(opusPath), pronto: true }
     } catch (e) {
       const msg = `${e?.code || ''} ${e?.stderr || e?.message || e}`.trim().slice(0, 220)
-      bot.log('musica', `yt-dlp (${fonte}) errore: ${msg}`)
+      bot.log('musica', `yt-dlp/ffmpeg (${fonte}) errore: ${msg}`)
       if (onErrore) onErrore(`${fonte}: ${msg}`)
       return null
     } finally {
@@ -164,8 +179,8 @@ export default bot => {
     const link = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
     await m.rispondi(`🎧 *${query}*\n🔗 ${link}\nUn attimo, provo a tirarti fuori il vocale intero...`)
 
-    let ultimoErrore = ''
-    const segnaErrore = err => { ultimoErrore = err }
+    const errori = []
+    const segnaErrore = err => { errori.push(err) }
 
     const tentativi = [
       {
@@ -192,21 +207,21 @@ export default bot => {
 
     for (let i = 0; i < tentativi.length; i++) {
       const t = tentativi[i]
-      const audio = await t.run()
-      if (audio) {
-        const opus = await aOpus(audio, bot.log)
-        if (opus) {
-          await m.scrivi({ audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true })
+      const res = await t.run()
+      if (res) {
+        const audio = res.pronto ? res.audio : await aOpus(res, bot.log)
+        if (audio) {
+          await m.scrivi({ audio, mimetype: 'audio/ogg; codecs=opus', ptt: true })
           return
         }
-        ultimoErrore = 'Conversione aOpus fallita'
+        errori.push(`${t.nome}: Conversione aOpus fallita`)
       }
       if (t.avviso && i < tentativi.length - 1) {
         await m.rispondi(`⚠️ ${t.avviso}`)
       }
     }
 
-    const dettaglio = ultimoErrore ? `\n\nDettaglio tecnico:\n${ultimoErrore}` : ''
+    const dettaglio = errori.length ? `\n\nDettaglio tecnico:\n${errori.join('\n')}` : ''
     await m.rispondi('😅 Il link te l’ho lasciato, ma oggi nessuna fonte mi ha mollato il brano intero. Riprova tra un po’ o usa `.playlibera`.' + dettaglio)
   }
 
@@ -214,6 +229,9 @@ export default bot => {
     const vecchio = bot.comandi.get('play')
     vecchio.desc = 'Invia link e vocale intero con fallback tra più fonti'
     vecchio.uso = 'artista titolo'
+    vecchio.admin = 0
+    vecchio.owner = 0
+    vecchio.capo = 0
     vecchio.fai = handlerPlay
   } else {
     bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia link e vocale intero con fallback tra più fonti', uso: 'artista titolo' }, handlerPlay)
