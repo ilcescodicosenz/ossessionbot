@@ -10,7 +10,7 @@ import * as U from '../src/util.js'
 const G = '1203630@g.us', LID = n => `9900000000${n}@lid`, PN = n => `3933300000${n}@s.whatsapp.net`
 const io = { id: '391110000000:3@s.whatsapp.net', lid: '880000000000@lid' }
 const out = [], az = []; let seq = 0
-const db = new Archivio(':memory:'), cfg = { ...structuredClone(BASE), privatoAltri: true, proprietari: ['393330000010', '393330000015'], fondatori: ['393330000010'] }
+const db = new Archivio(':memory:'), cfg = { ...structuredClone(BASE), privatoAltri: true, avvisaPosta: false, proprietari: ['393330000010', '393330000015'], fondatori: ['393330000010'] }
 const bot = carica(new Bot({ db, cfg, pausa: [0, 0], log: () => { }, lib: { normalizeMessageContent: m => m, qr: async () => Buffer.from('qr'), scarica: async () => globalThis.FOTO } }))
 bot.cartella = mkdtempSync(tmpdir() + '/oss-')
 bot.delGiorno = () => bot.comandi.get('pianob') // sempre lo stesso: il premio del comando del giorno cambierebbe i conti secondo la data
@@ -796,6 +796,20 @@ await T('ossessione: rivista e sindaco', async () => {
     ha(await di(12, 'eleggo 1'), /🙅/); ha(await di(14, 'eleggo 1'), /🗳️/); await rea(11, id, '1️⃣'); await rea(15, id, '2️⃣'); assert.equal(Object.keys(x().voti).length, 3); await rea(15, id, '1️⃣'); out.length = 0; x().fine = 0; await bot.giroComune(); ha(tx(), /ABBIAMO UN SINDACO[\s\S]*\*3\* voti/); assert.equal(x().sin.i, LID(12))
     ha(await di(13, '.legge silenzio'), /solo/); await di(12, '.legge vietato scrivere ok'); ha(tx(), /ORDINANZA n\. 1/); ha(await di(12, '.legge altra'), /Una legge al giorno/); await rea(13, x().sin.idL, '👎'); await rea(14, x().sin.idL, '👍'); ha(await di(13, '.sindaco') + tx(), /50%/); ha(await di(13, '.sfiducia'), /mezza giornata/); x().sin.dal = 0; for (let n = 13, i = 0; x().sin && i < 12; i++, n = n === 13 ? 14 : n === 14 ? 11 : n === 11 ? 15 : n + 1) await di(n, '.sfiducia'); assert(!x().sin, 'non cade mai'); assert.equal(x().fase, 'candidature'); x().fine = 0; out.length = 0; await bot.giroComune(); ha(tx(), /Nessuno si è candidato/); assert(!/undefined|NaN/.test(tx()))
   } finally { bot.oraLocale = vero; bot.foto = bf; bot.daSolo = ds; for (const k of ['rivista', 'comune']) db.elimina(k, G) }
+})
+await T('ego: umore, piano, scherzi da solo', async () => {
+  const ai = bot.ai, bf = bot.foto, st = bot.storico.get(G), tx = () => out.map(o => o.text || o.caption || '').join('\n'); db.elimina('ego', G); db.elimina('verbali', G); bot.foto = async () => null; bot.attesaFoto = 5; { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } }
+  try {
+    const e = bot.ego(G); ha(e, /EGO[\s\S]*fissazioni[\s\S]*piano segreto/); assert.equal(e, bot.ego(G), 'cambia ogni volta'); assert.equal(bot.ego(LID(12)), ''); ha(await di(12, '.cometisenti'), /Umore di oggi/); for (const n of [10, 11, 12, 13, 14, 15]) bot.membro(G, LID(n)).ultimo = Date.now(); bot.storico.set(G, [bot.nome(LID(12)) + ': arrivo tra cinque minuti', bot.nome(LID(13)) + ': ho fame'])
+    let risp = 'Dice cinque minuti, la Protezione Civile prepara le brande'; bot.ai = { attiva: true, chiedi: async () => risp }; const visti = new Set(); for (let k = 0; k < 6; k++) { out.length = 0; const c = await bot.colpoDiTesta(G); if (!c) break; ha(tx(), c === 'tg' ? /EDIZIONE/ : /MULTA/); assert(!out.some(o => o.mentions?.includes(LID(10))), 'mai sul proprietario'); assert(!/undefined/.test(tx())); visti.add(c); if (k === 3) risp = 'Arrestato per spaccio di droga'; if (k > 3) assert(!/spaccio di droga/.test(tx())) } assert.equal(visti.size, 2)
+    bot.storico.set(G, ['A: è morto mio nonno']); assert.equal(await bot.colpoDiTesta(G), false); bot.storico.set(G, Array(15).fill('Anna: pizza')); risp = 'far decidere ad Anna e Luca la pizza migliore'; db.leggi('ego', G).pia = 0; await bot.pianoDiOggi(G); ha(bot.ego(G), /far decidere ad Anna/)
+  } finally { bot.ai = ai; bot.foto = bf; bot.storico.set(G, st || []); db.elimina('ego', G); db.elimina('verbali', G) }
+})
+await T('avviso quando scrivono in privato, e archivia', async () => {
+  const v = cfg.avvisaPosta, ac = bot.archiviaChat, fatte = []; bot.archiviaChat = async j => fatte.push(j); cfg.avvisaPosta = true; try {
+    await di(12, 'ciao, posso entrare?', { dm: 1 }); await U.attendi(10); const a = out.find(o => /Mi ha scritto/.test(o.text || '')); assert(a && bot.isOwner(a.c), 'nessun avviso'); ha(a.text, /posso entrare/); await di(12, 'ci sei', { dm: 1 }); await U.attendi(10); assert(!out.some(o => /Mi ha scritto/.test(o.text || '')), 'due avvisi di fila'); await di(14, '.confessa una cosa mia segreta', { dm: 1 }); await U.attendi(10); assert(!out.some(o => /Mi ha scritto/.test(o.text || '')), 'le confessioni restano segrete')
+    const m0 = bot.manda; bot.manda = async (...z) => { await m0.apply(bot, z); return { key: { id: 'Q1' } } }; await di(13, 'eccomi', { dm: 1 }); await U.attendi(10); bot.manda = m0; ha(await di(10, 'Archivia', { dm: 1, cit: { t: 'avviso', da: io.lid } }), /Archiviata/); assert.deepEqual(fatte, [LID(13)]); assert(!/Archiviata\./.test(await di(10, 'archivia', { dm: 1 })) || fatte.length === 1); ha(await di(10, '.avvisami off', { dm: 1 }), /Non ti avviso/); assert.equal(cfg.avvisaPosta, false); ha(await di(12, '.avvisami on'), /proprietario/)
+  } finally { cfg.avvisaPosta = v; bot.archiviaChat = ac }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)

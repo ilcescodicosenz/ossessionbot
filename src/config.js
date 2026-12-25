@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, copyFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-export const BASE = { nome: 'Ossession Bot', creatore: 'Cesco', proprietari: [], fondatori: [], exFondatori: [], aggiornaDa: 'ilcescodicosenz/ossessionbot/v3', prefisso: '.', fuso: 'Europe/Rome', citta: 'Cosenza', rifiutaChiamate: true, autoAggiorna: true, tieniSveglio: true, archivia: true, privatoAltri: false, privatoRisposte: true, iaPrivato: false, porta: 3330, numeroBot: '', telegram: { token: '', chat: 0, segreto: '', nome: '' }, youtube: '', github: '', ia: { groq: '', gemini: '', openrouter: '' } }
+export const BASE = { nome: 'Ossession Bot', creatore: 'Cesco', proprietari: [], fondatori: [], exFondatori: [], aggiornaDa: 'ilcescodicosenz/ossessionbot/v3', prefisso: '.', fuso: 'Europe/Rome', citta: 'Cosenza', rifiutaChiamate: true, autoAggiorna: true, tieniSveglio: true, archivia: true, privatoAltri: false, privatoRisposte: true, avvisaPosta: true, iaPrivato: false, porta: 3330, numeroBot: '', telegram: { token: '', chat: 0, segreto: '', nome: '' }, youtube: '', github: '', ia: { groq: '', gemini: '', openrouter: '' } }
 /* cambia chi comanda: almeno un fondatore resta sempre; chi viene tolto non rientra dal file fondatore.json */
 export function cambiaProprietari(cfg, lista) {
   const p = [...new Set(lista)], resta = cfg.fondatori.filter(x => p.includes(x)), via = cfg.fondatori.filter(x => !p.includes(x)); if (cfg.fondatori.length && !resta.length) throw Error('Deve restare almeno un fondatore')
