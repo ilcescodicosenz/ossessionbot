@@ -4,7 +4,7 @@ import { tag, pulisci, taglia, scegli } from '../util.js'
 import { stop } from '../core.js'
 import { BRUTTE } from '../giudizio.js'
 /* caratteri e abitudini sì; corpo, salute, origine e fede no */
-const FERITE = /\b(grass\w*|ciccion\w*|brutt[oaie]|ness\w*|nan[oa]|down|malat\w*|cancr\w*|tumor\w*|depress\w*|autistic\w*|disabil\w*|storpi\w*|ner[oa]|ebre\w*|musulman\w*|arab\w*|rom|marocchin\w*|african\w*|stupr\w*|pedofil\w*|drogat\w*|suicid\w*|mort[oa]|trans\w*)\b/
+export const FERITE = /\b(grass\w*|ciccion\w*|brutt[oaie]|ness\w*|nan[oa]|down|malat\w*|cancr\w*|tumor\w*|depress\w*|autistic\w*|disabil\w*|storpi\w*|ner[oa]|ebre\w*|musulman\w*|arab\w*|rom|marocchin\w*|african\w*|stupr\w*|pedofil\w*|drogat\w*|suicid\w*|mort[oa]|trans\w*)\b/
 const DOPO = ['Chi protesta ha torto.', 'I dati sono dati.', 'Ricorsi accettati fino a mezzanotte.', 'Lo sapevamo tutti.', 'Io mi limito a misurare.', 'Domani cambia, oggi no.']
 export default bot => {
   const P = () => bot.cfg.prefisso, perc = (...x) => createHash('md5').update(x.sort().join('|') + bot.oraLocale().giorno).digest().readUInt16BE(0) % 101, ultimo = new Map()
