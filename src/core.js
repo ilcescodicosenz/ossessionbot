@@ -117,7 +117,21 @@ export class Bot {
   /** il proprietario dà in privato un comando di gruppo: vale per il gruppo scelto, le risposte restano in privato */
   async daLontano(m, id) { let detto, perso; const raw = { ...m.raw, key: { ...m.raw.key, remoteJid: id, participant: m.raw.key.fromMe ? undefined : m.chi } }, x = this.prepara(raw); Object.assign(x, { arg: m.arg, resto: m.resto, usato: m.usato, rispondi: (...z) => { detto = true; return m.rispondi(...z) }, reagisci: m.reagisci, media: m.media }); x.scrivi = async (t, o) => { const r = await this.manda(id, t, o); if (!r) perso = true; return r }; if (this.bacheca(id)) (this.passa ??= new Map()).set(id, Date.now() + 12e4); await this.esegui(x); const n = this.gruppi.get(id)?.subject || 'gruppo'; if (perso) await m.rispondi(`⚠️ In *${n}* il messaggio non è partito. Riprova tra un minuto.`); else if (!detto) await m.rispondi(`✅ Fatto in *${n}*.`) }
   /** in privato il bot scrive solo al proprietario: i messaggi a chi non lo conosce sono la prima causa di blocco del numero */
-  muto(chat) { return !this.cfg.privatoAltri && /@(s\.whatsapp\.net|lid|c\.us)$/.test(chat) && !this.isOwner(chat) && !this.isIo(chat) }
+  /** ma può rispondere a chi gli ha appena scritto lui: mai per primo, solo a chi sta in un suo gruppo, con un tetto contro lo spam */
+  apertoOra(chat) { return !!this.cfg.privatoRisposte && (this.aperte?.get(chat)?.t || 0) > Date.now() - 6e5 }
+  async accetta(m) {
+    if (!this.cfg.privatoRisposte || !m.testo || this.inviati.has(m.raw.key.id)) return false
+    if (![...this.gruppi.values()].some(g => g.participants?.some(p => [p.id, p.lid, p.phoneNumber, p.jid].some(x => x && this.id(x) === m.chi)))) return false
+    const ora = Date.now(), g = this.oraLocale().giorno, a = (this.aperte ??= new Map()).get(m.chat) || { g, n: 0, min: [], fino: 0, ciao: '' }; this.aperte.set(m.chat, a)
+    if (this.aperte.size > 500) for (const [k, v] of this.aperte) if (v.g !== g) this.aperte.delete(k)
+    if (a.g !== g) Object.assign(a, { g, n: 0, avviso: 0 }); if (a.fino > ora) return false
+    a.min = a.min.filter(x => ora - x < 6e4); a.min.push(ora); a.t = ora
+    if (a.min.length > 8) { a.fino = ora + 6e5; await m.rispondi('🐢 Troppi messaggi insieme. Ci risentiamo tra 10 minuti.'); return false }
+    if (++a.n > 60) { if (!a.avviso) { a.avviso = 1; await m.rispondi('😴 Per oggi in privato basta così. Nel gruppo ci sono sempre.') } a.fino = ora + 36e5; return false }
+    if (!m.testo.startsWith(this.cfg.prefisso) && a.ciao !== g) { a.ciao = g; await m.rispondi(`👋 Sono *${this.cfg.nome}*, un bot. Qui rispondo ai comandi: parti da *${this.cfg.prefisso}menu*.`); return false }
+    return true
+  }
+  muto(chat) { return !this.cfg.privatoAltri && !this.apertoOra(chat) && /@(s\.whatsapp\.net|lid|c\.us)$/.test(chat) && !this.isOwner(chat) && !this.isIo(chat) }
   spentoOra(c) { return !this.cfg.privatoAltri && !!(c.privato || ['spia', 'uno', 'tabu', 'lasciabuio', 'segnalabuio'].includes(c.nome)) }
   async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca, auto } = {}) {
     if (this.muto(chat)) throw Object.assign(new ErroreUtente('🤫 In privato non scrivo a nessuno.'), { muto: true })
@@ -224,7 +238,7 @@ export class Bot {
       const vecchio = Date.now() - Number(raw.messageTimestamp || Date.now() / 1000) * 1000 > 120000
       this.conta.messaggi++; if (gruppo) this.ultimoMessaggio = Date.now()
       if (this.db.leggi('bandito', m.chi) && !m.owner) return
-      if (!gruppo && !m.owner && !this.cfg.privatoAltri) return
+      if (!gruppo && !m.owner && !this.cfg.privatoAltri && (vecchio || !await this.accetta(m))) return
       if (gruppo && m.c.spento && !m.owner) return
       const sc = this.scelte?.get(m.chat + m.chi); if (sc && !vecchio && /^\d{1,2}$/.test(m.testo.trim())) { this.scelte.delete(m.chat + m.chi); const id = sc.l[m.testo.trim() - 1]; if (id && Date.now() - sc.t < 3e5) return await sc.fai(id) }
       if (this.bacheca(m.chat)) { Object.assign(this.db.doc('segno', m.chat), { k: { remoteJid: m.chat, id: k.id, fromMe: !!k.fromMe, ...(k.participant ? { participant: k.participant } : {}) }, t: Number(raw.messageTimestamp) || Math.floor(Date.now() / 1000) }); if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
@@ -267,7 +281,8 @@ export class Bot {
     }
     if (m.gruppo && m.c.bloccati?.includes(c.nome) && !m.owner) return m.rispondi('🚫 Questo comando è bloccato in questo gruppo.')
     if (c.owner && !m.owner) return m.rispondi('🔒 Questo comando è solo per il proprietario del bot.')
-    if (this.spentoOra(c) && m.gruppo) return m.rispondi('🤫 Questo usa i messaggi privati, che qui sono spenti.')
+    if (!m.gruppo && !m.owner && c.nome === 'play') return m.rispondi(`🎵 In privato questo non c’è. Per sentire un pezzetto: *${this.cfg.prefisso}anteprima artista titolo*`)
+    if (this.spentoOra(c) && (m.gruppo || !m.owner)) return m.rispondi('🤫 Questo usa i messaggi privati, che qui sono spenti.')
     if (c.cat === 'proprietario' && m.gruppo) { const a = m.raw.key.fromMe ? this.cfg.proprietari[0] && this.cfg.proprietari[0] + '@s.whatsapp.net' : m.chi; if (a) { m.pv = a; m.rispondi = t => this.manda(a, t); m.reagisci('📩') } }
     if (c.gruppo && !m.gruppo && m.owner) {
       if (![...this.gruppi.values()].some(g => this.bacheca(g.id))) await this.rileggi()
