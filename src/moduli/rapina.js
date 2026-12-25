@@ -27,7 +27,8 @@ export default bot => {
     const vota = async () => {
       voti = new Map(); pronti = false; bottino = Math.round(bottino * Math.max(.3, 1 - allarmi * .1)); await manda(m, null, `🕵️ *CHI È LA TALPA?*\nGli allarmi si sono mangiati una parte: restano *${num(bottino)}* ${d}.\n\n*Dove si è rotto qualcosa*\n${storia.map(([x, k], i) => `Turno ${i + 1}, ${STANZE[k][1].toLowerCase()}: ${[...x].filter(q => q[1] === k).map(q => nome(q[0])).join(', ')}`).join('\n')}\n\nUno dei tre era sfortuna. Scrivi il numero, anche il tuo se ti senti strano:\n${l.map((i, k) => `*${k + 1}* ${nome(i)}`).join('\n')}\n\nDiscutetene, avete un minuto.`); fra(g, bot.attesaRapina ?? 60, scopri)
     }
-    const scopri = async () => {
+    const scopri = async () => { bot.scene++; try { return await svela() } finally { bot.scene-- } }
+    const svela = async () => {
       if (!voti) return; const v = voti; voti = null; clearTimeout(g.timer); const accusato = piuVotato(v), presa = accusato === talpa; g.timer = setTimeout(() => { if (g.vivo()) g.via() }, 24e4); g.timer.unref?.(); await manda(m, null, `🚐 Voti chiusi${accusato ? `: la banda accusa *${nome(accusato)}*` : ': siete divisi, non avete accusato nessuno'}.\nSi scappa. Guardate chi è davvero…`)
       let video = null, sec = 0; try { video = await bot.inFila(async () => { const e = await bot.exeVideo(), x = await fuga(presa); sec = x.taglio; return gira(e, x) }) } catch (e) { if (bot.lib.reale) bot.log('errore', 'rapina: ' + e.message) } if (!g.vivo()) return; g.via()
       if (video) { await bot.manda(m.chat, { video, mimetype: 'video/mp4', caption: '🏦 La fuga. Il nome della talpa esce alla fine.' }, { auto: true }); await attendi(bot.attesaGara ?? (sec + 5) * 1000) }

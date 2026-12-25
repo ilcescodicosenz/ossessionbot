@@ -14,7 +14,8 @@ export default bot => {
     g.testo = async (x, t) => { const k = /^\d{1,2}$/.test(t) ? +t : 0; if (g.fase || !n || k < 1 || k > n) return prima(x, t); if (o.unica && [...g.scelte].some(([i, v]) => v === k && i !== x.chi)) return x.reagisci('🔒'); if (!g.p.has(x.chi)) { if (g.p.size >= 7) return x.reagisci('🚫'); g.p.set(x.chi, 0) } g.scelte.set(x.chi, k); await x.reagisci(o.segno?.(k) || '✅') }; return g
   }
   /* gira il video, poi dà i premi. Se il bot arriva davanti, il suo premio scende a chi viene dopo */
-  const spettacolo = async (m, g, { dati: titolo, prepara, ord, testa, premi, righe, coda, attesa }) => {
+  const spettacolo = async (...a) => { bot.scene++; try { return await spettacolo1(...a) } finally { bot.scene-- } }
+  const spettacolo1 = async (m, g, { dati: titolo, prepara, ord, testa, premi, righe, coda, attesa }) => {
     clearTimeout(g.timer); g.timer = setTimeout(() => { if (g.vivo()) g.via() }, 24e4); g.timer.unref?.(); let video = null, sec = 0; await dice(m, titolo)
     try { video = await bot.inFila(async () => { const e = await bot.exeVideo(), x = await prepara(); sec = x.taglio; return gira(e, x) }) } catch (e) { if (bot.lib.reale) bot.log('errore', `${g.nome}: ${e.message}`) } if (!g.vivo()) return; g.via()
     const veri = ord.filter(i => i !== BOT), vinti = new Map(premi(veri)); for (const [i, v] of vinti) { bot.utente(i).soldi += v; bot.utente(i).xp += 25 }
