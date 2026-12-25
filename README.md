@@ -1,6 +1,6 @@
 # Ossession Bot 3
 
-Bot WhatsApp per gruppi italiani: 532 comandi, protezioni, giochi, IA facoltativa e un pannello di controllo sul computer.
+Bot WhatsApp per gruppi italiani: 534 comandi, protezioni, giochi, IA facoltativa e un pannello di controllo sul computer.
 
 ## Accenderlo (Windows)
 1. In alto premi **Code**, poi **Download ZIP**, ed estrai tutto.
