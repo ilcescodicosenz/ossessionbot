@@ -5,8 +5,8 @@ import { stop } from '../core.js'
 import { BRUTTE } from '../giudizio.js'
 import { FERITE } from './chiepiu.js'
 /* accuse che sembrano vere, malattie, sesso, dati personali: qui non si scherza */
-const GRAVI = /\b(spacci\w*|droga|cocain\w*|rubat\w*|rubar\w*|furt[oi]|rapin\w*|truff\w*|violent\w*|violenz\w*|molest\w*|omicid\w*|assassin\w*|uccis\w*|ammazz\w*|mafi\w*|pestat\w*|picchia\w*|prostitut\w*|escort|incint\w*|abort\w*|sesso|sessual\w*|sieropositiv\w*|aids|hiv|coma|ricoverat\w*|tradit\w*|tradisc\w*|tradiment\w*|cornut\w*|nud[aeio]|porn\w*|terrorist\w*|bomb[ae]|licenziat\w*)\b/
-const DATI = /https?:|www\.|\b\d[\d .-]{6,}\d\b|\b(?:via|corso|piazza|viale) [a-z]+.{0,20}\b\d+/i
+export const GRAVI = /\b(spacci\w*|droga|cocain\w*|rubat\w*|rubar\w*|furt[oi]|rapin\w*|truff\w*|violent\w*|violenz\w*|molest\w*|omicid\w*|assassin\w*|uccis\w*|ammazz\w*|mafi\w*|pestat\w*|picchia\w*|prostitut\w*|escort|incint\w*|abort\w*|sesso|sessual\w*|sieropositiv\w*|aids|hiv|coma|ricoverat\w*|tradit\w*|tradisc\w*|tradiment\w*|cornut\w*|nud[aeio]|porn\w*|terrorist\w*|bomb[ae]|licenziat\w*)\b/
+export const DATI = /https?:|www\.|\b\d[\d .-]{6,}\d\b|\b(?:via|corso|piazza|viale) [a-z]+.{0,20}\b\d+/i
 const PASSI_DOX = ['📡 Mi collego al satellite…', '🛰️ Il satellite ha chiesto il green pass…', '🔎 Interrogo la vicina del terzo piano…', '🗂️ Apro il cassetto dei segreti…', '🧓 Verifico tutto con una nonna…', '📼 Riavvolgo la videocassetta…']
 const DOVE = ['Sotto il divano', 'Rende, davanti al kebabbaro', 'In fila alle Poste dal 2019', 'Nel parcheggio, cerca la macchina', 'A dieci metri dal frigo', 'In bagno con il telefono', 'Tra il letto e la buona volontà', 'Alla rotonda, terzo giro', 'In Sila, ma per sbaglio', 'Dietro di te. No, scherzo']
 const IP = ['127.0.0.1 (casa sua)', '192.168.0.69', '999.999.9.9 (fuori scala)', '10 e lode', '404.non.pervenuto', '1.2.3.stella']

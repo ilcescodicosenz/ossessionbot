@@ -238,6 +238,7 @@ export class Bot {
       const vecchio = Date.now() - Number(raw.messageTimestamp || Date.now() / 1000) * 1000 > 120000
       this.conta.messaggi++; if (gruppo) this.ultimoMessaggio = Date.now()
       if (this.db.leggi('bandito', m.chi) && !m.owner) return
+      if (!gruppo && !m.owner && !k.fromMe && !this.inviati.has(k.id)) this.postaPrivata?.(m)?.catch?.(e => this.log('errore', 'posta: ' + e.message))
       if (!gruppo && !m.owner && !this.cfg.privatoAltri && (vecchio || !await this.accetta(m))) return
       if (gruppo && m.c.spento && !m.owner) return
       const sc = this.scelte?.get(m.chat + m.chi); if (sc && !vecchio && /^\d{1,2}$/.test(m.testo.trim())) { this.scelte.delete(m.chat + m.chi); const id = sc.l[m.testo.trim() - 1]; if (id && Date.now() - sc.t < 3e5) return await sc.fai(id) }
