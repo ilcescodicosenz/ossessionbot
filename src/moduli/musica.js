@@ -98,6 +98,104 @@ export default bot => {
 
   bot.cercaMusicaCompleta = cercaCompleta
 
+  const scaricaConYtDlp = async (query, fonte, timeoutMs = 120000) => {
+    const { execFile } = await import('node:child_process')
+    const { promisify } = await import('node:util')
+    const fs = await import('node:fs/promises')
+    const os = await import('node:os')
+    const path = await import('node:path')
+    const run = promisify(execFile)
+
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ossession-play-'))
+    const outTemplate = path.join(dir, 'brano.%(ext)s')
+
+    try {
+      await run('yt-dlp', [
+        '--no-playlist',
+        '-f', 'bestaudio[ext=m4a]/bestaudio',
+        '-x', '--audio-format', 'mp3',
+        '-o', outTemplate,
+        `${fonte}:${query}`
+      ], { timeout: timeoutMs })
+
+      const files = await fs.readdir(dir)
+      const file = files.find(f => f.startsWith('brano.'))
+      if (!file) return null
+      return await fs.readFile(path.join(dir, file))
+    } catch {
+      return null
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
+    }
+  }
+
+  const scaricaDaApiEsterne = async query => {
+    const endpoints = Array.isArray(bot.cfg?.apiAudio) ? bot.cfg.apiAudio : []
+    for (const base of endpoints) {
+      try {
+        const url = `${base.replace(/\/+$/, '')}?q=${encodeURIComponent(query)}`
+        const res = await fetch(url, { signal: AbortSignal.timeout(30000) })
+        if (!res.ok) continue
+        const data = await res.json().catch(() => null)
+        const audioUrl = data?.audioUrl || data?.url || data?.download
+        if (!audioUrl) continue
+        const buf = await leggiAudio(await fetch(audioUrl, { signal: AbortSignal.timeout(90000) }))
+        if (buf) return buf
+      } catch {
+        continue
+      }
+    }
+    return null
+  }
+
+  bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia link e vocale intero con fallback tra più fonti', uso: 'artista titolo' }, async m => {
+    if (!m.resto) stop(`🎵 Dimmi cosa mettere, tipo *${bot.cfg.prefisso}play Ozuna Dile Que Tu Me Quieres*`)
+
+    const query = taglia(m.resto.trim(), 120)
+    const link = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+    await m.rispondi(`🎧 *${query}*\n🔗 ${link}\nUn attimo, provo a tirarti fuori il vocale intero...`)
+
+    const tentativi = [
+      {
+        nome: 'archivio libero',
+        avviso: 'Niente di utile lì, provo su YouTube...',
+        run: async () => (await cercaCompleta(query))?.audio || null
+      },
+      {
+        nome: 'YouTube',
+        avviso: 'YouTube ha fatto storie, passo su SoundCloud...',
+        run: () => scaricaConYtDlp(query, 'ytsearch1')
+      },
+      {
+        nome: 'SoundCloud',
+        avviso: 'Nulla pure lì, controllo le API di riserva...',
+        run: () => scaricaConYtDlp(query, 'scsearch1')
+      },
+      {
+        nome: 'API esterne',
+        avviso: null,
+        run: () => scaricaDaApiEsterne(query)
+      }
+    ]
+
+    for (let i = 0; i < tentativi.length; i++) {
+      const t = tentativi[i]
+      const audio = await t.run()
+      if (audio) {
+        const opus = await aOpus(audio, bot.log)
+        if (opus) {
+          await m.scrivi({ audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true })
+          return
+        }
+      }
+      if (t.avviso && i < tentativi.length - 1) {
+        await m.rispondi(`⚠️ ${t.avviso}`)
+      }
+    }
+
+    await m.rispondi('😅 Il link te l’ho lasciato, ma oggi nessuna fonte mi ha mollato il brano intero. Riprova tra un po’ o usa `.playlibera`.')
+  })
+
   bot.cmd(['playlibera'], { cat: 'musica', pausa: 15, desc: 'Cerca e invia un brano intero con licenza Creative Commons', uso: 'artista titolo' }, async m => {
     if (!m.resto) stop(`🎵 Scrivi artista e titolo. Esempio: *${bot.cfg.prefisso}playlibera artista titolo*`)
     const brano = await cercaCompleta(m.resto)
