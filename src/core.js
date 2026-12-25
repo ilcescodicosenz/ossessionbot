@@ -1,3 +1,4 @@
+import { Anteprima } from './anteprima.js'
 import { pulisci, distanza, durata, tag, attendi, caso, adesso } from './util.js'
 
 /** Interruttori di ogni gruppo: [spiegazione, valore iniziale] */
@@ -135,6 +136,7 @@ export class Bot {
       if (!auto && !(this.capoFino > ora) && ora - (M.t || 0) < 216e5 && !(ora - (M.chiesto || 0) < 12e4)) { M.chiesto = ora; throw new ErroreUtente(`⚠️ Hai già taggato tutti qui ${durata(ora - M.t)} fa. Farlo spesso è la prima causa di scollegamento del numero.\nPer farlo lo stesso riscrivi il comando entro 2 minuti.`) }
       M.t = ora; M.chiesto = 0
     }
+    if (cont.text && cont.linkPreview === undefined && !cont.edit && /chat\.whatsapp\.com\//i.test(cont.text)) { const r = await (this.anteprima ??= new Anteprima(this)).per(cont.text); if (r) cont = { ...cont, linkPreview: r } }
     return this.accoda(async () => {
       const m = await this.sock.sendMessage(chat, cont, rispondi ? { quoted: rispondi } : undefined)
       if (m?.key?.id) { this.inviati.set(m.key.id, m.message); if (this.inviati.size > 500) this.inviati.delete(this.inviati.keys().next().value) }
