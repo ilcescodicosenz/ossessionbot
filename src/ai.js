@@ -107,7 +107,7 @@ export default bot => {
   bot.cmd(['bot', 'ia', 'ai', 'gpt', 'cesco'], { cat: 'ia', pausa: 5, desc: 'Parla con il bot', uso: 'domanda' }, m => parla(m, m.resto || 'ciao!'))
   let ultima = new Map()
   bot.ogniMessaggio(async m => {
-    if (m.raw.key.fromMe || m.testo.startsWith(P()) || !m.testo || !ai.attiva || bot.partite.has(m.chat)) return
+    if (m.raw.key.fromMe || m.testo.startsWith(P()) || !m.testo || !ai.attiva || bot.partite.has(m.chat) || bot.filoPrende?.(m)) return
     const mi = m.citati.some(i => bot.isIo(i)) || m.cit?.io && m.testo.length > 2
     if (m.gruppo ? !(m.c.on.ia && mi && !m.c.on.modoadmin) : !bot.cfg.iaPrivato) return
     if (Date.now() - (ultima.get(m.chi) || 0) < 5000 || Date.now() - Number(m.raw.messageTimestamp) * 1000 > 120000) return
