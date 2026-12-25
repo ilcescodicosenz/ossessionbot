@@ -1,4 +1,5 @@
 // I nomi dei comandi del vecchio bot e di 333, più quelli che mancavano.
+import { BRUTTE } from '../giudizio.js'
 import { INTERRUTTORI, stop } from '../core.js'
 import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, vuole } from '../util.js'
 import { createHash } from 'node:crypto'
@@ -9,7 +10,7 @@ const CALCIO = 'Chi ha vinto i Mondiali del 2006?|Italia|Francia|Germania|Brasil
 export default bot => {
   const P = () => bot.cfg.prefisso, D = { cat: 'divertimento', pausa: 3 }, d = '💎'
   const perc = (...x) => createHash('md5').update(x.sort().join('|') + bot.oraLocale().giorno).digest().readUInt16BE(0) % 101
-  bot.cmd(['quanto'], { ...D, desc: 'Quanto è… quello che vuoi tu', uso: 'romantico @persona' }, m => { const p = taglia(m.resto.replace(/@\d+/g, '').replace(/^(e|è|sei|sono)\s+/i, '').replace(/[*_~?]/g, '').trim(), 30); if (!p) stop(`Esempio: *${P()}quanto romantico @persona*`); const i = m.persona(false) || m.chi, v = perc(i, pulisci(p)); return m.rispondi(`📏 ${tag(i)} oggi è *${p}* al *${v}%*\n${barra(v, 100)}`, { menziona: [i] }) })
+  bot.cmd(['quanto'], { ...D, desc: 'Quanto è… quello che vuoi tu', uso: 'romantico @persona' }, m => { const p = taglia(m.resto.replace(/@\d+/g, '').replace(/^(e|è|sei|sono)\s+/i, '').replace(/[*_~?]/g, '').trim(), 30); if (!p) stop(`Esempio: *${P()}quanto romantico @persona*`); if (BRUTTE.test(p)) stop('🙅 Questa no.'); const i = m.persona(false) || m.chi, v = perc(i, pulisci(p)); return m.rispondi(`📏 ${tag(i)} oggi è *${p}* al *${v}%*\n${barra(v, 100)}`, { menziona: [i] }) })
   for (const [k, e, t] of [['puzza', '🦨', 'puzzolente'], ['clown', '🤡', 'pagliaccio'], ['spione', '🕵️', 'spione'], ['frustrato', '😤', 'frustrato/a'], ['criminale', '🦹', 'criminale']]) bot.cmd(k === 'spione' ? [k, 'snitch'] : [k], { ...D, desc: 'Quanto sei ' + t, uso: '@persona' }, m => { const i = m.persona(false) || m.chi, v = perc(i, k); return m.rispondi(`${e} ${tag(i)} oggi è *${t}* al *${v}%*\n${barra(v, 100)}`, { menziona: [i] }) })
   bot.cmd(['insulta'], { ...D, gruppo: 1, desc: 'Presa in giro da nonna, senza parolacce', uso: '@persona' }, m => { const i = m.persona(); if (bot.isOwner(i) || bot.isIo(i)) stop('😇 A lui no, ci tengo al posto.'); return m.scrivi(`👵 ${tag(i)}, ${(t => t[0].toLowerCase() + t.slice(1))(scegli(NONNA))}.`, { menziona: [i] }) })
   bot.cmd(['altezza', 'height'], { ...D, desc: 'La tua altezza secondo il bot', uso: '@persona' }, m => { const i = m.persona(false) || m.chi; return m.rispondi(`📏 ${tag(i)} è alto/a *${90 + perc(i, 'alt') + 20} cm*. Con i tacchi.`, { menziona: [i] }) })
