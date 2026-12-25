@@ -23,7 +23,7 @@ export default bot => {
   const P = () => bot.cfg.prefisso, stato = new Map(), viste = new WeakSet(), S = c => { let x = stato.get(c); if (!x) stato.set(c, x = { t: 0, dette: [], da: 0, ini: Date.now() - bot.spalla.iniziativa + 9e4 }); return x }
   bot.spalla = { gap: 150000, attesa: [4000, 8000], ritmo: [45000, 80000], iniziativa: 50 * 6e4 }
   const puo = chat => bot.daSolo(chat, 'animatore') && ['sempre', 'scatenato', 'tanto'].includes(bot.livelloAnima(bot.chat(chat))) && bot.zittoFino(chat) < Date.now() && !(bot.storico.get(chat) || []).slice(-6).some(x => DELICATO.test(x))
-  const libero = i => !bot.isIo(i) && !bot.db.leggi('utente', i)?.noTag, mb = (c, i) => bot.db.leggi('membro', c + '|' + i)
+  const libero = i => !bot.isIo(i) && !bot.isOwner(i) && !bot.db.leggi('utente', i)?.noTag, mb = (c, i) => bot.db.leggi('membro', c + '|' + i)
   /* chi ha scritto da poco, così il bot nomina gente che c'è */
   const presenti = (chat, senza = [], ore = 6) => bot.membri(chat).filter(i => libero(i) && !senza.includes(i) && Date.now() - (mb(chat, i)?.ultimo || 0) < ore * 36e5)
   const una = (chat, l, d) => { const s = S(chat), altri = presenti(chat, [d.chi]), b = d.b && libero(d.b) ? d.b : altri.length ? scegli(altri) : null, buone = l.filter(x => b || !x.includes('{b}')), f = scegli(buone.filter(x => !s.dette.includes(x)).length ? buone.filter(x => !s.dette.includes(x)) : buone); s.dette = [...s.dette, f].slice(-25); return f.replaceAll('{n}', d.nome).replaceAll('{b}', b ? bot.nome(b) : '').replaceAll('{c}', P() + (d.c || '')) }
