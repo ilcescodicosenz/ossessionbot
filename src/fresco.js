@@ -23,7 +23,7 @@ const TIPI = {
 export default bot => {
   const corsa = new Set(), D = t => bot.db.doc('fresco', t, { l: [], visti: [], t: 0 }), U = c => bot.db.doc('usati', c, {}), segno = x => pulisci(typeof x === 'string' ? x : x.d || x.join('|')).slice(0, 60)
   bot.rifornisci = async tipo => {
-    const T = TIPI[tipo], d = D(tipo), g = bot.oraLocale().giorno, S = bot.db.doc('sistema', 'fresco'); if (S.g !== g) Object.assign(S, { g, n: 0 }); if (!T || corsa.has(tipo) || !bot.ai?.attiva || S.n >= 40 || Date.now() - d.t < 6e5) return 0; corsa.add(tipo); d.t = Date.now(); S.n++
+    const T = TIPI[tipo], d = D(tipo), g = bot.oraLocale().giorno, S = bot.db.doc('sistema', 'fresco'); if (S.g !== g) Object.assign(S, { g, n: 0 }); if (!T || corsa.has(tipo) || !bot.ai?.attiva || S.n >= 160 || Date.now() - d.t < 3e5) return 0; corsa.add(tipo); d.t = Date.now(); S.n++
     try {
       const t = await bot.ai.chiedi([{ role: 'system', content: `Prepari materiale per i giochi di un gruppo WhatsApp di adulti di Cosenza e provincia che vogliono divertirsi e conoscersi. Scrivi 12 ${T[0]}. Una per riga, senza numeri, trattini, virgolette o altro testo. Italiano parlato, ironico, specifico, mai banale o già sentito. Niente sesso, politica, religione, malattie, lutti, soldi veri, insulti.` }, { role: 'user', content: d.visti.length ? `Già uscite, non ripeterle né imitarle:\n${d.visti.slice(-18).join('\n')}` : 'Comincia.' }], { max: 900, caldo: 1.05, extra: true })
       let l = t.split('\n').map(r => r.replace(/^\s*(?:[-•*▸]|\d{1,2}[.)])\s*/, '').replace(/\*/g, '').trim()).filter(r => r && !NO.test(r)).map(T[1]).filter(Boolean).filter(x => !d.visti.includes(segno(x)))
@@ -36,9 +36,9 @@ export default bot => {
   bot.freschi = (chat, tipo, lista, n = 1) => {
     const d = D(tipo), u = U(chat), gia = new Set(u[tipo] || []), nuovi = []; while (nuovi.length < n && d.l.length) { const x = d.l.shift(); if (!gia.has(segno(x))) nuovi.push(x) } if (nuovi.length) bot.db.tocca('fresco', tipo)
     if (nuovi.length < n) { let r = lista.filter(x => !gia.has(segno(x))); if (r.length < n - nuovi.length) { const tieni = (u[tipo] || []).slice(-Math.floor(lista.length / 3)); u[tipo] = tieni; r = lista.filter(x => !tieni.includes(segno(x))); if (r.length < n - nuovi.length) r = lista } nuovi.push(...mescola(r).slice(0, n - nuovi.length)) }
-    u[tipo] = [...(u[tipo] || []), ...nuovi.map(segno)].slice(-160); bot.db.tocca('usati', chat); if (d.l.length < Math.max(4, n) && bot.lib.reale) bot.rifornisci(tipo); return n === 1 ? nuovi[0] : nuovi
+    u[tipo] = [...(u[tipo] || []), ...nuovi.map(segno)].slice(-160); bot.db.tocca('usati', chat); if (d.l.length < Math.max(8, n) && bot.lib.reale) bot.rifornisci(tipo); return n === 1 ? nuovi[0] : nuovi
   }
   /* riempie gli scaffali con calma, un tipo ogni otto minuti, solo se qualcuno usa il bot */
-  let ultimo = 0; bot.ogniMinuto(() => { if (!bot.lib.reale || !bot.ai?.attiva || Date.now() - ultimo < 48e4 || Date.now() - bot.avvio < 12e4) return; const t = Object.keys(TIPI).filter(k => D(k).l.length < 4 && Date.now() - D(k).t > 36e5)[0]; if (!t) return; ultimo = Date.now(); return bot.rifornisci(t) })
+  let ultimo = 0; bot.ogniMinuto(() => { if (!bot.lib.reale || !bot.ai?.attiva || Date.now() - ultimo < 15e4 || Date.now() - bot.avvio < 12e4) return; const t = Object.keys(TIPI).filter(k => D(k).l.length < 10 && Date.now() - D(k).t > 18e5)[0]; if (!t) return; ultimo = Date.now(); return bot.rifornisci(t) })
   bot.tipiFreschi = Object.keys(TIPI)
 }

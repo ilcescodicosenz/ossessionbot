@@ -8,6 +8,7 @@ import stelle from './carta4.js'
 import riprese from './carta5.js'
 import cuori from './carta6.js'
 import motori from './carta7.js'
+import inediti from './carta8.js'
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif"
 /* tiene solo caratteri che ogni computer sa disegnare (i nomi pieni di simboli diventerebbero quadratini) */
 const puro = s => (String(s).normalize('NFKC').replace(/[^\p{Script=Latin}\p{N}\p{P}+ ]/gu, '').replace(/\s+/g, ' ').trim() || 'Utente')
@@ -28,6 +29,7 @@ export function Carta(bot) {
   const marchio = esc(puro(bot.cfg.nome).toUpperCase())
   return {
     ...motori({ S, tondo, esc, puro, adatta, FONT }),
+    ...inediti({ S, tondo, esc, puro, adatta, FONT }),
     ...cuori({ S, tondo, esc, puro, adatta, FONT }),
     ...riprese({ S, tondo, esc, puro, num, adatta, FONT }),
     ...stelle({ S, esc, puro, num, taglia, adatta, FONT, marchio }),
