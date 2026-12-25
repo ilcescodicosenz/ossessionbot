@@ -192,7 +192,7 @@ await T('proprietario ovunque', async () => {
   bot.sock.groupFetchAllParticipating = ff; bot.sock.groupMetadata = gm; bot.gruppi.delete(A); bot.gruppi.delete('66@g.us')
 })
 await T('in privato solo al proprietario, problemi solo a lui', async () => {
-  const giu = o => o.map(x => x.c); cfg.privatoAltri = false; assert.equal(await di(12, '.menu', { dm: 1 }), ''); assert.equal(await di(12, 'ciao bot', { dm: 1 }), ''); ha(await di(10, '.ping', { dm: 1 }), /ms/); await assert.rejects(bot.manda(LID(12), 'x')); await assert.rejects(bot.manda('393339999999@s.whatsapp.net', 'x'))
+  const giu = o => o.map(x => x.c); cfg.privatoAltri = cfg.privatoRisposte = false; assert.equal(await di(12, '.menu', { dm: 1 }), ''); assert.equal(await di(12, 'ciao bot', { dm: 1 }), ''); ha(await di(10, '.ping', { dm: 1 }), /ms/); await assert.rejects(bot.manda(LID(12), 'x')); await assert.rejects(bot.manda('393339999999@s.whatsapp.net', 'x'))
   ha(await di(12, '.tabu'), /spenti/); ha(await di(12, '.bluff a | b | c'), /spenti/); assert(!/tabu|albuio/.test(await di(14, '.menu serate')))
   await di(10, '.backup'); assert(out.some(o => o.c === LID(10) && /Copia/.test(o.text))); assert(!out.some(o => o.c === G && o.text)); await di(12, '.comandochenonesiste'); assert(!out.some(o => o.text)); assert(out[0]?.react)
   bot.detti = new Map(); const c = bot.comandi.get('ping'), f = c.fai; c.fai = () => { throw Error('rotto apposta') }; await di(12, '.ping'); await U.attendi(5); assert(!out.some(o => o.c === G && o.text)); const pr = out.filter(o => /rotto apposta/.test(o.text)); assert(pr.length >= 1 && pr.every(o => bot.isOwner(o.c))); await di(12, '.ping'); await U.attendi(5); assert(!out.some(o => o.text)); c.fai = f; bot.conta.errori--; bot.conta.errori--
@@ -768,6 +768,15 @@ await T('chi è il più, e io?, niente frasi al muro', async () => {
   const P1 = (t, cit = []) => bot.capisci(t, { gruppo: true, testo: t, citati: cit, chat: G }); assert.deepEqual(P1('chi e il piu permaloso'), { cmd: 'chiepiu', resto: 'permaloso' }); assert.equal(P1('chi e il piu ricco').cmd, 'topricchi'); assert.equal(P1('quanto e geloso', [LID(13)]).cmd, 'quanto'); assert.equal(P1('quanto e lontano rende'), null)
   /* due frasi a vuoto e poi aspetta; se qualcuno scrive riparte; le frasi dette si ricordano */
   const a = db.doc('anima', G), v = a.freddo; a.freddo = 0; a.t = 0; const dico = async t => { out.length = 0; await bot.dice(G, t, []); return out.some(o => o.text) }; assert(await dico('Prima frase buttata lì.')); assert(await dico('Seconda frase buttata lì.')); assert(!await dico('Terza frase al muro.')); a.t = Date.now() - 4 * 36e5; assert(await dico('Dopo quattro ore sì.')); const on = bot.chat(G).on, an = on.animatore, ds = bot.daSolo; on.animatore = true; bot.daSolo = () => true; await di(12, 'ci sono anche io stasera'); bot.daSolo = ds; on.animatore = an; assert.equal(a.freddo, 0); a.freddo = v
+})
+await T('in privato risponde a chi scrive, senza spam', async () => {
+  const v = [cfg.privatoAltri, cfg.privatoRisposte]; ha(await di(10, '.privato risposte', { dm: 1 }), /a chi mi scrive per primo/); assert(!cfg.privatoAltri && cfg.privatoRisposte); bot.aperte = new Map()
+  try {
+    await assert.rejects(bot.manda(LID(12), 'mai per primo')); ha(await di(12, 'ciao', { dm: 1 }), /un bot[\s\S]*menu/); assert.equal(await di(12, 'ci sei', { dm: 1 }), ''); ha(await di(12, '.ping', { dm: 1 }), /ms/)
+    for (const c of ['.play azzurro', '.canzone azzurro']) { bot.cd.clear(); bot.flood.clear(); ha(await di(12, c, { dm: 1 }), /In privato questo non c’è/); assert(!out.some(o => o.audio)) } ha(await di(12, '.tabu', { dm: 1 }), /spenti|gruppi/)
+    assert.equal(await di(77, '.ping', { dm: 1 }), '', 'uno sconosciuto'); let r = ''; for (let i = 0; i < 6; i++) { bot.cd.clear(); bot.flood.clear(); r += await di(12, '.ping', { dm: 1 }) } ha(r, /Troppi messaggi/); assert.equal(await di(12, '.ping', { dm: 1 }), ''); ha(await di(13, '.ping', { dm: 1 }), /ms/)
+    bot.aperte.get([...bot.aperte.keys()][1]).n = 60; ha(await di(13, '.ping', { dm: 1 }), /Per oggi/); assert.equal(await di(13, '.ping', { dm: 1 }), ''); for (const a of bot.aperte.values()) a.t = Date.now() - 7e5; await assert.rejects(bot.manda(LID(12), 'troppo tardi'))
+  } finally { [cfg.privatoAltri, cfg.privatoRisposte] = v; bot.aperte = new Map() }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
