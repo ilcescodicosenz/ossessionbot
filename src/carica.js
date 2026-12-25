@@ -29,10 +29,12 @@ import ruotamatta from './moduli/ruotamatta.js'
 import mondo from './moduli/mondo.js'
 import ombre from './moduli/ombre.js'
 import { FotoScena } from './fotoscena.js'
+import { FotoIA } from './fotoia.js'
 import atteggiamenti from './moduli/atteggiamenti.js'
 import film from './moduli/film.js'
 import facce from './moduli/facce.js'
 import pista from './moduli/pista.js'
+import inedito from './moduli/inedito.js'
 import obbedisci from './moduli/obbedisci.js'
 import ripresa from './moduli/ripresa.js'
 import rapina from './moduli/rapina.js'
@@ -60,8 +62,8 @@ import { Uso } from './uso.js'
 import { pulisciVecchi } from './pulizia.js'
 export function carica(bot) {
   new Uso(bot); fresco(bot)
-  bot.carta = Carta(bot); FotoScena(bot)
-  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte, ruotamatta, spalla, archivio, mondo, ombre, interprete, atteggiamenti, promesse, natale, facce, pista, campionato, rapina, film, capisce, obbedisci, ripresa]) f(bot)
+  bot.carta = Carta(bot); FotoScena(bot); FotoIA(bot)
+  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte, ruotamatta, spalla, archivio, mondo, ombre, interprete, atteggiamenti, promesse, natale, facce, pista, campionato, rapina, film, capisce, inedito, obbedisci, ripresa]) f(bot)
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); if (bot.oraLocale().h === 12) bot.uso.manda(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   /* il vecchio vocabolario stava insieme alle parole vietate: si toglie */
   for (const [id, c] of bot.db.tutti('chat')) if (c.dialetto || c.parole?.some(x => typeof x !== 'string')) { delete c.dialetto; c.parole = (c.parole || []).filter(x => typeof x === 'string'); bot.db.tocca('chat', id) }

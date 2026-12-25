@@ -40,11 +40,11 @@ export class Ai {
     this.modelli[s] = { l, fino: Date.now() + 12 * 36e5 }; return l
   }
   async solo(s, m) { const v = this.chiavi; this.chiavi = () => [s]; try { return await this.chiedi(m, { max: 20 }) } finally { this.chiavi = v } }
-  async chiedi(messaggi, { max = 700, caldo = 0.8, foto, extra, voce } = {}) {
+  async chiedi(messaggi, { max = 700, caldo = 0.8, foto, extra, voce, meglio } = {}) {
     if (!this.attiva) { const e = Error('IA non configurata'); e.spenta = true; throw e }
     let ultimo
     /* le frasi che dice di sua iniziativa le chiede prima a Google, che regala più richieste: così Groq resta libero per chi gli parla */
-    const ordine = this.chiavi(); if (extra && ordine.includes('gemini')) ordine.sort((a, b) => (b === 'gemini') - (a === 'gemini'))
+    const ordine = this.chiavi(); if ((extra || meglio) && ordine.includes('gemini')) ordine.sort((a, b) => (b === 'gemini') - (a === 'gemini'))
     for (const s of ordine) {
       if (foto && !SERVIZI[s].occhi) continue
       if (this.fermo[s] > Date.now()) continue
