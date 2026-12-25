@@ -40,6 +40,7 @@ export default bot => {
     try { const r = await m.scrivi(passi[0], { menziona: [i] }); for (const p of passi.slice(1)) { await attendi(bot.passoScherzo ?? 1500); if (!r?.key) break; try { await bot.manda(m.chat, { text: p, edit: r.key }, { menziona: [i] }) } catch (e) { bot.log('errore', 'scherzi: ' + e.message); break } } await attendi(bot.passoScherzo ?? 1200) } finally { corre.delete(m.chat) }
   }
 
+  bot.bersaglioScherzo = bersaglio; bot.testoScherzo = testo
   bot.cmd(['fakedox', 'dossier', 'schedatura'], { ...C, desc: 'Il dossier segreto, tutto inventato, di qualcuno', uso: '@persona' }, async m => {
     const { i, nome, rimbalzo } = bersaglio(m), r = seme('dox', i, bot.oraLocale().giorno), a = r(PASSI_DOX.length - 2); await scena(m, [`🕵️ *DOSSIER SU* ${tag(i)}\n\n${PASSI_DOX[0]}`, `🕵️ *DOSSIER SU* ${tag(i)}\n\n${PASSI_DOX[1 + a % 4]}`, `🕵️ *DOSSIER SU* ${tag(i)}\n\n${PASSI_DOX[5]}`], i)
     const voci = [['Indirizzo IP', da(r, IP)], ['Posizione attuale', da(r, DOVE)], ['Password del Wi-Fi', da(r, PWD)], ['Reato', da(r, REATO).replace('{n}', 12 + r(88))], ['Testimoni', da(r, TESTI)], ['Ultima attività', da(r, ULTIMO)]], livello = 40 + r(60)
