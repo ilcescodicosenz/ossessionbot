@@ -113,16 +113,16 @@ export default bot => {
       await run('yt-dlp', [
         '--no-playlist',
         '-f', 'bestaudio[ext=m4a]/bestaudio',
-        '-x', '--audio-format', 'mp3',
         '-o', outTemplate,
         `${fonte}:${query}`
-      ], { timeout: timeoutMs })
+      ], { timeout: timeoutMs, windowsHide: true })
 
       const files = await fs.readdir(dir)
       const file = files.find(f => f.startsWith('brano.'))
       if (!file) return null
       return await fs.readFile(path.join(dir, file))
-    } catch {
+    } catch (e) {
+      bot.log('musica', `yt-dlp (${fonte}) errore: ${e?.code || ''} ${e?.stderr || e?.message || e}`)
       return null
     } finally {
       await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
