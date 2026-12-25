@@ -11,7 +11,7 @@ export default bot => {
   /* se qualcosa si rompe a metà, le puntate tornano indietro */
   const rimborsa = g => { for (const [i, p] of g.pu || []) for (const k in p) bot.utente(i).soldi += p[k]; g.pu = new Map() }
   bot.cmd(['ruotamatta', 'matta', 'ruotapazza', 'crazy'], { cat: 'serate', gruppo: 1, pausa: 20, desc: 'Gioco a premi: puntate le gemme, la ruota gira e partono i bonus' }, async m => {
-    let giro = 0, doppio, dentro = new Map(); const g = bot.gara(m, 600, () => { rimborsa(g); g.via() }); Object.assign(g, { nome: 'ruotamatta', fase: 'punta', pu: new Map(), apre: () => false, rimborsa: () => rimborsa(g) })
+    let giro = 0, doppio, dentro = new Map(); const g = bot.gara(m, 600, () => { rimborsa(g); g.via() }); Object.assign(g, { nome: 'ruotamatta', fase: 'punta', pu: new Map(), apre: () => false, rimborsa: () => rimborsa(g), puntate: () => [...g.pu].map(([i, p]) => [i, Object.values(p).reduce((a, b) => a + b, 0)]) })
     const punta = async (x, t) => {
       const r = /^(?:x\s?)?(3|4|7|20|treno|forno|dadi)(?:\s+(\d{1,5}))?$/.exec(t); if (!r) return; const p = g.pu.get(x.chi) || {}, gia = Object.values(p).reduce((a, b) => a + b, 0), q = Math.max(10, +(r[2] || 50)); if (gia + q > TETTO) return x.reagisci('✋'); if (x.u.soldi < q) return x.rispondi(`💸 Ti servono ${num(q)} ${d}, ne hai ${num(x.u.soldi)}. Punta meno: *${r[1]} 10*. Le gemme si fanno con *${P()}lavoro* e *${P()}paghetta*.`)
       x.u.soldi -= q; p[r[1]] = (p[r[1]] || 0) + q; g.pu.set(x.chi, p); return x.reagisci('🎡')

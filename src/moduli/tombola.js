@@ -26,6 +26,7 @@ export default bot => {
       if (partita && fase > 0) { if (tardi.has(x.chi)) return; tardi.add(x.chi); return x.rispondi(`🎟️ Hanno già fatto ambo: questa è partita. Alla prossima sei dentro, *${P()}tombola*`) }
       const r = entra(x); if (r === null) return x.rispondi('🎟️ Cartelle finite, siete tantissimi. Alla prossima!'); await x.reagisci('🎟️'); if (offerti.has(x.chi)) await x.rispondi(`🎟️ Non hai ${COSTO} ${d}: questa cartella te la offre il banco.`); if (mia || partita) await vedi(x)
     }
+    g.gio = gio; g.siede = entra; g.puntate = () => [...gio.keys()].filter(i => !offerti.has(i)).map(i => [i, COSTO])
     g.nome = 'tombola'; g.apre = () => !partita || fase === 0
     g.fine = () => { clearTimeout(g.timer) }
     async function inizia() { if (gio.size < 2) { for (const i of gio.keys()) if (!offerti.has(i)) bot.utente(i).soldi += COSTO; g.via(); return bot.manda(m.chat, '🎟️ Tombola annullata: servono almeno due persone. Gemme restituite.') } partita = true; await bot.manda(m.chat, `🎟️ *SI PARTE!* ${gio.size} cartelle, piatto da *${num(piatto)}* ${d}\n\n🎟️ ${[...gio.keys()].map(tag).join(' ')}\n\nSegno io i numeri. Per vedere la tua scrivi *cartella*.\nNon ti vedi nella lista? Scrivi *io*: si entra fino all’ambo.`, { menziona: [...gio.keys()], auto: true }); prossimo() }

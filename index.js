@@ -20,7 +20,7 @@ const bot = carica(new Bot({ db, cfg, lib, salvaCfg: salva }))
 bot.cartella = radice
 bot.aggiornatore = new Aggiornatore(radice, cfg.aggiornaDa)
 const wa = new Collegamento(bot, dati)
-let esco; bot.esci = async c => { if (esco) return; esco = true; setTimeout(() => process.exit(c), 8000); try { db.salva() } catch { } await wa.chiudi(); try { db.chiudi() } catch { } process.exit(c) }
+let esco; bot.esci = async c => { if (esco) return; esco = true; setTimeout(() => process.exit(c), 8000); try { bot.fotoPartite?.(); db.salva() } catch { } await wa.chiudi(); try { db.chiudi() } catch { } process.exit(c) }
 new Segnala(bot, cfg.aggiornaDa.split('/').slice(0, 2).join('/'))
 const tele = new Telegram(bot, wa); tele.avvia(); setInterval(() => tele.guarda().catch(() => { }), 20000)
 const apri = u => { if (process.env.NIENTE_BROWSER || process.env.TERMUX_VERSION) return; const [c, a] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', u]] : process.platform === 'darwin' ? ['open', [u]] : ['xdg-open', [u]]; spawn(c, a, { stdio: 'ignore', detached: true }).on('error', () => { }).unref() }
@@ -43,8 +43,8 @@ if (db.ripristinato) setTimeout(() => bot.avvisaOwner?.(db.ripristinato === 'vuo
 db.suErrore = e => bot.guasto('salvataggio', e)
 bot.sveglio = si => tieni(si, t => bot.log('sveglio', t)); if (cfg.tieniSveglio !== false) bot.sveglio(true)
 /* memoria: se cresce troppo si riavvia da solo, in un momento tranquillo */
-bot.ogniMinuto(() => { const mb = process.memoryUsage().rss / 1048576; if (mb > 1500 || mb > 900 && !bot.partite.size && Date.now() - bot.avvio > 36e5) { bot.log('memoria', `${Math.round(mb)} MB: riparto pulito`); return bot.esci(77) } })
+bot.ogniMinuto(() => { const mb = process.memoryUsage().rss / 1048576; if (mb > 1500 || mb > 900 && bot.calmo() && Date.now() - bot.avvio > 36e5) { bot.log('memoria', `${Math.round(mb)} MB: riparto pulito`); return bot.esci(77) } })
 const esci = c => bot.esci(c)
 process.on('SIGINT', () => esci(0)); process.on('SIGTERM', () => esci(0)); process.on('SIGHUP', () => esci(0))
 process.on('unhandledRejection', e => bot.guasto('imprevisto', e))
-process.on('uncaughtException', e => { bot.guasto('imprevisto', e); try { db.salva() } catch { } setTimeout(() => process.exit(77), 500) })
+process.on('uncaughtException', e => { bot.guasto('imprevisto', e); try { bot.fotoPartite?.(); db.salva() } catch { } setTimeout(() => process.exit(77), 500) })

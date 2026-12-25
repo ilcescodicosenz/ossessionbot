@@ -38,6 +38,7 @@ export default bot => {
       const ok = [...pu].filter(x => x[1][0] === v), piatto = [...pu.values()].reduce((a, x) => a + x[1], 0) + 200, tot = ok.reduce((a, x) => a + x[1][1], 0), l = ok.map(([i, [, q]]) => { const p = Math.max(q * 2, Math.floor(piatto * q / tot)); bot.utente(i).soldi += p; return `${tag(i)} +${num(p)} ${d}` })
       await dice(m, `🏁 Vince il *${v + 1}, ${n[v]}*!\nSecondo ${n[ord[1]]}, terzo ${n[ord[2]]}.\n\n${l.length ? l.join('\n') : `Nessuno ci credeva. Il piatto se lo mangia ${n[v]}.`}\n\nUltimo arrivato: ${n[ord[4]]}. ${scegli(['Si è fermato a salutare.', 'Dice che non era pronto.', 'Correva per un altro motivo.', 'È ancora in curva.'])}`, ok.map(x => x[0]))
     })
+    g.nome = 'palio'; g.pu = pu; g.puntate = () => [...pu].map(([i, q]) => [i, q[1]])
     g.testo = async (x, t) => { if (g.chiuso) return; const r = /^([1-5])(?:\s+(\d{1,5}))?$/.exec(t); if (!r) return; if (pu.has(x.chi)) return x.reagisci('🙅'); const q = Math.min(1000, Math.max(10, +(r[2] || 50))); if (x.u.soldi < q) return x.rispondi(`💸 Ti servono ${q} ${d} e ne hai ${num(x.u.soldi)}. Punta meno: *${r[1]} 10*`); x.u.soldi -= q; pu.set(x.chi, [r[1] - 1, q]); await x.reagisci('🫏') }
     return m.scrivi(`🫏 *PALIO DEI CIUCCI*\n\n${n.map((x, i) => `*${i + 1}.* ${x} _${scegli(['riposato', 'offeso', 'in forma', 'ha mangiato troppo', 'innamorato', 'scarpe nuove', 'non parla con nessuno', 'favorito, dice lui'])}_`).join('\n')}\n\nScrivi il *numero* e quanto punti: *3 100*. Solo il numero vale 50 ${d}.\nSi corre tra ${bot.ENTRATA} secondi.`)
   })
