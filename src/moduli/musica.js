@@ -5,6 +5,8 @@ import { CATEGORIE } from './info.js'
 
 const LIMITE_AUDIO = 25 * 1024 * 1024
 const YT_DLP_EXE = 'C:\\Users\\franc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.yt-dlp_Microsoft.Winget.Source_8wekyb3d8bbwe\\yt-dlp.exe'
+const DENO_EXE = 'C:\\Users\\franc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\DenoLand.Deno_Microsoft.Winget.Source_8wekyb3d8bbwe\\deno.exe'
+const FFMPEG_EXE = 'C:\\Users\\franc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-N-129398-gbfce5ca571-win64-gpl\\bin\\ffmpeg.exe'
 
 const licenzaValida = valore => {
   try {
@@ -107,30 +109,36 @@ export default bot => {
     const path = await import('node:path')
     const run = promisify(execFile)
 
-    let exe = 'yt-dlp'
-    try {
-      await fs.access(YT_DLP_EXE)
-      exe = YT_DLP_EXE
-    } catch {}
+    let ytDlpExe = 'yt-dlp'
+    try { await fs.access(YT_DLP_EXE); ytDlpExe = YT_DLP_EXE } catch {}
+
+    let denoExe = null
+    try { await fs.access(DENO_EXE); denoExe = DENO_EXE } catch {}
+
+    let ffmpegExe = 'ffmpeg'
+    try { await fs.access(FFMPEG_EXE); ffmpegExe = FFMPEG_EXE } catch {}
 
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ossession-play-'))
     const outTemplate = path.join(dir, 'brano.%(ext)s')
     const opusPath = path.join(dir, 'vocale.ogg')
 
     try {
-      await run(exe, [
+      const args = [
         '--no-playlist',
         '-f', 'bestaudio[ext=m4a]/bestaudio',
-        '-o', outTemplate,
-        `${fonte}:${query}`
-      ], { timeout: timeoutMs, windowsHide: true, maxBuffer: 10 * 1024 * 1024 })
+        '--ffmpeg-location', path.dirname(ffmpegExe)
+      ]
+      if (denoExe) args.push('--js-runtimes', `deno:${denoExe}`)
+      args.push('-o', outTemplate, `${fonte}:${query}`)
+
+      await run(ytDlpExe, args, { timeout: timeoutMs, windowsHide: true, maxBuffer: 10 * 1024 * 1024 })
 
       const files = await fs.readdir(dir)
       const file = files.find(f => f.startsWith('brano.'))
       if (!file) return null
 
       const inputPath = path.join(dir, file)
-      await run('ffmpeg', [
+      await run(ffmpegExe, [
         '-y',
         '-i', inputPath,
         '-vn',
@@ -140,7 +148,7 @@ export default bot => {
         '-b:a', '64k',
         '-application', 'voip',
         opusPath
-      ], { timeout: 90000, windowsHide: true })
+      ], { timeout: 90000, windowsHide: true, maxBuffer: 10 * 1024 * 1024 })
 
       return { audio: await fs.readFile(opusPath), pronto: true }
     } catch (e) {
