@@ -4,6 +4,7 @@ import { aOpus } from '../ffmpeg.js'
 import { CATEGORIE } from './info.js'
 
 const LIMITE_AUDIO = 25 * 1024 * 1024
+const YT_DLP_EXE = 'C:\\Users\\franc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.yt-dlp_Microsoft.Winget.Source_8wekyb3d8bbwe\\yt-dlp.exe'
 
 const licenzaValida = valore => {
   try {
@@ -98,7 +99,7 @@ export default bot => {
 
   bot.cercaMusicaCompleta = cercaCompleta
 
-  const scaricaConYtDlp = async (query, fonte, timeoutMs = 120000) => {
+  const scaricaConYtDlp = async (query, fonte, onErrore, timeoutMs = 120000) => {
     const { execFile } = await import('node:child_process')
     const { promisify } = await import('node:util')
     const fs = await import('node:fs/promises')
@@ -106,23 +107,31 @@ export default bot => {
     const path = await import('node:path')
     const run = promisify(execFile)
 
+    let exe = 'yt-dlp'
+    try {
+      await fs.access(YT_DLP_EXE)
+      exe = YT_DLP_EXE
+    } catch {}
+
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ossession-play-'))
     const outTemplate = path.join(dir, 'brano.%(ext)s')
 
     try {
-      await run('yt-dlp', [
+      await run(exe, [
         '--no-playlist',
         '-f', 'bestaudio[ext=m4a]/bestaudio',
         '-o', outTemplate,
         `${fonte}:${query}`
-      ], { timeout: timeoutMs, windowsHide: true })
+      ], { timeout: timeoutMs, windowsHide: true, maxBuffer: 10 * 1024 * 1024 })
 
       const files = await fs.readdir(dir)
       const file = files.find(f => f.startsWith('brano.'))
       if (!file) return null
       return await fs.readFile(path.join(dir, file))
     } catch (e) {
-      bot.log('musica', `yt-dlp (${fonte}) errore: ${e?.code || ''} ${e?.stderr || e?.message || e}`)
+      const msg = `${e?.code || ''} ${e?.stderr || e?.message || e}`.trim().slice(0, 220)
+      bot.log('musica', `yt-dlp (${fonte}) errore: ${msg}`)
+      if (onErrore) onErrore(`${fonte}: ${msg}`)
       return null
     } finally {
       await fs.rm(dir, { recursive: true, force: true }).catch(() => {})
@@ -155,6 +164,9 @@ export default bot => {
     const link = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
     await m.rispondi(`🎧 *${query}*\n🔗 ${link}\nUn attimo, provo a tirarti fuori il vocale intero...`)
 
+    let ultimoErrore = ''
+    const segnaErrore = err => { ultimoErrore = err }
+
     const tentativi = [
       {
         nome: 'archivio libero',
@@ -164,12 +176,12 @@ export default bot => {
       {
         nome: 'YouTube',
         avviso: 'YouTube ha fatto storie, passo su SoundCloud...',
-        run: () => scaricaConYtDlp(query, 'ytsearch1')
+        run: () => scaricaConYtDlp(query, 'ytsearch1', segnaErrore)
       },
       {
         nome: 'SoundCloud',
         avviso: 'Nulla pure lì, controllo le API di riserva...',
-        run: () => scaricaConYtDlp(query, 'scsearch1')
+        run: () => scaricaConYtDlp(query, 'scsearch1', segnaErrore)
       },
       {
         nome: 'API esterne',
@@ -187,13 +199,15 @@ export default bot => {
           await m.scrivi({ audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true })
           return
         }
+        ultimoErrore = 'Conversione aOpus fallita'
       }
       if (t.avviso && i < tentativi.length - 1) {
         await m.rispondi(`⚠️ ${t.avviso}`)
       }
     }
 
-    await m.rispondi('😅 Il link te l’ho lasciato, ma oggi nessuna fonte mi ha mollato il brano intero. Riprova tra un po’ o usa `.playlibera`.')
+    const dettaglio = ultimoErrore ? `\n\nDettaglio tecnico:\n${ultimoErrore}` : ''
+    await m.rispondi('😅 Il link te l’ho lasciato, ma oggi nessuna fonte mi ha mollato il brano intero. Riprova tra un po’ o usa `.playlibera`.' + dettaglio)
   }
 
   if (bot.comandi.has('play')) {
