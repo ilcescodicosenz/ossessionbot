@@ -274,6 +274,7 @@ export class Bot {
       return m.rispondi(v && v[0] <= (nome.length > 6 ? 2 : 1) ? `🤔 Forse volevi *${this.cfg.prefisso}${v[1]}*?` : `❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
     }
     const ora = Date.now()
+    if (this.scudo && await this.scudo(m, c)) return
     if (!m.vip) {
       const f = this.flood.get(m.chi) || { t: [], fino: 0 }; this.flood.set(m.chi, f)
       if (f.fino > ora) return
