@@ -40,11 +40,11 @@ export function FotoScena(bot) {
   /* una alla volta ogni minuto finché ci sono tutte: nessuno se ne accorge */
   bot.ogniMinuto(async () => { if (!bot.lib.reale) return; const f = c.tutte.find(x => !c.ho(x)); if (f) await c.prendi(f) })
   /* presenza: da 0 a 1, quanto si è avvicinato quello che non dovrebbe esserci */
-  bot.fotoHorror = async (testo, { luogo = '', tema, chat = '', presenza = 0, titolo = '', sotto = '', angolo = '' } = {}) => {
+  bot.fotoHorror = async (testo, { luogo = '', tema, chat = '', presenza = 0, titolo = '', sotto = '', angolo = '', propria = null } = {}) => {
     if (!bot.carta?.horror) return null; const k = tema || temaDi(testo, luogo), v = viste.get(chat) || [], pronte = (FOTO[k] || []).filter(c.ho); let f = scegli(pronte.filter(x => !v.includes(x))) || scegli(pronte)
     if (!f && FOTO[k]) { const x = scegli(FOTO[k]); if (await Promise.race([c.prendi(x), new Promise(r => setTimeout(() => r(false), bot.attesaFotoHorror ?? 9000).unref?.())])) f = x }
     /* prima una foto inventata dall'IA per questa volta sola; se non ce n'è una pronta, quelle vere */
-    let b = null; const nuova = bot.fotoIA?.prendi(k); if (nuova) try { b = await bot.carta.preparaFoto(nuova) } catch { /* si usa l'altra */ }
+    let b = null; const nuova = propria || bot.fotoIA?.prendi(k); if (nuova) try { b = await bot.carta.preparaFoto(nuova) } catch { /* si usa l'altra */ }
     if (!b && f) { viste.set(chat, [...v, f].slice(-14)); if (viste.size > 300) viste.delete(viste.keys().next().value); try { b = readFileSync(file(f)) } catch { /* sparita: si disegna */ } }
     try { return await bot.carta.horror(b, { tema: k, seme: testo + chat + Date.now(), presenza, titolo, sotto, angolo }) } catch (e) { bot.log('errore', 'foto horror: ' + e.message); return b ? bot.carta.horror(null, { tema: k, seme: testo, presenza, titolo, sotto, angolo }).catch(() => null) : null }
   }

@@ -37,7 +37,7 @@ export function FotoIA(bot) {
     prendi(k) { if (!DOVE[k]) return null; const x = D(); x.chieste[k] = Date.now(); const n = (x.pronte[k] ||= []).shift(); bot.db.tocca('sistema', 'fotoia'); const b = F.leggi(n); F.butta(n); return b },
     /** il lavoro di sottofondo: una foto al minuto, prima quelle dei giochi più usati */
     async lavora() {
-      if (attesa || !bot.lib.reale && !bot.disegnaIA) return false; if (await bot.fotoInediti?.()) return true
+      if (attesa || !bot.lib.reale && !bot.disegnaIA) return false; if (await bot.fotoInediti?.() || await bot.fotoStorie?.()) return true
       const x = D(), serve = Object.keys(DOVE).filter(k => (x.pronte[k]?.length || 0) < 2 && Date.now() - (x.chieste[k] || 0) < 4 * 864e5).sort((a, b) => (x.pronte[a]?.length || 0) - (x.pronte[b]?.length || 0) || x.chieste[b] - x.chieste[a])[0] || Object.keys(DOVE).find(k => !x.pronte[k]?.length); if (!serve) return false
       const b = await F.crea(variante(serve), { riserva: false }); if (b) { (x.pronte[serve] ||= []).push(F.salva(b)); bot.db.tocca('sistema', 'fotoia') } return !!b
     },
