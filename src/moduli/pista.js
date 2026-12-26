@@ -10,7 +10,7 @@ export default bot => {
   const dati = l => Promise.all(l.map(async i => i === BOT ? { id: i, nome: nome(i), bot: true } : { id: i, nome: nome(i), foto: await foto(i) })), dice = (m, t, men = []) => bot.manda(m.chat, t, { menziona: men.filter(i => i !== BOT), auto: true })
   /* il tavolo di sempre, più la scelta con un numero: vale come entrare */
   const apri = async (m, o, n, inizia) => {
-    const g = await bot.tavolo(m, { min: 1, max: 7, ...o }, inizia), prima = g.testo; bot.chiediPosto(m.chat, o.nome[0].toUpperCase() + o.nome.slice(1), o.nome === 'razzo' ? 'Rispondi *1* per vincere. Nel gruppo scegli un numero alto ma non esagerato, tipo *6*.' : undefined); g.scelte = new Map()
+    const g = await bot.tavolo(m, { min: 1, max: 7, ...o }, inizia), prima = g.testo; bot.chiediPosto(m.chat, o.nome[0].toUpperCase() + o.nome.slice(1), o.nome === 'razzo' ? 'Scrivi *1* e vinci. Nel gruppo scegli *6*.' : undefined); g.scelte = new Map()
     g.testo = async (x, t) => { const k = /^\d{1,2}$/.test(t) ? +t : 0; if (g.fase || !n || k < 1 || k > n) return prima(x, t); if (o.unica && [...g.scelte].some(([i, v]) => v === k && i !== x.chi)) return x.reagisci('🔒'); if (!g.p.has(x.chi)) { if (g.p.size >= 7) return x.reagisci('🚫'); g.p.set(x.chi, 0) } g.scelte.set(x.chi, k); await x.reagisci(o.segno?.(k) || '✅') }; return g
   }
   /* gira il video, poi dà i premi. Se il bot arriva davanti, il suo premio scende a chi viene dopo */

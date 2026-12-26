@@ -39,6 +39,6 @@ export default bot => {
       const D = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'], tiri = []; let ult = null; const lancia = async i => { const n = tra(1, 6); tiri.push(n); ult = i; const tot = tiri.reduce((a, b) => a + b, 0); if (tiri.length < 3) { await dice(m, `🎲 ${i ? bot.nome(i) : 'Tiro io'}: *${n}* ${D[n - 1]}\nPer ora *×${tot}*. Mancano ${3 - tiri.length} ${tiri.length === 2 ? 'dado' : 'dadi'}: *tiro*`); return fra(g, 25, () => lancia(null)) } g.gioca = null; clearTimeout(g.timer); const tris = tiri.every(x => x === tiri[0]), M = tris ? tot * 3 : tot; await paga(ok.map(([j, q]) => [j, q * M * x2]), `🎲 ${tiri.map(x => D[x - 1]).join(' ')} fa *×${tot}*${tris ? `, tre uguali: *×${M}*!` : ''}`) }
       let occ = false; g.gioca = async (x, t) => { if (!/^(tiro|tira|lancio|lancia|vai)$/.test(t) || occ || ok.length > 1 && x.chi === ult) return; occ = true; try { await lancia(x.chi) } finally { occ = false } }; await dice(m, `🎲 *BONUS DADI*${x2 > 1 ? ' · vale doppio 🔥' : ''}\n${chi(ok)}\n\nTre dadi, si sommano e moltiplicano la puntata di tutti. Tre uguali: il triplo.\nScrivete *tiro*${ok.length > 1 ? ', uno per volta' : ''}.`, men(ok)); fra(g, 25, () => lancia(null))
     }
-    bot.chiediPosto(m.chat, 'Ruota matta', 'Rispondi *1*: a ogni giro esce una cosa su cui hai puntato.'); await apri()
+    bot.chiediPosto(m.chat, 'Ruota matta', 'Scrivi *1* e vinci a ogni giro.'); await apri()
   })
 }
