@@ -24,12 +24,12 @@ export default bot => {
       const mia = /^(la |una |mia |la mia |voglio la )*cartella$/.test(t); if (gio.has(x.chi)) { if (mia) await vedi(x); else if (!partita && vuole(t)) await x.reagisci('🎟️'); return } if (!vuole(t) && !mia) return
       /* finché nessuno ha fatto ambo si entra ancora */
       if (partita && fase > 0) { if (tardi.has(x.chi)) return; tardi.add(x.chi); return x.rispondi(`🎟️ Hanno già fatto ambo: questa è partita. Alla prossima sei dentro, *${P()}tombola*`) }
-      const r = entra(x); if (r === null) return x.rispondi('🎟️ Cartelle finite, siete tantissimi. Alla prossima!'); await x.reagisci('🎟️'); if (offerti.has(x.chi)) await x.rispondi(`🎟️ Non hai ${COSTO} ${d}: questa cartella te la offre il banco.`); if (mia || partita || gio.size <= 8) await vedi(x)
+      const r = entra(x); if (r === null) return x.rispondi('🎟️ Cartelle finite, siete tantissimi. Alla prossima!'); if (partita) sacco = bot.sacco(g, m.chat, gio, sacco, usciti); await x.reagisci('🎟️'); if (offerti.has(x.chi)) await x.rispondi(`🎟️ Non hai ${COSTO} ${d}: questa cartella te la offre il banco.`); if (mia || partita || gio.size <= 8) await vedi(x)
     }
     g.gio = gio; g.siede = entra; g.puntate = () => [...gio.keys()].filter(i => !offerti.has(i)).map(i => [i, COSTO])
     g.nome = 'tombola'; g.apre = () => !partita || fase === 0
     g.fine = () => { clearTimeout(g.timer) }
-    async function inizia() { if (gio.size < 2) { for (const i of gio.keys()) if (!offerti.has(i)) bot.utente(i).soldi += COSTO; g.via(); return bot.manda(m.chat, '🎟️ Tombola annullata: servono almeno due persone. Gemme restituite.') } partita = true; await bot.manda(m.chat, `🎟️ *SI PARTE!* ${gio.size} cartelle, piatto da *${num(piatto)}* ${d}\n\n🎟️ ${[...gio.keys()].map(tag).join(' ')}\n\nOra non devi scrivere niente: i numeri li segno io.\n▸ Per rivedere la tua cartella scrivi *cartella*\n▸ Non sei nella lista? Scrivi *io*, sei ancora in tempo`, { menziona: [...gio.keys()], auto: true }); prossimo() }
+    async function inizia() { if (gio.size < 2) { for (const i of gio.keys()) if (!offerti.has(i)) bot.utente(i).soldi += COSTO; g.via(); return bot.manda(m.chat, '🎟️ Tombola annullata: servono almeno due persone. Gemme restituite.') } partita = true; sacco = bot.sacco(g, m.chat, gio, sacco, usciti); await bot.manda(m.chat, `🎟️ *SI PARTE!* ${gio.size} cartelle, piatto da *${num(piatto)}* ${d}\n\n🎟️ ${[...gio.keys()].map(tag).join(' ')}\n\nOra non devi scrivere niente: i numeri li segno io.\n▸ Per rivedere la tua cartella scrivi *cartella*\n▸ Non sei nella lista? Scrivi *io*, sei ancora in tempo`, { menziona: [...gio.keys()], auto: true }); prossimo() }
     const prossimo = () => { g.timer = setTimeout(() => { if (g.vivo()) estrai().catch(e => { g.via(); bot.guasto('tombola', e) }) }, bot.tombolaPausa + (g.extra ? g.extra - 4000 : 0)); g.timer.unref?.() }
     async function estrai() {
       const n = [], vinti = []
@@ -42,7 +42,7 @@ export default bot => {
       const men = vinti.flatMap(x => x[1]), con = t => V ? { video: V.video, mimetype: 'video/mp4', caption: t, ...(men.length ? { mentions: men.map(i => bot.jidMenzione(m.chat, i)) } : {}) } : t; g.extra = V ? Math.min(12000, V.tot * 1000) : 0
       await bot.manda(m.chat, con(`🔢 ${n.map(x => `*${x}* ${S[x - 1]}`).join('\n🔢 ')}${vinti.length ? '\n\n' + vinti.map(([nome, v, p]) => `🎉 *${nome.toUpperCase()}!* ${v.map(tag).join(' ')} · +${num(p)} ${d}${v.length > 1 ? ' a testa' : ''}`).join('\n') : ''}\n\n${fine ? `🏁 Finita in ${usciti.size} numeri. Rivincita? *${P()}tombola*` : `Usciti ${usciti.size}, si gioca per: *${PREMI[fase][0].toLowerCase()}*`}`), { menziona: vinti.flatMap(x => x[1]), auto: true }); if (!fine) prossimo()
     }
-    if (!bot.isIo(m.chi)) entra(m)
+    if (!bot.isIo(m.chi)) entra(m); bot.chiediPosto(m.chat, 'Tombola', 'Rispondi col numero: *1* tombola, *2* cinquina, *3* quaterna, *4* terno, *5* ambo.')
     const avviso = setTimeout(() => { if (g.vivo() && !partita) bot.manda(m.chat, `🎟️ Mancano 30 secondi. ${gio.size === 1 ? 'Dentro c’è solo' : `Dentro siete *${gio.size}*:`} ${[...gio.keys()].map(i => bot.nome(i)).join(', ') || 'nessuno'}.\nPer giocare basta scrivere *io*.`).catch(() => { }) }, (bot.ENTRATA - 30) * 1000); avviso.unref?.()
     g.annuncio = (await m.scrivi(`🎟️ *TOMBOLA!* Apre ${m.nome}\n\n👉 *Vuoi giocare? Scrivi solo:* io\n\nNon serve altro. La cartella te la do io, i numeri li segno io e se vinci te lo dico io.\n\n⏱️ Si comincia tra *${bot.ENTRATA} secondi*. Quando parte lo scrivo qui.\n\n_Costa ${COSTO} ${d}: se non li hai, offre il banco._`))?.key?.id; if (!bot.isIo(m.chi)) await vedi(m)
   })

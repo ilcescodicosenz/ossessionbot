@@ -72,7 +72,7 @@ export default bot => {
     g.testo = async (x, t) => { const r = /^([a-j])\s?(10|[1-9])$/.exec(t); if (!r || !g.vivo()) return; if ((cd.get(x.chi) || 0) > Date.now()) return x.reagisci('⏳'); const i = (r[2] - 1) * 10 + r[1].charCodeAt(0) - 97; if (px[i]) return x.reagisci('🔁'); cd.set(x.chi, Date.now() + 6000); n++; const k = mare[i]
       if (k < 0) { px[i] = '#6fb1d6'; if (n >= 45) return finita(false); await x.reagisci('💧'); if (n % 9 === 0) await manda(m, await vista(`${45 - n} colpi rimasti`), `🌊 Colpi rimasti: *${45 - n}*. Navi in mare: *${restano()}*.`); return } px[i] = '#d9342b'; colpi.set(x.chi, (colpi.get(x.chi) || 0) + 1); x.u.soldi += 30; navi[k].vive--
       if (navi[k].vive) { await x.reagisci('🔥'); return n >= 45 ? finita(false) : undefined } navi[k].c.forEach(j => { px[j] = '#1a1c22' }); x.u.soldi += 100; if (!restano()) return finita(true); if (n >= 45) return finita(false); await manda(m, await vista(`${45 - n} colpi rimasti`), `💥 *${x.nome}* ne affonda una da ${navi[k].c.length}! +100 ${d}\nNavi in mare: *${restano()}* · colpi: *${45 - n}*`) }
-    return manda(m, await vista('Cinque navi nascoste, 45 colpi'), `🚢 *BATTAGLIA NAVALE*\nHo nascosto cinque navi. Avete *45 colpi in tutto*, tutti insieme.\n\nPer sparare scrivi la casella: *B7*\n🔥 preso · 💧 acqua`)
+    bot.dritta(m.chat, 'Battaglia navale', navi.map(x => x.c.map(i => 'ABCDEFGHIJ'[i % 10] + (Math.floor(i / 10) + 1)).join(' ')).join('\n')); return manda(m, await vista('Cinque navi nascoste, 45 colpi'), `🚢 *BATTAGLIA NAVALE*\nHo nascosto cinque navi. Avete *45 colpi in tutto*, tutti insieme.\n\nPer sparare scrivi la casella: *B7*\n🔥 preso · 💧 acqua`)
   })
 
   /* ========== SFIDA RAP ========== */

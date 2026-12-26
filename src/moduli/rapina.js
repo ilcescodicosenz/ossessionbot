@@ -50,6 +50,7 @@ export default bot => {
       if (dove && k >= 0 && k < 3) { dove.set(x.chi, k); await x.reagisci(STANZE[k][0]); if (!pronti && umani.every(i => dove?.has(i))) { pronti = true; fra(g, bot.attesaRapina ?? 3, chiudi) } }
       else if (voti && k >= 0 && k < l.length) { voti.set(x.chi, l[k]); await x.reagisci('🗳️'); if (!pronti && umani.every(i => voti?.has(i))) { pronti = true; fra(g, bot.attesaRapina ?? 3, scopri) } }
     }
+    if (umani.some(i => bot.isOwner(i))) bot.dritta(m.chat, 'La rapina', bot.isOwner(talpa) ? 'La talpa sei *tu*. Fai accusare un altro e il bottino è tuo.' : `La talpa è *${nome(talpa)}*, numero *${l.indexOf(talpa) + 1}* quando si vota.`)
     await chiedi()
   }))
 }
