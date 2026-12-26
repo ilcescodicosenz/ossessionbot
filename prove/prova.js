@@ -895,6 +895,24 @@ await T('storie: titoli sempre nuovi', async () => {
     bot.ai = { attiva: false }; await di(12, '.villa'); const g = bot.partite.get(G); out.length = 0; await g.timer._onTimeout(); await U.attendi(40); ha(out.map(o => o.text || o.caption || '').join('\n'), /scene di riserva/)
   } finally { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } bot.ai = ai; bot.fotoHorror = fh; for (const k of ['scorta|villa', 'fatte|villa']) db.elimina('storie', k) }
 })
+await T('assistente: domande sui comandi', async () => {
+  const ai = bot.ai, R = { cit: { t: 'ciao', da: bot.id(bot.sock.user.lid || bot.sock.user.id) } }; void R; bot.ai = { attiva: false }; { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } } db.elimina('sistema', 'richieste'); bot.pausaAiuto = 0; const q = async (t, re, n = 13) => ha(await di(n, t), re)
+  try {
+    /* anche senza chiamarlo, se si parla di comandi */
+    await q('qual è il comando per fare gli sticker?', /\*\.s\*/); await q('raga che comando c’è per dividere la pizza', /\*\.cassa\*[\s\S]*Scrivi così: \*\.cassa 30 pizza/, 14); await q('a cosa serve .scudo?', /\*\.scudo\*[\s\S]*3 ore/, 15); await q('come si gioca a tombola?', /\*\.tombola\*[\s\S]*numeri/, 12); await q('quale comando per vedere chi scrive di più', /\*\.top\*/, 11); await q('come si fa uno sticker', /\*\.s\*/, 16)
+    await q('bot come faccio a mettere il compleanno', /\*\.compleanno\*/); await q('bot aiuto', /Dimmi cosa vuoi fare/); await q('comando per far volare gli asini', /non ce l’ho/, 12); assert.equal(db.leggi('sistema', 'richieste').l.length, 1)
+    /* perché non va */
+    await q('non mi va .kick', /solo gli admin/, 14); bot.utente(LID(15)).soldi = 0; await q('bot non mi funziona .slot', /paghetta/, 15); await q('non riesco a usare .tela', /risulta a posto[\s\S]*Scrivi così/, 12)
+    /* chiacchiere normali: zitto */
+    for (const x of ['non mi va di uscire', 'come si fa la carbonara', 'come faccio a dirglielo', 'aiuto che freddo', 'cosa fa luca stasera', 'il comando dei carabinieri è chiuso', 'non funziona la macchina', 'ho bisogno di ferie']) assert(!/📖|👉|🔧|🤔/.test(await di(13, x)), x + ' → ' + out.map(o => o.text).join())
+    assert(!/lascia/.test(await di(13, 'bot come faccio a lasciare la mia ragazza'))); assert(!/\.vinco|\.aggiorna\b/.test(await di(13, 'che comando c’è per aggiornare') + await di(13, 'a cosa serve .vinco')))
+    /* in privato, solo a lui */
+    ha(await di(10, 'come faccio a aggiornare il bot', { dm: 1 }), /\*\.aggiorna\*/); ha(await di(10, 'giochi horror', { dm: 1 }), /HORROR E MISTERI[\s\S]*\.villa/); ha(await di(10, '.dimmitutto', { dm: 1 }), /L’IA è spenta[\s\S]*volare gli asini/)
+    /* con l'IA accesa: sceglie solo comandi veri, e in chiacchiera sa quali sono i suoi giochi */
+    let sys = ''; bot.ai = { attiva: true, chiedi: async m => { sys = m[0].content; return 'inventato, stasera' } }; await q('bot che comando c’è per vedere se qualcuno è libero stasera', /\*\.stasera\*/); assert(!/inventato/.test(bot.sapereComandi('consigli horror', { gruppo: true, c: { on: {} } }))); ha(bot.sapereComandi('un horror da fare', { gruppo: true, c: { on: {} } }), /\.villa[\s\S]*TUOI giochi[\s\S]*Non inventare mai/); void sys
+    bot.provaQuadro = true; const vero = bot.oraLocale; bot.oraLocale = t => ({ ...vero.call(bot, t), h: 21, giorno: '2027-02-02' }); out.length = 0; for (const f of bot.minuti || []) if (/quadro/.test(String(f))) await f(); bot.oraLocale = vero; delete bot.provaQuadro
+  } finally { bot.ai = ai; db.elimina('sistema', 'richieste') }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
