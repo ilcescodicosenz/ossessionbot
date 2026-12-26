@@ -10,7 +10,7 @@ accendi() {
 importa() {
   if ! ls /sdcard/ >/dev/null 2>&1; then echo; echo "  Il telefono chiede un permesso: premi CONSENTI."; termux-setup-storage; for i in $(seq 40); do ls /sdcard/ >/dev/null 2>&1 && break; sleep 1.5; done; fi
   ls /sdcard/ >/dev/null 2>&1 || { echo "  Senza quel permesso non vedo i file. Riscrivi: ossession importa"; exit 1; }
-  F=$(find /sdcard -maxdepth 4 -name 'ossession-trasloco*.tgz' -not -path '*/Android/*' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2-)
+  F=$(find /sdcard/ -maxdepth 4 -name 'ossession-trasloco*.tgz' -not -path '*/Android/*' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2-)
   [ -n "$F" ] || { echo; echo "  Non trovo ossession-trasloco.tgz sul telefono."; echo "  Copialo dal PC nella cartella Download, poi riscrivi: ossession importa"; echo; exit 1; }
   if curl -s -m 3 -o /dev/null http://127.0.0.1:3330/; then echo "  Il bot e acceso: prima spegnilo dal pannello."; exit 1; fi
   echo; echo "  Trovato. Sposto i dati..."
