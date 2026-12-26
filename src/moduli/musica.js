@@ -26,6 +26,40 @@ const somiglianza = (ricerca, testo) => {
 const mp3Valido = audio => audio.length >= 3 &&
   (audio.toString('ascii', 0, 3) === 'ID3' || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0))
 
+const formattaDurata = sec => {
+  const s = Number(sec)
+  if (!Number.isFinite(s) || s <= 0) return '—'
+  const m = Math.floor(s / 60)
+  const r = Math.floor(s % 60)
+  return `${m}:${String(r).padStart(2, '0')}`
+}
+
+const creaCard = ({ titolo, artista, durata, url, fonte }) => [
+  '╔══════════════════════╗',
+  '  ✦ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗣𝗟𝗔𝗬𝗘𝗥 ✦',
+  '╚══════════════════════╝',
+  '',
+  `▸ *Brano:* ${taglia(titolo || 'Sconosciuto', 70)}`,
+  `▸ *Artista:* ${taglia(artista || 'Artista', 50)}`,
+  `▸ *Durata:* ${durata || '—'}`,
+  `▸ *Fonte:* ${fonte} • Audio HQ`,
+  '',
+  '▰▰▰▰▰▰▰▰▰▰  [ 𝗛𝗤 • 𝗟𝗜𝗩𝗘 ]',
+  url ? `🔗 ${url}` : ''
+].filter(Boolean).join('\n')
+
+async function scaricaImmagine(url) {
+  if (!url || !/^https?:\/\//i.test(url)) return null
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
+    if (!res.ok) return null
+    const tipo = (res.headers.get('content-type') || '').toLowerCase()
+    if (!tipo.startsWith('image/')) return null
+    const buf = Buffer.from(await res.arrayBuffer())
+    return buf.length && buf.length <= 5 * 1024 * 1024 ? buf : null
+  } catch { return null }
+}
+
 async function leggiAudio(risposta, limite = LIMITE_AUDIO) {
   if (!risposta.ok || !risposta.body) return null
   const tipo = risposta.headers.get('content-type') || ''
@@ -65,7 +99,6 @@ export default bot => {
       for (const voce of risultati.slice(0, 3)) {
         if (!/^[a-z0-9._-]{1,120}$/i.test(voce.identifier || '') ||
           !somiglianza(frase, [voce.title, voce.creator].flat().join(' '))) continue
-        // dentro un album si manda solo la traccia chiesta, mai la prima che capita
         const chiavi = pulisci([voce.creator].flat().join(' ')).split(/\s+/), titolo = parole.filter(p => !chiavi.includes(p))
 
         const info = await bot.prendi('https://archive.org/metadata/' + encodeURIComponent(voce.identifier))
@@ -101,7 +134,7 @@ export default bot => {
 
   bot.cercaMusicaCompleta = cercaCompleta
 
-  const scaricaConYtDlp = async (query, fonte, onErrore, timeoutMs = 120000) => {
+  const scaricaConYtDlp = async (query, fonte, nomeFonte, onErrore, timeoutMs = 120000) => {
     const { execFile } = await import('node:child_process')
     const { promisify } = await import('node:util')
     const fs = await import('node:fs/promises')
@@ -120,37 +153,58 @@ export default bot => {
 
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ossession-play-'))
     const outTemplate = path.join(dir, 'brano.%(ext)s')
-    const opusPath = path.join(dir, 'vocale.ogg')
 
     try {
       const args = [
         '--no-playlist',
-        '-f', 'bestaudio[ext=m4a]/bestaudio',
-        '--ffmpeg-location', path.dirname(ffmpegExe)
+        '--write-info-json',
+        '-f', 'bestaudio[ext=m4a]/bestaudio'
       ]
+      if (ffmpegExe !== 'ffmpeg') args.push('--ffmpeg-location', path.dirname(ffmpegExe))
       if (denoExe) args.push('--js-runtimes', `deno:${denoExe}`)
       args.push('-o', outTemplate, `${fonte}:${query}`)
 
       await run(ytDlpExe, args, { timeout: timeoutMs, windowsHide: true, maxBuffer: 10 * 1024 * 1024 })
 
       const files = await fs.readdir(dir)
-      const file = files.find(f => f.startsWith('brano.'))
+      const file = files.find(f => f.startsWith('brano.') && !f.endsWith('.json'))
       if (!file) return null
 
-      const inputPath = path.join(dir, file)
-      await run(ffmpegExe, [
-        '-y',
-        '-i', inputPath,
-        '-vn',
-        '-c:a', 'libopus',
-        '-ac', '1',
-        '-ar', '48000',
-        '-b:a', '64k',
-        '-application', 'voip',
-        opusPath
-      ], { timeout: 90000, windowsHide: true, maxBuffer: 10 * 1024 * 1024 })
+      let info = {}
+      const infoFile = files.find(f => f.endsWith('.info.json'))
+      if (infoFile) {
+        try { info = JSON.parse(await fs.readFile(path.join(dir, infoFile), 'utf8')) } catch {}
+      }
 
-      return { audio: await fs.readFile(opusPath), pronto: true }
+      const inputPath = path.join(dir, file)
+      const isM4a = /\.m4a$/i.test(file)
+      const outputPath = isM4a ? inputPath : path.join(dir, 'audio.m4a')
+
+      if (!isM4a) {
+        await run(ffmpegExe, [
+          '-y',
+          '-i', inputPath,
+          '-vn',
+          '-c:a', 'aac',
+          '-b:a', '128k',
+          outputPath
+        ], { timeout: 90000, windowsHide: true, maxBuffer: 10 * 1024 * 1024 })
+      }
+
+      return {
+        audio: await fs.readFile(outputPath),
+        pronto: true,
+        mimetype: 'audio/mp4',
+        ptt: false,
+        meta: {
+          titolo: info.track || info.title || query,
+          artista: info.artist || info.uploader || info.channel || 'Artista',
+          durata: info.duration_string || formattaDurata(info.duration),
+          url: info.webpage_url || '',
+          copertina: info.thumbnail || '',
+          fonte: nomeFonte
+        }
+      }
     } catch (e) {
       const msg = `${e?.code || ''} ${e?.stderr || e?.message || e}`.trim().slice(0, 220)
       bot.log('musica', `yt-dlp/ffmpeg (${fonte}) errore: ${msg}`)
@@ -181,68 +235,106 @@ export default bot => {
   }
 
   const handlerPlay = async m => {
-    if (!m.resto) stop(`🎵 Dimmi cosa mettere, tipo *${bot.cfg.prefisso}play Ozuna Dile Que Tu Me Quieres*`)
+    if (!m.resto) stop(`🎵 Scrivi un titolo, es:\n*${bot.cfg.prefisso}play Ozuna Dile Que Tu Me Quieres*`)
 
     const query = taglia(m.resto.trim(), 120)
-    const link = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
-    await m.rispondi(`🎧 *${query}*\n🔗 ${link}\nUn attimo, provo a tirarti fuori il vocale intero...`)
+    const fallbackUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+    await m.rispondi(`⚡ *OSSESSION PLAYER*\n▸ Ricerca in corso: *${query}*\n▱▱▱▱▱▱▱▱▱▱  [ 𝗦𝗖𝗔𝗡... ]`)
 
     const errori = []
     const segnaErrore = err => { errori.push(err) }
 
     const tentativi = [
       {
-        nome: 'archivio libero',
-        avviso: 'Niente di utile lì, provo su YouTube...',
-        run: async () => (await cercaCompleta(query))?.audio || null
+        nome: 'Archivio libero',
+        run: async () => {
+          const b = await cercaCompleta(query)
+          if (!b) return null
+          return {
+            audio: b.audio,
+            pronto: false,
+            mimetype: 'audio/ogg; codecs=opus',
+            ptt: true,
+            meta: {
+              titolo: b.titolo,
+              artista: b.artista,
+              durata: '—',
+              url: fallbackUrl,
+              copertina: '',
+              fonte: 'Archive.org'
+            }
+          }
+        }
       },
       {
         nome: 'YouTube',
-        avviso: 'YouTube ha fatto storie, passo su SoundCloud...',
-        run: () => scaricaConYtDlp(query, 'ytsearch1', segnaErrore)
+        run: () => scaricaConYtDlp(query, 'ytsearch1', 'YouTube', segnaErrore)
       },
       {
         nome: 'SoundCloud',
-        avviso: 'Nulla pure lì, controllo le API di riserva...',
-        run: () => scaricaConYtDlp(query, 'scsearch1', segnaErrore)
+        run: () => scaricaConYtDlp(query, 'scsearch1', 'SoundCloud', segnaErrore)
       },
       {
         nome: 'API esterne',
-        avviso: null,
-        run: () => scaricaDaApiEsterne(query)
+        run: async () => {
+          const buf = await scaricaDaApiEsterne(query)
+          if (!buf) return null
+          return {
+            audio: buf,
+            pronto: false,
+            mimetype: 'audio/ogg; codecs=opus',
+            ptt: true,
+            meta: {
+              titolo: query,
+              artista: 'Audio HQ',
+              durata: '—',
+              url: fallbackUrl,
+              copertina: '',
+              fonte: 'Cloud API'
+            }
+          }
+        }
       }
     ]
 
-    for (let i = 0; i < tentativi.length; i++) {
-      const t = tentativi[i]
+    for (const t of tentativi) {
       const res = await t.run()
-      if (res) {
-        const audio = res.pronto ? res.audio : await aOpus(res, bot.log)
-        if (audio) {
-          await m.scrivi({ audio, mimetype: 'audio/ogg; codecs=opus', ptt: true })
-          return
-        }
-        errori.push(`${t.nome}: Conversione aOpus fallita`)
+      if (!res) continue
+      const audio = res.pronto ? res.audio : await aOpus(res.audio, bot.log)
+      if (!audio) {
+        errori.push(`${t.nome}: Conversione audio fallita`)
+        continue
       }
-      if (t.avviso && i < tentativi.length - 1) {
-        await m.rispondi(`⚠️ ${t.avviso}`)
+
+      const card = creaCard(res.meta)
+      const img = await scaricaImmagine(res.meta.copertina)
+      if (img) {
+        await m.scrivi({ image: img, caption: card })
+      } else {
+        await m.rispondi(card)
       }
+      await m.scrivi({
+        audio,
+        mimetype: res.mimetype || 'audio/ogg; codecs=opus',
+        ptt: res.ptt ?? true
+      })
+      return
     }
 
-    const dettaglio = errori.length ? `\n\nDettaglio tecnico:\n${errori.join('\n')}` : ''
-    await m.rispondi('😅 Il link te l’ho lasciato, ma oggi nessuna fonte mi ha mollato il brano intero. Riprova tra un po’ o usa `.playlibera`.' + dettaglio)
+    const dettaglio = errori.length ? `\n\n_Log:_ ${errori.join(' | ')}` : ''
+    await m.rispondi(`╔══════════════════════╗\n  ✦ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗢𝗙𝗙𝗟𝗜𝗡𝗘 ✦\n╚══════════════════════╝\n\n▸ Nessuna fonte ha restituito il brano intero.\n🔗 ${fallbackUrl}${dettaglio}`)
   }
 
   if (bot.comandi.has('play')) {
     const vecchio = bot.comandi.get('play')
-    vecchio.desc = 'Invia link e vocale intero con fallback tra più fonti'
+    vecchio.desc = 'Invia player card con copertina e audio intero'
     vecchio.uso = 'artista titolo'
     vecchio.admin = 0
     vecchio.owner = 0
     vecchio.capo = 0
     vecchio.fai = handlerPlay
   } else {
-    bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia link e vocale intero con fallback tra più fonti', uso: 'artista titolo' }, handlerPlay)
+    bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia player card con copertina e audio intero', uso: 'artista titolo' }, handlerPlay)
   }
 
   bot.cmd(['playlibera'], { cat: 'musica', pausa: 15, desc: 'Cerca e invia un brano intero con licenza Creative Commons', uso: 'artista titolo' }, async m => {
