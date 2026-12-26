@@ -811,6 +811,11 @@ await T('avviso quando scrivono in privato, e archivia', async () => {
     const m0 = bot.manda; bot.manda = async (...z) => { await m0.apply(bot, z); return { key: { id: 'Q1' } } }; await di(13, 'eccomi', { dm: 1 }); await U.attendi(10); bot.manda = m0; ha(await di(10, 'Archivia', { dm: 1, cit: { t: 'avviso', da: io.lid } }), /Archiviata/); assert.deepEqual(fatte, [LID(13)]); assert(!/Archiviata\./.test(await di(10, 'archivia', { dm: 1 })) || fatte.length === 1); ha(await di(10, '.avvisami off', { dm: 1 }), /Non ti avviso/); assert.equal(cfg.avvisaPosta, false); ha(await di(12, '.avvisami on'), /proprietario/)
   } finally { cfg.avvisaPosta = v; bot.archiviaChat = ac }
 })
+await T('come si gioca, quando inizia', async () => {
+  { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } } for (const n of [11, 12, 13]) bot.utente(LID(n)).soldi = 1000
+  ha(await di(13, 'mi spieghi come si fa la cartella per giocare sul gruppo'), /non c’è nessuna partita[\s\S]*Scrivi \*tombola\*/); assert(!/nessuna partita/.test(await di(12, 'quando comincia il lavoro domani'))); ha(await di(13, 'tombola'), /TOMBOLA[\s\S]*Scrivi solo:\* io/); const g = bot.partite.get(G)
+  ha(await di(12, 'e come faccio a giocare?'), /Scrivi solo \*io\*[\s\S]*secondi/); ha(await di(12, 'io'), /🎟️/); ha(await di(12, 'quando inizia?'), /secondi|^$/); ha(await di(13, 'E quando inizia?'), /già dentro[\s\S]*secondi/); g.via()
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
