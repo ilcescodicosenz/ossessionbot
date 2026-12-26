@@ -31,15 +31,6 @@ set -e; B=/root/ossession; mkdir -p $B
 if [ ! -f $B/index.js ]; then curl -fsSL --retry 3 https://codeload.github.com/ilcescodicosenz/ossessionbot/tar.gz/refs/heads/v3 -o /tmp/bot.tgz; tar -xzf /tmp/bot.tgz -C $B --strip-components=1 --no-same-owner; rm -f /tmp/bot.tgz; fi
 cd $B; npm install --omit=dev --no-audit --no-fund; node --no-warnings prove/controllo.js
 node -e "import(\"sharp\").then(s=>s.default(Buffer.from(\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"90\\\" height=\\\"40\\\"><text y=\\\"30\\\">ok</text></svg>\")).png().toBuffer()).then(b=>process.exit(b.length>200?0:1))"' || ko "5, bot"
-cat > "$PREFIX/bin/ossession" <<'X'
-#!/data/data/com.termux/files/usr/bin/bash
-D() { proot-distro login debian -- /bin/bash -c "cd /root/ossession && $1"; }
-case "$1" in
-  registro) D 'tail -n 30 dati/bot.log';;
-  *) D 'test -s dati/sessione.db' 2>/dev/null || [ "$1" = nuovo ] || { echo; echo "  Qui non ci sono ancora i dati del PC: prima vanno spostati. Chiedi a Claude."; echo; exit 1; }
-     termux-wake-lock 2>/dev/null; echo; echo "  Ossession Bot acceso. Non chiudere quest'app: premi solo il tasto Home."; echo "  Pannello, da questo telefono: http://localhost:3330"; echo
-     while ! D 'NIENTE_BROWSER=1 node --no-warnings guardiano.js'; do echo "  Si e fermato, lo riaccendo..."; sleep 5; done; echo "  Spento.";;
-esac
-X
+curl -fsSL --retry 3 https://raw.githubusercontent.com/ilcescodicosenz/ossessionbot/v3/ossession.sh -o "$PREFIX/bin/ossession" >> "$R" 2>&1 || ko "5, bot"
 chmod +x "$PREFIX/bin/ossession"
 echo; echo "  TUTTO PRONTO. Il bot non e ancora acceso: prima si spostano i dati dal PC."; echo "  Manda a Claude una foto di questo schermo."; echo
