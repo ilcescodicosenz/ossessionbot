@@ -822,6 +822,13 @@ await T('trasloco sul telefono', async () => {
   const x = impacchetta(r, d); assert(!x.errore, x.errore); const l = execFileSync('tar', ['-tzf', d + '/' + NOME], { encoding: 'utf8' }); ha(l, /^dati\/sessione\.db$/m); ha(l, /fondatore\.json/); ha(l, /musica\/a\.mp3/); assert(!/nuova|bot\.log|traslocato/.test(l), l); assert(ex(segno(r))); void rf
   ha(await di(10, '.trasloco'), /già fuori dal PC/); ha(await di(12, '.trasloco'), /proprietario/); bot.provaTrasloco = 1; ha(await di(10, '.trasloco'), /trasloco ora/); delete bot.provaTrasloco
 })
+await T('legge i QR ed entra nel gruppo', async () => {
+  const { readFileSync } = await import('node:fs'), sc = bot.lib.scarica, en = bot.entraIn, visti = [], foto = async (n, cap, da) => { out.length = 0; await bot.ricevi({ key: { remoteJid: da || G, participant: da ? undefined : LID(n), id: 'QR' + Math.random() }, messageTimestamp: Date.now() / 1000, message: { imageMessage: { caption: cap, mimetype: 'image/jpeg' } } }); for (let i = 0; i < 200 && !out.some(o => o.text) && !visti.length; i++) await U.attendi(20); return out.map(o => o.text || '').join('\n') }
+  bot.lib.scarica = async () => readFileSync(new URL('./qr-prova.jpg', import.meta.url)); bot.entraIn = async (m, x) => { visti.push(x.codice) }
+  try {
+    try { await import('sharp') } catch { return } await foto(10, '.entra'); assert.deepEqual(visti, ['7R0XSVJ8GaneF713IYYTAy']); visti.length = 0; await foto(12, '.entra'); assert.equal(visti.length, 0, 'solo il proprietario'); ha(await foto(12, '.leggiqr'), /chat\.whatsapp\.com/); bot.lib.scarica = async () => Buffer.from('rotta'); ha(await foto(10, '.entra'), /non riesco a leggere/); assert.equal(visti.length, 0)
+  } finally { bot.lib.scarica = sc; bot.entraIn = en }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']

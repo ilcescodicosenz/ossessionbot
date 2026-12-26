@@ -1,6 +1,7 @@
 // Il bot entra nei gruppi a voce, il re per dieci minuti, la battaglia navale di tutti contro il bot la sfida rap e il mosaico delle facce.
 import { stop } from '../core.js'
 import { tag, tra, scegli, mescola, num, pulisci, taglia, vuole, attendi } from '../util.js'
+import { leggiQR } from '../qr.js'
 import { DELICATO } from './animatore.js'
 const LINK = /chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{15,})/
 const EMO = /\p{Extended_Pictographic}/u, lettere = t => t.replace(/[^\p{L}]/gu, '')
@@ -16,6 +17,10 @@ export default bot => {
   /* ========== «ENTRA» ========== */
   const attesa = new Map(), inviti = () => bot.db.doc('sistema', 'inviti', { g: {} }).g, fuori = () => Object.entries(inviti()).filter(([id]) => !bot.gruppi.has(id))
   const trova = m => { const c = m.cont?.groupInviteMessage, q = m.cit?.cont?.groupInviteMessage, l = LINK.exec(m.testo)?.[1] || LINK.exec(m.cit?.testo || '')?.[1]; return c ? { carta: c, key: m.raw.key } : l ? { codice: l } : q ? { carta: q, key: m.cit.raw.key } : null }
+  /* il link dentro la foto di un QR: null se non c'è una foto, stringa vuota se non si legge */
+  bot.testoQR = async m => { const tipo = m.tipo || m.cit?.tipo || ''; if (!/image|sticker|document/i.test(tipo)) return null; const x = await m.media(); if (!x?.dati || x.dati.length > 15e6) return ''; try { return await leggiQR((await import('sharp')).default, x.dati) || '' } catch (e) { bot.log('errore', 'qr: ' + e.message); return '' } }
+  const NOQR = '📷 In questa foto non riesco a leggere il QR.\nRimandala più vicina, dritta e senza riflessi, oppure mandami il link.', daQR = async m => { const t = await bot.testoQR(m); if (t === null) return null; const c = LINK.exec(t)?.[1]; return c ? { codice: c } : { no: t ? `📷 Il QR l’ho letto, ma non è l’invito di un gruppo WhatsApp:\n${taglia(t, 200)}` : NOQR } }
+  bot.cmd(['leggiqr', 'scanqr', 'decodificaqr'], { cat: 'utilita', pausa: 12, desc: 'Legge un QR da una foto e ti dice cosa c’è dentro' }, async m => { const t = await bot.testoQR(m); if (t === null) stop(`Manda la foto del QR con scritto sotto *${P()}leggiqr*, o rispondi a una foto.`); return m.rispondi(t ? `📷 *Nel QR c’è scritto*\n${taglia(t, 900)}${/^https?:/i.test(t) ? '\n\n_Prima di aprire un link guarda bene l’indirizzo._' : ''}` : NOQR) })
   const perche = e => { const s = e?.output?.statusCode || e?.data; return s === 409 ? 'Ci sono già dentro.' : s === 401 || s === 403 ? 'WhatsApp non mi fa entrare: di solito succede se un admin mi ha tolto da lì. Fammi aggiungere a mano da un admin.' : [404, 406, 410].includes(s) ? 'Quel link non vale più. Fattene mandare uno nuovo.' : s === 419 ? 'Il gruppo è pieno.' : 'WhatsApp non mi ha fatto entrare. Riprova tra qualche minuto.' }
   bot.entraIn = async (m, x) => {
     let id, nome = x.carta?.groupName || ''; await m.reagisci('🚪'); if (x.codice) try { const i = await bot.sock.groupGetInviteInfo(x.codice); id = i.id; nome = i.subject || nome } catch { /* provo lo stesso */ }
@@ -25,13 +30,15 @@ export default bot => {
     if (!g) return m.rispondi(`⏳ Richiesta mandata${nome ? ` a *${nome}*` : ''}. Se per entrare serve l’approvazione, un admin mi deve accettare.`)
     if (!bot.bacheca(id) && !g.announce) await bot.manda(id, `👋 Ciao a tutti, sono *${bot.cfg.nome}*.\nScrivete *${P()}menu* per vedere cosa faccio, *${P()}giochi* per giocare.`, { auto: true }).catch(() => { }); return m.rispondi(`✅ Sono dentro *${g.subject}*, siete in *${g.participants?.length || '?'}*.\n\nFammi admin, così posso proteggerlo.`)
   }
-  bot.cmd(['entra', 'join', 'vieni'], { cat: 'proprietario', owner: 1, desc: 'Fa entrare il bot in un gruppo: basta il link', uso: 'link' }, m => {
-    const x = trova(m); if (x) return bot.entraIn(m, x); const l = fuori(), s = l[m.arg[0] - 1]; if (s) return bot.entraIn(m, { codice: s[1].c })
-    attesa.set(m.chi, Date.now() + 3e5); return m.rispondi(`🚪 *Dove entro?*\nMandami il *link* del gruppo, o l’invito.${l.length ? `\n\nOppure torno in uno di questi:\n${l.slice(0, 9).map(([, v], i) => `*${P()}entra ${i + 1}* ${v.n}`).join('\n')}` : ''}`)
+  bot.cmd(['entra', 'join', 'vieni'], { cat: 'proprietario', owner: 1, desc: 'Fa entrare il bot in un gruppo: basta il link, o la foto del QR', uso: 'link' }, async m => {
+    const x = trova(m) || await daQR(m); if (x?.no) return m.rispondi(x.no); if (x) return bot.entraIn(m, x); const l = fuori(), s = l[m.arg[0] - 1]; if (s) return bot.entraIn(m, { codice: s[1].c })
+    attesa.set(m.chi, Date.now() + 3e5); return m.rispondi(`🚪 *Dove entro?*\nMandami il *link* del gruppo, l’invito o la *foto del QR*.${l.length ? `\n\nOppure torno in uno di questi:\n${l.slice(0, 9).map(([, v], i) => `*${P()}entra ${i + 1}* ${v.n}`).join('\n')}` : ''}`)
   })
   /* al fondatore basta scrivere «entra» e il link, anche senza punto; se manda solo un invito in privato, il bot chiede */
   bot.ogniMessaggio(async m => {
-    if (m.raw.key.fromMe || !bot.isFondatore?.(m.chi) || !fresco(m) || m.testo.startsWith(P())) return; const t = pulisci(m.testo), x = trova(m), a = attesa.get(m.chi), ok = (a?.t ?? a) > Date.now()
+    if (m.raw.key.fromMe || !bot.isFondatore?.(m.chi) || !fresco(m) || m.testo.startsWith(P())) return; const t = pulisci(m.testo), a = attesa.get(m.chi), ok = (a?.t ?? a) > Date.now(); let x = trova(m)
+    /* foto del QR: con scritto «entra», oppure da sola quando ho appena chiesto dove */
+    if (!x && /image|document/i.test(m.tipo || m.cit?.tipo || '') && (/^(entra|entraci|vieni|unisciti)\b/.test(t) || !m.gruppo && ok && !a?.x && m.tipo)) { x = await daQR(m); if (x) { attesa.delete(m.chi); if (x.no) await m.rispondi(x.no); else await bot.entraIn(m, x); return false } }
     if (/^(entra|entraci|vieni|unisciti)\b/.test(t) && (x || !m.gruppo && t.split(' ').length <= 3)) { if (x) { attesa.delete(m.chi); await bot.entraIn(m, x) } else { attesa.set(m.chi, Date.now() + 3e5); const l = fuori(); await m.rispondi(`🚪 Dove entro? Mandami il *link* del gruppo.${l.length ? `\n\nPosso anche tornare in:\n${l.slice(0, 9).map(([, v], i) => `*${P()}entra ${i + 1}* ${v.n}`).join('\n')}` : ''}`) } return false }
     if (m.gruppo) return; if (a?.x && ok && /^(si|ok|vai|certo|entra)$/.test(t)) { attesa.delete(m.chi); await bot.entraIn(m, a.x); return false } if (a?.x && ok && /^no\b/.test(t)) { attesa.delete(m.chi); await m.rispondi('👌 Resto fuori.'); return false }
     const c = m.cont?.groupInviteMessage ? { carta: m.cont.groupInviteMessage, key: m.raw.key } : LINK.test(m.testo) ? { codice: LINK.exec(m.testo)[1] } : null; if (!c) return; if (ok && !a?.x) { attesa.delete(m.chi); await bot.entraIn(m, c); return false } if (m.testo.replace(/https?:\/\/\S+/, '').trim().length > 12) return
