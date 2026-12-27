@@ -23,7 +23,7 @@ bot.mettiGruppo({ id: G, subject: 'Prova', creation: 1.7e9, participants: [10, 1
 Object.assign(bot.chat(G).on, { sorprese: false, animatore: false }); for (const n of [10, 11, 12, 13, 14, 15]) { const u = bot.utente(id(n)); u.nome = 'U' + n; u.soldi = 1e5; u.profilo = { nome: 'U' + n, eta: 20 + n, zona: 'Rende', codice: 'C' + n } }
 const guasto = bot.guasto.bind(bot); bot.guasto = (d, e, i) => { if (!e?.muto) guasti.push(`${d}: ${e?.stack?.split('\n').slice(0, 3).join(' ← ') || e}`); return guasto(d, e, i) }
 const di = (n, t, dm) => { bot.raffica?.clear(); bot.cd.clear(); bot.flood?.clear(); return bot.ricevi({ key: { remoteJid: dm ? id(n) : G, participant: dm ? undefined : id(n), id: 'AC' + ++seq, fromMe: false }, pushName: 'U' + n, messageTimestamp: Date.now() / 1000, message: { extendedTextMessage: { text: t, contextInfo: /@/.test(t) ? { mentionedJid: [id(13)] } : undefined } } }) }
-const nomi = [...bot.comandi.values()].filter(c => /^(giochi|serate|unici|casino|gruppo|divertimento|social|altri|festa|horror|storie|incontri)/.test(c.cat || 'x') && !c.admin && !c.proprietario && !c.owner && filtro.test(c.nome) && !/^(play|spam|riavvia|aggiorna|ferma|spegni)/.test(c.nome))
+const nomi = [...bot.comandi.values()].filter(c => !/^(proprietario|admin)/.test(c.cat || 'x') && !c.admin && !c.proprietario && !c.owner && filtro.test(c.nome) && !/^(play|spam|riavvia|aggiorna|ferma|spegni)/.test(c.nome))
 const entro = (p, ms) => Promise.race([p, dorme(ms).then(() => 'TARDI')])
 for (const c of nomi) {
   bot.partite.clear(); out = []; guasti.length = 0; for (const n of [10, 11, 12, 13, 14]) { bot.utente(id(n)).soldi = 1e5 } const t0 = Date.now(); let aperta = false, max = 0, muti = 0

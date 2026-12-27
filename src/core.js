@@ -167,7 +167,7 @@ export class Bot {
     try { const r = await prova(this.attesaInvioFoto ?? 60000); S.ok++; return r } catch (e) {
       const tipo = cont.image ? 'foto' : cont.video ? 'video' : 'file'; S.ko++; S.ultimo = `${tipo}: ${e.message}`; this.log('errore', `invio ${tipo}: ${e.message}`); if (/forbidden|not-authorized/i.test(e.message || '') ) throw e
       if (!e.lento) try { await new Promise(r => setTimeout(r, this.attesaRiprova ?? 1500)); const r = await prova(this.attesaInvioFoto ?? 60000); S.ok++; return r } catch { /* sotto va il testo */ }
-      const testo = riserva || cont.caption; if (!testo) { if (this.contesto.getStore()?.partita) return null; throw e } // dentro un gioco si va avanti anche senza figura
+      const testo = riserva || cont.caption; if (!testo) { if (this.contesto.getStore()?.partita) return null; throw Object.assign(e, { media: tipo }) } // dentro un gioco si va avanti anche senza figura
       return prova(this.attesaInvio ?? 45000, { text: testo, ...(cont.mentions ? { mentions: cont.mentions } : {}) })
     }
   }
@@ -280,6 +280,7 @@ export class Bot {
     if (e instanceof ErroreUtente) return m?.rispondi(e.message).catch(() => { })
     if (/fetch failed|network|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted|^rete$/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) { this.log('rete', `${dove}: ${e.message}`); if (m && dove !== 'messaggio') await m.rispondi('🌐 Il servizio esterno non risponde. Riprova tra poco.').catch(() => { }); return }
     if (dove !== 'messaggio' && m && (/forbidden|not-authorized|not authorized/i.test(e?.message || '') || [401, 403].includes(e?.output?.statusCode))) { this.log('errore', `${dove}: ${e.message}`); return m.rispondi('⚠️ *Non fatto.* WhatsApp non me lo permette. Controlla che io sia ancora admin del gruppo.').catch(() => { }) }
+    if (e?.media && dove !== 'messaggio' && m) { this.log('errore', `${dove}: ${e.message}`); return m.rispondi(`📷 WhatsApp non mi ha fatto mandare ${e.media === 'foto' ? 'la foto' : e.media === 'video' ? 'il video' : 'il file'}. Riprova tra un minuto.`).catch(() => { }) }
     this.guasto(dove, e)
     if (dove !== 'messaggio' && m?.gruppo) return m.reagisci('⚠️')
     if (dove !== 'messaggio' && m) await m.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.' + (m.owner ? `\n\nMotivo: ${String(e?.message || e).slice(0, 200)}` : '')).catch(() => { })
