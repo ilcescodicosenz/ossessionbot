@@ -10,12 +10,12 @@ export default bot => {
   const chiudi = (chat) => { clearTimeout(bot.partite.get(chat)?.timer); bot.partite.delete(chat) }
   const premia = async (m, n, chi = m.chi) => { const u = bot.utente(chi); u.soldi += n; u.xp += 20; if (chi === m.chi) await bot.emetti('vittoria', m) }
   bot.ogniMessaggio(async m => { const g = m.gruppo && bot.partite.get(m.chat); if (!g?.testo || !m.testo || Date.now() - Number(m.raw.messageTimestamp) * 1000 > 12e4) return
-    if (!m.testo.startsWith(P())) return void await g.testo(m, risposta(m.testo))
+    if (!m.testo.startsWith(P())) return void await bot.partite.mossa(m, g, risposta(m.testo))
     /* chi scrive .io, o rifà il comando mentre ci si iscrive, voleva entrare */
-    const t = risposta(m.testo.slice(P().length)), c = bot.alias.get(t.split(' ')[0]); if (g.apre?.() && (c ? c.nome === g.nome : vuole(t))) { await g.testo(m, /cartella/.test(t) ? 'cartella' : 'io'); return false }
+    const t = risposta(m.testo.slice(P().length)), c = bot.alias.get(t.split(' ')[0]); if (g.apre?.() && (c ? c.nome === g.nome : vuole(t))) { await bot.partite.mossa(m, g, /cartella/.test(t) ? 'cartella' : 'io'); return false }
   })
   /* anche una reazione al messaggio di apertura vale come iscrizione */
-  bot.su('reazione', async (m, id) => { const g = bot.partite.get(m.chat); if (id && g?.testo && g.annuncio === id && g.apre?.()) await g.testo(m, 'io') })
+  bot.su('reazione', async (m, id) => { const g = bot.partite.get(m.chat); if (id && g?.testo && g.annuncio === id && g.apre?.()) await bot.partite.mossa(m, g, 'io') })
   bot.cmd(['fine', 'esci', 'delttt'], { ...G, desc: 'Chiude la partita (chi l’ha aperta o un admin)' }, m => { const g = bot.partite.get(m.chat); if (!g) stop('Nessuna partita in corso.'); if (![g.da, ...(g.g || [])].includes(m.chi) && !m.vip) stop('La può chiudere chi gioca o un admin.'); g.rimborsa?.(); chiudi(m.chat); return m.rispondi('🏁 Partita chiusa.') })
 
   const senza = x => risposta(x).replace(/^(il|lo|la|i|gli|le|un|una|uno|l['’])\s*/, '')

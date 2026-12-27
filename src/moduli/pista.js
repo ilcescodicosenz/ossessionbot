@@ -1,6 +1,6 @@
 // I giochi in video dove corre anche il bot: Gran Premio con le macchine, autoscontri, cascata, squalo e razzo. Chi vince si vede nel video.
 import { randomInt } from 'node:crypto'
-import { gira, suono, corsa, arena, cascata, squalo, razzo, CHIODI } from '../motore.js'
+import { suono, corsa, arena, cascata, squalo, razzo, CHIODI } from '../motore.js'
 import { AUTO, METEO, COL } from '../carta7.js'
 import { spinta } from './campionato.js'
 import { tag, scegli, mescola, attendi, num } from '../util.js'
@@ -16,10 +16,10 @@ export default bot => {
   /* gira il video, poi dà i premi. Se il bot arriva davanti, il suo premio scende a chi viene dopo */
   const spettacolo = async (...a) => { bot.scene++; try { return await spettacolo1(...a) } finally { bot.scene-- } }
   const spettacolo1 = async (m, g, { dati: titolo, prepara, ord, testa, premi, righe, coda, attesa }) => {
-    clearTimeout(g.timer); g.timer = setTimeout(() => { if (g.vivo()) g.via() }, 24e4); g.timer.unref?.(); let video = null, sec = 0; await dice(m, titolo)
-    try { video = await bot.inFila(async () => { const e = await bot.exeVideo(), x = await prepara(); sec = x.taglio; return gira(e, x) }) } catch (e) { if (bot.lib.reale) bot.log('errore', `${g.nome}: ${e.message}`) } if (!g.vivo()) return; g.via()
+    clearTimeout(g.timer); g.timer = setTimeout(() => { if (g.vivo()) bot.partite.ferma(m.chat, g, 'inceppato') }, 24e4); g.timer.unref?.(); await dice(m, titolo)
+    const { video, sec, foto: finale1 } = await bot.filma(g.nome, prepara); if (!g.vivo()) return; g.via()
     const veri = ord.filter(i => i !== BOT), vinti = new Map(premi(veri)); for (const [i, v] of vinti) { bot.utente(i).soldi += v; bot.utente(i).xp += 25 }
-    await bot.manda(m.chat, video ? { video, mimetype: 'video/mp4', caption: `${testa} Guardatelo fino in fondo, il risultato arriva dopo.` } : `${testa} La telecamera si è rotta, ma il risultato c’è.`, { auto: true }); if (video) await attendi(bot.attesaGara ?? (sec + 5) * 1000)
+    await bot.manda(m.chat, video ? { video, mimetype: 'video/mp4', caption: `${testa} Guardatelo fino in fondo, il risultato arriva dopo.` } : finale1 ? { image: finale1, caption: `${testa} Ecco com’è finita!` } : `${testa} La telecamera si è rotta, ma il risultato c’è.`, { auto: true }); if (video) await attendi(bot.attesaGara ?? (sec + 5) * 1000)
     await dice(m, `${righe(i => vinti.get(i) ? `  *+${num(vinti.get(i))}* ${d}` : '')}\n\n${coda}`, veri); const v = ord[0]; if (v && v !== BOT) await bot.emetti('vittoria', { ...m, chi: v, u: bot.utente(v) })
   }
   const podio = veri => veri.length > 1 ? veri.slice(0, 3).map((i, k) => [i, [600, 300, 100][k]]) : veri.map(i => [i, 100]), med = k => ['🥇', '🥈', '🥉'][k] || k + 1 + '.', fine = (ord, l, note, o) => C().fineGioco(ord.map((i, k) => ({ ...l.find(x => x.id === i), nota: note?.(i, k) })), o), VINTO = ['Ho vinto io. Fate con calma, rifatevi.', 'Primo io. E non ho nemmeno le mani.', 'Vi ho battuto senza alzarmi dal computer.', 'Vinco io, ma il premio lo lascio a voi. Signore.'], PERSO = ['Ho perso. Chiedo il controllo del video.', 'Mi avete fregato. La prossima la prendo io.', 'Colpa della connessione, chiaramente.', 'Oggi non ero in forma. Riavviatemi.'], commento = ord => `🤖 _${scegli(ord[0] === BOT ? VINTO : PERSO)}_`

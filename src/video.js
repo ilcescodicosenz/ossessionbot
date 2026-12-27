@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-const gira = (exe, args) => new Promise((ok, no) => { const p = spawn(exe, ['-y', '-hide_banner', '-loglevel', 'error', ...args], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; const t = setTimeout(() => p.kill('SIGKILL'), 15e4); p.stderr.on('data', x => { e = (e + x).slice(-500) }); p.on('error', x => { clearTimeout(t); no(x) }); p.on('close', c => { clearTimeout(t); c ? no(Error('video: ' + e.trim().slice(-220))) : ok() }) })
+const gira = (exe, args) => new Promise((ok, no) => { const p = spawn(exe, ['-y', '-hide_banner', '-loglevel', 'error', ...args], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; const t = setTimeout(() => p.kill('SIGKILL'), 9e4); p.stderr.on('data', x => { e = (e + x).slice(-500) }); p.on('error', x => { clearTimeout(t); no(x) }); p.on('close', c => { clearTimeout(t); c ? no(Error('video: ' + e.trim().slice(-220))) : ok() }) })
 const USCITA = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart']
 const cartella = async f => { const d = await mkdtemp(join(tmpdir(), 'oss-v-')); try { return await f(d) } finally { await rm(d, { recursive: true, force: true }).catch(() => { }) } }
 /* la linea verde passa sulla faccia due volte, poi il verdetto */

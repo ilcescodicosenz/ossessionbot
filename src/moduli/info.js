@@ -36,7 +36,7 @@ export default bot => {
   const foto = (l, max) => { const p = [[]]; let w = 0; for (const [k, x] of l.entries()) { if (w + x.p + (x.capo ? 2 : 0) > max && w) { p.push([]); w = 0 } p.at(-1).push(x); w += x.p; void k } return p }
   const segna = (m, n, pag, tutto) => { if (aperti.size > 2000) aperti.clear(); aperti.set(m.chat + m.chi, { t: Date.now(), n, pag, tutto: tutto ?? aperti.get(m.chat + m.chi)?.tutto }) }, intero = m => !!aperti.get(m.chat + m.chi)?.tutto
   const testoRighe = l => l.map(r => r.capo ? `\n*${r.capo}*` : r.n ? `*${r.i}* \`${r.n}\` ${r.d}` : `*${r.t}*: ${r.nomi.map(x => '`' + x + '`').join(' ')}`).join('\n').trim()
-  const manda = async (m, imgs, t) => { await m.rispondi({ image: imgs[0], caption: t }); for (const x of imgs.slice(1)) await m.scrivi({ image: x }) }
+  const manda = async (m, imgs, t) => { const prima = bot.saluteMedia?.ko || 0; await m.rispondi({ image: imgs[0], caption: t, riserva: `${t}\n\n${bot.menuVisto}` }); if ((bot.saluteMedia?.ko || 0) > prima) return; for (const x of imgs.slice(1)) await m.scrivi({ image: x }).catch(() => { }) }
   const apri = async (m, n) => {
     const z = viste(m)[n]; if (!z) return; const l = elenco(z, intero(m)), tot = l.filter(x => x.n).length + l.reduce((a, x) => a + (x.nomi?.length || 0), 0); segna(m, n, 0); bot.menuVisto = `${z[1]}\n${testoRighe(l)}`
     const p = foto(l, 23), t = `▌ *${z[1]}*: ${tot} comandi\nScrivi *il numero* e parte subito, *0* per tornare al menu.\nCome si usa: \`${P()}aiuto nome\``, img = bot.carta ? await Promise.all(p.map((r, i) => bot.carta.menuSezione(z[1], z[3], r, i + 1, p.length))).catch(e => { bot.log('errore', 'menu: ' + e.message); return null }) : null
@@ -60,7 +60,7 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
     const z = v.map(z => { const l = z[4].flatMap(k => [...bot.comandi.values()].filter(c => c.cat === k && !NASCOSTI.has(c.nome) && !bot.spentoOra(c) && !/^(I 5 più |Quanto sei )/.test(c.desc))).sort((a, b) => peso(a) - peso(b)); return { t: z[1], col: z[3], l: l.slice(0, 12).map(c => P() + c.nome) } }); bot.menuVisto = z.map((s, i) => `${i + 1} ${s.t.toLowerCase()}: ${s.l.join(' ')}`).join('\n')
     const img = await bot.carta?.menuTutti(z).catch(e => { bot.log('errore', 'menu: ' + e.message); return null }), giorno = bot.delGiorno?.(), adesso = vivo(m).trim().split('\n')[1]
     const t = `▌ *${bot.cfg.nome.toUpperCase()}*\nScrivi *un numero* da 1 a ${v.length} e vedi tutta la sezione.\nTutti i nomi insieme: \`${P()}menu tutto\`\n\n✨ Per te: ${con.map((c, i) => `*${'abc'[i]}* ${nome(c)}`).join('  ')}${giorno ? `\n🎯 Oggi +300 💎 se provi ${nome(giorno)}` : ''}${adesso ? `\n${adesso}` : ''}`
-    return m.rispondi(img ? { image: img, caption: t } : `${t}\n\n${bot.menuVisto}`)
+    return m.rispondi(img ? { image: img, caption: t, riserva: `${t}\n\n${bot.menuVisto}` } : `${t}\n\n${bot.menuVisto}`)
   }
   bot.ogniMessaggio(async m => {
     const a = aperti.get(m.chat + m.chi), t = m.testo.trim(); if (!a || !/^(\d{1,3}|[abc])$/i.test(t) || m.gruppo && bot.partite.has(m.chat)) return

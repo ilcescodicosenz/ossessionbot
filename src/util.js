@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto'
 export const caso = n => randomInt(0, n)                       // 0..n-1
 export const tra = (a, b) => a + randomInt(0, b - a + 1)
-export const scegli = a => a[caso(a.length)]
+export const scegli = a => a.length ? a[caso(a.length)] : undefined
 export const mescola = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = caso(i + 1);[a[i], a[j]] = [a[j], a[i]] } return a }
 export const num = n => Math.floor(n).toLocaleString('it-IT', { useGrouping: 'always' })
 export const attendi = ms => new Promise(r => setTimeout(r, ms))

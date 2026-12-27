@@ -128,7 +128,12 @@ export default bot => {
   })
   bot.avvisaOwner = async t => { for (const n of bot.cfg.proprietari.slice(0, 2)) await bot.manda(n + '@s.whatsapp.net', t).catch(() => { }) }
 
-  bot.foto = async id => { try { const u = await bot.sock.profilePictureUrl(id, 'image'); if (!u) return null; const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null } catch { return null } }
+  /* la foto profilo: mai più di otto secondi, e per dieci minuti non la richiede. Se non arriva i giochi vanno avanti col disegno */
+  const viste = new Map(); bot.foto = id => {
+    const v = viste.get(id); if (v && v.t > Date.now()) return v.p
+    let t; const p = Promise.race([(async () => { const u = await bot.sock.profilePictureUrl(id, 'image'); if (!u) return null; const r = await fetch(u, { signal: AbortSignal.timeout(8000) }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null })().catch(() => null), new Promise(r => { t = setTimeout(() => r(null), 8000) })]).finally(() => clearTimeout(t)), x = { p, t: Date.now() + 6e5 }
+    viste.delete(id); viste.set(id, x); if (viste.size > 60) viste.delete(viste.keys().next().value); p.then(b => { if (!b) x.t = Date.now() + 6e4 }); return p
+  }
 
   /* --- scadenze: captcha, silenziati, admin a tempo, orario notturno --- */
   bot.ogniMinuto(async () => {

@@ -38,7 +38,7 @@ srv.listen(porta, '127.0.0.1', () => {
   if (!process.env.RIAVVIO) apri(u)
   wa.avvia().catch(e => { bot.guasto('avvio', e); bot.stato.avviso = 'Avvio non riuscito: ' + e.message })
 })
-setInterval(() => bot.battito(), 20000)
+setInterval(() => bot.battito(), 20000); setInterval(() => bot.partite.controlla(), 3000)
 /* dice al guardiano che è vivo; se si pianta davvero, il guardiano lo riaccende */
 setInterval(() => { try { process.send?.('vivo') } catch { } }, 15000)
 /* un proprietario tolto si cancella dai file e dall'archivio, qualche secondo dopo il collegamento */

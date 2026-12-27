@@ -11,15 +11,17 @@ export function suono(tot, eventi) {
   const o = Buffer.alloc(44 + n * 2); o.write('RIFF', 0); o.writeUInt32LE(36 + n * 2, 4); o.write('WAVEfmt ', 8); o.writeUInt32LE(16, 16); o.writeUInt16LE(1, 20); o.writeUInt16LE(1, 22); o.writeUInt32LE(R, 24); o.writeUInt32LE(R * 2, 28); o.writeUInt16LE(2, 32); o.writeUInt16LE(16, 34); o.write('data', 36); o.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) o.writeInt16LE(Math.round(Math.tanh(b[i]) * 30000), 44 + i * 2); return o
 }
 /** fondo: jpg · cose: [{ png, dove: (t) => [x, y] | null }] in ordine, le ultime stanno sopra */
-export async function gira(exe, { fondo, cose, wav, tot }) {
+/** o.leggero: metà fotogrammi e più piccolo, per i telefoni lenti · o.limite: dopo quanti millisecondi si rinuncia */
+export async function gira(exe, { fondo, cose, wav, tot }, { leggero = false, limite = 9e4 } = {}) {
+  const Q = leggero ? 12 : FPS
   const d = await mkdtemp(join(tmpdir(), 'oss-m-')), FUORI = [-3000, -3000]
   try {
     const righe = [], ult = cose.map(() => ''); for (let i = 0; i < tot * FPS; i++) { const t = i / FPS, c = []; cose.forEach((s, k) => { const [x, y] = s.dove(t) || FUORI, q = Math.round(x) + ' ' + Math.round(y); if (q !== ult[k]) { ult[k] = q; c.push(`overlay@o${k} x ${Math.round(x)}`, `overlay@o${k} y ${Math.round(y)}`) } }); if (c.length) righe.push(`${Math.max(0, t - .01).toFixed(3)} ${c.join(', ')};`) }
     /* si lavora dentro la cartella: così i percorsi di Windows, coi due punti, non danno fastidio */
     await Promise.all([writeFile(join(d, 'c.txt'), righe.join('\n')), writeFile(join(d, 'f.jpg'), fondo), writeFile(join(d, 's.wav'), wav), ...cose.map((s, k) => writeFile(join(d, `o${k}.png`), s.png))])
-    const filtro = `[0:v]sendcmd=f=c.txt[p0];${cose.map((_, k) => `[p${k}][${k + 1}:v]overlay@o${k}=x=-3000:y=-3000:eval=init[p${k + 1}]`).join(';')};[p${cose.length}]setsar=1[v]`
-    const args = ['-y', '-hide_banner', '-loglevel', 'error', '-loop', '1', '-framerate', String(FPS), '-i', 'f.jpg', ...cose.flatMap((_, k) => ['-loop', '1', '-framerate', String(FPS), '-i', `o${k}.png`]), '-i', 's.wav', '-filter_complex', filtro, '-map', '[v]', '-map', `${cose.length + 1}:a`, '-t', tot.toFixed(2), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', 'o.mp4']
-    await new Promise((ok, no) => { const p = spawn(exe, args, { cwd: d, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; const t = setTimeout(() => p.kill('SIGKILL'), 18e4); p.stderr.on('data', x => { e = (e + x).slice(-500) }); p.on('error', x => { clearTimeout(t); no(x) }); p.on('close', c => { clearTimeout(t); c ? no(Error('video: ' + e.trim().slice(-240))) : ok() }) }); return await readFile(join(d, 'o.mp4'))
+    const filtro = `[0:v]sendcmd=f=c.txt[p0];${cose.map((_, k) => `[p${k}][${k + 1}:v]overlay@o${k}=x=-3000:y=-3000:eval=init[p${k + 1}]`).join(';')};[p${cose.length}]${leggero ? 'scale=480:-2,' : ''}setsar=1[v]`
+    const args = ['-y', '-hide_banner', '-loglevel', 'error', '-loop', '1', '-framerate', String(Q), '-i', 'f.jpg', ...cose.flatMap((_, k) => ['-loop', '1', '-framerate', String(Q), '-i', `o${k}.png`]), '-i', 's.wav', '-filter_complex', filtro, '-map', '[v]', '-map', `${cose.length + 1}:a`, '-t', tot.toFixed(2), '-c:v', 'libx264', '-preset', leggero ? 'ultrafast' : 'veryfast', '-crf', leggero ? '29' : '26', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', 'o.mp4']
+    await new Promise((ok, no) => { const p = spawn(exe, args, { cwd: d, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] }); let e = ''; let tardi = false; const t = setTimeout(() => { tardi = true; p.kill('SIGKILL') }, limite); p.stderr.on('data', x => { e = (e + x).slice(-500) }); p.on('error', x => { clearTimeout(t); no(x) }); p.on('close', c => { clearTimeout(t); tardi ? no(Error('video: troppo lento')) : c || c === null ? no(Error('video: ' + e.trim().slice(-240))) : ok() }) }); return await readFile(join(d, 'o.mp4'))
   } finally { await rm(d, { recursive: true, force: true }).catch(() => { }) }
 }
 const mischia = (l, r) => l.map(x => [r(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])

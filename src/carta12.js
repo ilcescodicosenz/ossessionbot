@@ -24,6 +24,7 @@ export default ({ S, esc, puro, adatta, FONT }) => ({
     const nota = puro(titolo).slice(0, 34), px = adatta(nota, 640, 40), x = cielo + D[k]() + `<path d="M0 0h1080v104H0z" fill="#05070b" fill-opacity=".62"/><text x="36" y="67" font-size="${px}" font-weight="800" fill="#fff">${esc(nota)}</text>${angolo ? `<rect x="${W - 210}" y="24" width="176" height="56" rx="28" fill="${luce}"/><text x="${W - 122}" y="63" font-size="32" font-weight="800" fill="#0a0c12" text-anchor="middle">${esc(angolo)}</text>` : ''}`
     return (await S())(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="${FONT}">${x}</svg>`)).jpeg({ quality: 86 }).toBuffer()
   },
+  async inFoto(png) { return (await S())(png).flatten({ background: '#0f1218' }).jpeg({ quality: 88 }).toBuffer() },
   /** la foto dell'IA con sopra titolo e numero della stanza */
   async stanzaFoto(foto, { titolo = '', angolo = '' }) {
     const s = await S(), nota = puro(titolo).slice(0, 34); return s(foto).resize(900, 760, { fit: 'cover' }).composite([{ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="760" font-family="${FONT}"><path d="M0 0h900v96H0z" fill="#05070b" fill-opacity=".62"/><text x="32" y="62" font-size="${adatta(nota, 560, 38)}" font-weight="800" fill="#fff">${esc(nota)}</text>${angolo ? `<rect x="704" y="22" width="166" height="52" rx="26" fill="#ffd166"/><text x="787" y="58" font-size="30" font-weight="800" fill="#0a0c12" text-anchor="middle">${esc(angolo)}</text>` : ''}</svg>`) }]).jpeg({ quality: 86 }).toBuffer()
