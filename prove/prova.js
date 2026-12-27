@@ -1001,6 +1001,11 @@ await T('nessun gioco sparisce in silenzio', async () => {
   g.scattata = Date.now() - 2e5; bot.partite.controlla(); await U.attendi(5); ha(testi(), /inceppato/); assert(!bot.partite.has(G))
   const v = bot.sock.sendMessage; let volte = 0; bot.attesaRiprova = 1; bot.sock.sendMessage = async (c, x, o) => { if (x.image) { volte++; throw Error('upload') } return v(c, x, o) }; out.length = 0; await bot.manda(G, { image: Buffer.from('x'), caption: 'ciao' }); assert.equal(volte, 2); ha(testi(), /ciao/); bot.sock.sendMessage = v
 })
+await T('portafoglio e diritti di arianne', async () => {
+  const u = bot.utente(LID(12)); u.soldi = 1000; u.banca = 0; bot.partite.delete(G)
+  ha(await di(12, '.deposita metà'), /Depositate 500[\s\S]*In tasca: \*500\*[\s\S]*In banca: \*500\*/); await di(12, '.deposita 0,2k'); assert.equal(u.banca, 700); ha(await di(12, '.deposita 9000'), /non bastano/); ha(await di(12, '.deposita -5'), /quanto/); await di(12, '.preleva tutto'); assert.deepEqual([u.soldi, u.banca], [1000, 0]); ha(await di(12, '.preleva 10'), /non hai niente/); ha(await di(12, '.portafoglio'), /Totale: \*1\.000\*/)
+  ha(await di(10, '.diritti ' + tag(15)[0] + ' poker', tag(15)[1]), /Poker\* e \*Blackjack\* sono un’idea/); const p = bot.utente(LID(15)).soldi; assert.match(bot.dirittiTavolo([[LID(12), 500], [LID(13), -300], [LID(15), 900]]).testo, /\+50/); assert.equal(bot.utente(LID(15)).soldi, p + 50); ha(await di(11, '.blackjack'), /Idea di Arianne/); bot.partite.get(G).via(); ha(await di(10, '.diritti poker'), /ha preso \*50\*/); ha(await di(10, '.diagnosi'), /Video dei giochi/)
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
