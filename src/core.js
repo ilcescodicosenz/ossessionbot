@@ -46,7 +46,7 @@ export const BASE_CHAT = () => ({ on: Object.fromEntries(Object.entries(INTERRUT
 const BASE_UTENTE = { nome: '', soldi: 100, banca: 0, xp: 0, msg: 0, inv: {}, ob: [], cd: {} }
 const BASE_MEMBRO = { msg: 0, oggi: 0, giorno: '', warn: [], ultimo: 0 }
 
-export class ErroreUtente extends Error { }
+export class ErroreUtente extends Error { perUtente = true }
 export const stop = t => { throw new ErroreUtente(t) }
 
 export class Bot {
