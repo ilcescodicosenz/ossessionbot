@@ -160,7 +160,10 @@ export class Bot {
     }, urgente)
   }
   jidMenzione(chat, id) { return this.parte(chat, id)?.id || id }
-  async cancella(m) { try { await this.manda(m.chat, { delete: { remoteJid: m.chat, id: m.raw.key.id, fromMe: !!m.raw.key.fromMe, participant: m.raw.key.participant } }, { urgente: true }) } catch (e) { this.log('errore', 'cancella: ' + e.message) } }
+  /** cancella il messaggio di chi è in muto; se WhatsApp non lo permette lo dice al proprietario, invece di far finta di niente */
+  async zittisci(m) { this.conta.bloccati = (this.conta.bloccati || 0) + 1; if (!this.ioAdmin(m.chat)) await this.gruppo(m.chat, true).catch(() => { }); const ok = this.ioAdmin(m.chat) && await this.cancella(m); if (!ok) this.muteFallito(m.chat, m.chi) }
+  muteFallito(chat, chi) { const k = 'mutoko' + chat + chi; if ((this.cd.get(k) || 0) > Date.now()) return; this.cd.set(k, Date.now() + 6e5); this.avvisaOwner?.(`🔇 *${this.nome(chi)}* è in muto in *${this.gruppi.get(chat)?.subject || 'un gruppo'}*, ma non riesco a cancellare quello che scrive.\n\n${this.ioAdmin(chat) ? 'WhatsApp me lo ha rifiutato.' : 'Non sono più admin del gruppo: rimettimi admin e funziona.'}`)?.catch?.(() => { }) }
+  async cancella(m) { try { const r = await this.manda(m.chat, { delete: { remoteJid: m.chat, id: m.raw.key.id, fromMe: !!m.raw.key.fromMe, participant: m.raw.key.participant } }, { urgente: true }); if (r?.key?.id) { (this.tolti ??= new Map()).set(r.key.id, { chat: m.chat, chi: m.chi }); if (this.tolti.size > 300) this.tolti.delete(this.tolti.keys().next().value) } return true } catch (e) { this.log('errore', 'cancella: ' + e.message); return false } }
   async azione(chat, ids, cosa) {
     const js = [ids].flat().map(i => this.parte(chat, i)?.id || i)
     const r = await this.sock.groupParticipantsUpdate(chat, js, cosa)
@@ -237,6 +240,12 @@ export class Bot {
     try {
       if (gruppo && !this.gruppi.get(k.remoteJid)?.participants) await this.gruppo(k.remoteJid)
       m = this.prepara(raw)
+      /* chi è in muto si ferma qui, prima di giochi, aiuti e comandi: anche se è admin. Resta libero solo chi si è zittito da solo e vuole riparlare */
+      if (gruppo && !k.fromMe && !m.owner && !m.c.spento && m.c.muti?.[m.chi]) {
+        if (m.c.muti[m.chi] <= Date.now()) { delete m.c.muti[m.chi]; this.db.tocca('chat', m.chat) }
+        else if (!m.cont || m.cont.protocolMessage || m.cont.reactionMessage) return
+        else if (!(m.c.mutiScelti?.[m.chi] && this.vuoleParlare?.(m.testo))) { await this.zittisci(m); return }
+      }
       if (m.cont?.reactionMessage) { if (gruppo && m.cont.reactionMessage.text && !m.c.spento && !this.inviati.has(k.id) && !this.db.leggi('bandito', m.chi)) await this.emetti('reazione', m, m.cont.reactionMessage.key?.id); return }
       if (!m.cont || m.cont.protocolMessage) return
       const vecchio = Date.now() - Number(raw.messageTimestamp || Date.now() / 1000) * 1000 > 120000
@@ -256,6 +265,7 @@ export class Bot {
   async rispondiErrore(m, e, dove) {
     if (e instanceof ErroreUtente) return m?.rispondi(e.message).catch(() => { })
     if (/fetch failed|network|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted|^rete$/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) { this.log('rete', `${dove}: ${e.message}`); if (m && dove !== 'messaggio') await m.rispondi('🌐 Il servizio esterno non risponde. Riprova tra poco.').catch(() => { }); return }
+    if (dove !== 'messaggio' && m && (/forbidden|not-authorized|not authorized/i.test(e?.message || '') || [401, 403].includes(e?.output?.statusCode))) { this.log('errore', `${dove}: ${e.message}`); return m.rispondi('⚠️ *Non fatto.* WhatsApp non me lo permette. Controlla che io sia ancora admin del gruppo.').catch(() => { }) }
     this.guasto(dove, e)
     if (dove !== 'messaggio' && m?.gruppo) return m.reagisci('⚠️')
     if (dove !== 'messaggio' && m) await m.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.' + (m.owner ? `\n\nMotivo: ${String(e?.message || e).slice(0, 200)}` : '')).catch(() => { })

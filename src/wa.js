@@ -48,6 +48,7 @@ export class Collegamento {
     su('messages.upsert', async ({ messages, type }) => { for (const m of messages) bot.chatScritta?.(m); if (type === 'notify') for (const m of messages) bot.ricevi(m).catch(e => bot.guasto('ricevi', e)) })
     su('messages.update', async us => { for (const { key, update } of us) {
       const nuovo = update.message?.editedMessage?.message
+      if (update.status === 0 && bot.tolti?.has(key.id)) { const x = bot.tolti.get(key.id); bot.tolti.delete(key.id); if (bot.chat(x.chat).muti?.[x.chi] > Date.now()) bot.muteFallito(x.chat, x.chi) }
       if (nuovo) await bot.emetti('modificato', { key, message: nuovo })
       else if (update.message === null && update.key) await bot.emetti('eliminato', key, update.key.participant || update.key.remoteJid)
     } })

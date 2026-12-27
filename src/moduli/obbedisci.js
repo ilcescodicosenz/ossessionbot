@@ -20,6 +20,7 @@ const SU = [
   [/\b(promuovi(?:lo|la)?|promuovere|fa(?:i|llo|lla)? (?:diventare )?admin|metti(?:lo|la)? admin|rendi(?:lo|la)? admin)\b/, 'promuovi', 'fare admin', 1]
 ]
 export default bot => {
+  bot.vuoleParlare = t => SMUTAMI.test(pulisci(t).replace(/['’]/g, ' '))
   const P = () => bot.cfg.prefisso, attesa = new Map(), io = m => bot.ioAdmin(m.chat)
   /** cose vere su di lui, da dare all'IA: così non dice di non essere admin quando lo è */
   bot.fatti = chat => bot.gruppi.has(chat) ? ` FATTI VERI SU DI TE: in questo gruppo ${bot.ioAdmin(chat) ? 'SEI admin' : 'NON sei admin'}. Le azioni (mutare, ammonire, rimuovere, taggare) le fai solo quando te le chiedono in modo chiaro, per esempio «mutami» o «bot muta @nome»: se arrivi a rispondere a parole vuol dire che non l’hai fatta, quindi non dire mai che l’hai fatta e non dire che non puoi. Di’ in che modo chiedertela.` : ''

@@ -60,7 +60,6 @@ export default bot => {
       else await bot.cancella(m)
       return false
     }
-    const mu = c.muti[m.chi]; if (mu) { if (mu > Date.now()) { await bot.cancella(m); return false } delete c.muti[m.chi] }
     for (const k in TIPI) if (c.on[k] && m.tipo === TIPI[k]) { await bot.cancella(m); return false }
     if (c.slow && m.mb.ultimo && Date.now() - m.mb.ultimo < c.slow * 1000) { await bot.cancella(m); return false }
     const motivo = controlla(m); if (motivo) { await punisci(m, motivo); return false }
@@ -78,7 +77,7 @@ export default bot => {
   /* modificare un messaggio per infilarci un link non funziona */
   bot.su('modificato', async raw => {
     if (!raw.key.remoteJid?.endsWith('@g.us') || raw.key.fromMe) return
-    const m = bot.prepara(raw); if (!m.gruppo || m.vip || !bot.ioAdmin(m.chat)) return
+    const m = bot.prepara(raw); if (m.gruppo && !m.owner && m.c.muti?.[m.chi] > Date.now()) return void await bot.zittisci(m); if (!m.gruppo || m.vip || !bot.ioAdmin(m.chat)) return
     const motivo = controlla(m); if (motivo) await punisci(m, motivo + ' (messaggio modificato)')
   })
 
@@ -165,7 +164,7 @@ export default bot => {
     if (!m.arg.length) return bot.alias.get('funzioni').fai(m)
     if (!ks.length) stop(`Dimmi cosa ${v ? 'attivare' : 'disattivare'}. Esempio: *${bot.cfg.prefisso}${v ? 'attiva' : 'disattiva'} antilink*\nElenco completo: *${bot.cfg.prefisso}funzioni*`)
     ks.forEach(k => { m.c.on[k] = v })
-    await m.rispondi(ks.map(k => `${v ? '🟢' : '🔴'} *${k}* ${v ? 'attivo' : 'spento'}\n${INTERRUTTORI[k][0]}`).join('\n\n') + (v && ks.some(k => k.startsWith('anti') || k === 'captcha' || k === 'soloprefissi') && !bot.ioAdmin(m.chat) ? '\n\n⚙️ Per funzionare devo essere admin.' : '') + (v && ks.includes('antielimina') ? '\n\n👁️ Avviso per tutti: da ora i messaggi cancellati vengono rimandati nel gruppo.' : ''))
+    await m.rispondi(ks.map(k => `${v ? '🟢' : '🔴'} *${k}* ${v ? 'attivo' : 'spento'}\n${INTERRUTTORI[k][0]}`).join('\n\n') + (v && ks.some(k => k.startsWith('anti') || k === 'captcha' || k === 'soloprefissi') && !bot.ioAdmin(m.chat) ? '\n\n⚙️ Per funzionare devo essere admin.' : '') + (v && ks.some(k => k.startsWith('anti') && !['antinuke', 'antielimina'].includes(k)) ? '\n\nℹ️ Agli admin non si applica: se lo provi da admin non succede niente.' : '') + (v && ks.includes('antielimina') ? '\n\n👁️ Avviso per tutti: da ora i messaggi cancellati vengono rimandati nel gruppo.' : ''))
   }
   bot.cmd(['attiva', 'on', 'enable'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Accende una funzione', uso: 'antilink' }, cambia(true))
   bot.cmd(['disattiva', 'disabilita', 'off', 'disable'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Spegne una funzione', uso: 'antilink' }, cambia(false))
