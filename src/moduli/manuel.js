@@ -1,0 +1,33 @@
+// La scommessa di Manuel: durante un gioco a eliminazione si punta su chi esce e chi si salva. Idea di Manuel. Solo gemme finte.
+import { stop } from '../core.js'
+import { tag, num, pulisci } from '../util.js'
+const STORIE = new Set(['villa', 'avventura', 'thriller']), UNO = new Set(['arena', 'sequenza', 'nascondino', 'eliminazione', 'mercante']), FIRMA = '_💡 Idea di Manuel_'
+export const siScommette = n => STORIE.has(n) || UNO.has(n)
+export default bot => {
+  const P = () => bot.cfg.prefisso, d = '💎', D = c => bot.db.doc('scommesse', c, { l: [], id: '' }), tocca = c => bot.db.tocca('scommesse', c), DIR = () => bot.db.doc('sistema', 'diritti', { manuel: '', preso: 0 })
+  /* quante volte la puntata: nelle storie si raddoppia; dove si salva uno solo dipende da quanti sono, se no «muore» sarebbe regalato */
+  const quota = (nome, n, esce) => STORIE.has(nome) ? 2 : (n = Math.max(2, n), Math.round((esce ? n / (n - 1) : n) * 10) / 10), frase = x => x.esce ? 'viene eliminato' : 'si salva'
+  const rendi = async (c, perche) => { const x = bot.db.leggi('scommesse', c); if (!x?.l.length) return; const l = x.l; x.l = []; x.id = ''; tocca(c); for (const y of l) bot.utente(y.i).soldi += y.q; await bot.manda(c, `🎲 ${perche} Scommesse annullate, ho ridato le gemme a ${[...new Set(l.map(y => bot.nome(y.i)))].join(', ')}.`, { auto: true }) }
+  /** a partita finita davvero: chi è rimasto in piedi lo dice il gioco */
+  bot.chiudiScommesse = async (chat, g) => {
+    const x = bot.db.leggi('scommesse', chat); if (!x?.l.length || x.id !== g.idBet) return; const l = x.l; x.l = []; x.id = ''; tocca(chat); const salvi = new Set(g.vivi()), n = g.p.size, r = []; let persi = 0
+    for (const y of l) { const ok = salvi.has(y.su) !== y.esce, v = ok ? Math.floor(y.q * quota(g.nome, n, y.esce)) : 0; if (ok) bot.utente(y.i).soldi += v; else persi += y.q; r.push(`${ok ? '✅' : '❌'} ${tag(y.i)}: ${bot.nome(y.su)} ${frase(y)} · ${ok ? `+${num(v - y.q)}` : `−${num(y.q)}`} ${d}`) }
+    const w = DIR(), q = Math.floor(persi / 10); let nota = ''; if (w.manuel && q) { bot.utente(w.manuel).soldi += q; w.preso += q; bot.db.tocca('sistema', 'diritti'); nota = `\n🎲 Diritti d’autore a ${tag(w.manuel)}: +${num(q)} ${d}` }
+    await bot.manda(chat, `🎲 *LA SCOMMESSA DI MANUEL*\n\n${r.join('\n')}${nota}\n\n${FIRMA}`, { auto: true, menziona: [...new Set([...l.map(y => y.i), ...(nota ? [w.manuel] : [])])] })
+  }
+  /* il tavolo avvisa quando il gioco finisce; se invece viene chiuso a mano le gemme tornano */
+  const tavolo = bot.tavolo; bot.agganciaScommesse = (chat, g) => { g.idBet = `${Date.now()}${Math.random()}`; const via = g.via; g.via = () => { const vero = g.fase && g.vivi && g.vivo(); via(); if (vero) setTimeout(() => bot.chiudiScommesse(chat, g).catch(e => bot.guasto('scommessa', e)), bot.attesaBet ?? 2500) } }; void tavolo
+  bot.ogniMinuto(async () => { for (const [c, x] of bot.db.tutti('scommesse')) if (x.l?.length && bot.partite.get(c)?.idBet !== x.id && Date.now() - x.t > 15000) await rendi(c, 'La partita si è chiusa prima della fine.') })
+  const metti = async m => {
+    const g = bot.partite.get(m.chat), t = pulisci(m.resto).replace(/@\d+/g, ' '), come = `*${P()}scommetto @persona muore 500*\n*${P()}scommetto @persona si salva 200*`; if (!g || !siScommette(g.nome)) stop(`🎲 *LA SCOMMESSA DI MANUEL*\nPunti su chi viene eliminato in un gioco. Indovini e vinci, sbagli e perdi.\n\nPrima serve un gioco aperto: *${P()}villa*, *${P()}arena*, *${P()}nascondino*, *${P()}sequenza*, *${P()}eliminazione*…\nPoi scrivi:\n${come}\n\n${FIRMA}`)
+    if (g.fase && Date.now() - g.partita > (bot.tempoBet ?? 6e4)) stop('🎲 Troppo tardi: si scommette prima dell’inizio o nel primo minuto.'); const su = m.citati.find(i => !bot.isIo(i)) || (m.cit && !m.cit.io ? m.cit.chi || m.cit.da : null); if (!su) stop(`🎲 Tagga la persona su cui punti:\n${come}`)
+    const salva = /\b(?:non (?:muore|esce|crepa|perde)|si salva|salvo|salva|viv[eo]|sopravviv\w*|resiste|vince)\b/.test(t), esce = !salva && /\b(?:muore|muori|morto|morta|crepa|esce|perde|eliminat\w*|fuori)\b/.test(t); if (!salva && !esce) stop(`🎲 Muore o si salva? Scrivi così:\n${come}`)
+    const q = +(/\b(\d{1,6})\b/.exec(t)?.[1] || 100); if (q < 10 || q > 2000) stop(`🎲 Si punta da 10 a 2.000 ${d}.`); if (!g.p.has(su)) stop(`🎲 ${bot.nome(su)} non sta giocando. Deve prima scrivere *io*.`); if (g.fase && g.vivi && !g.vivi().includes(su)) stop(`🎲 ${bot.nome(su)} è già fuori.`); if (su === m.chi && esce) stop('🎲 Su te stesso puoi puntare solo che ti salvi: se no perdi apposta.')
+    const x = D(m.chat); if (x.id !== g.idBet) { if (x.l.length) await rendi(m.chat, 'La partita di prima si era interrotta.'); x.id = g.idBet; x.l = [] } if (x.l.some(y => y.i === m.chi && y.su === su)) stop('🎲 Su questa persona hai già puntato.'); if (x.l.filter(y => y.i === m.chi).length >= 3) stop('🎲 Massimo tre scommesse a partita.'); if (m.u.soldi < q) stop(`💸 Hai solo *${num(m.u.soldi)}* ${d}.`)
+    m.u.soldi -= q; x.l.push({ i: m.chi, su, esce, q }); x.t = Date.now(); tocca(m.chat); return m.rispondi(`🎲 *Scommessa presa*\n${m.nome} mette *${num(q)}* ${d}: ${tag(su)} ${frase({ esce })}.\n\n${STORIE.has(g.nome) ? `Se indovini ne riprendi *${num(q * 2)}*.` : 'Quanto vinci dipende da quanti giocano: più sono, più paga chi punta su *si salva*.'}\n${FIRMA}`, { menziona: [su] })
+  }
+  bot.cmd(['scommetto', 'scommessa', 'scommetti', 'manuel'], { cat: 'giochi', gruppo: 1, pausa: 2, desc: 'La scommessa di Manuel: punti su chi viene eliminato nel gioco', uso: '@persona muore 500' }, metti)
+  /* come lo scriverebbe chiunque: «scommetto che @lula muore 500 gemme» */
+  bot.ogniMessaggio(m => { if (!m.gruppo || m.raw.key.fromMe || !m.testo || !/^(?:io )?scom+et+o\b/.test(pulisci(m.testo)) || !m.citati.length || !siScommette(bot.partite.get(m.chat)?.nome)) return; m.testo = `${P()}scommetto ${m.testo.replace(/^\s*(?:io\s+)?\S+/i, '').trim()}` }, true)
+  bot.cmd(['diritti'], { cat: 'proprietario', owner: 1, gruppo: 1, desc: 'Dai i diritti della scommessa a chi l’ha inventata', uso: '@persona' }, m => { const w = DIR(); if (!m.citati.length && !m.cit) return m.rispondi(w.manuel ? `🎲 I diritti della scommessa sono di *${bot.nome(w.manuel)}*. Finora ha preso *${num(w.preso)}* ${d}.` : `🎲 Non li ha ancora nessuno. Scrivi *${P()}diritti @persona*.`); const i = m.persona(); w.manuel = i; bot.db.tocca('sistema', 'diritti'); return m.scrivi(`🎲 *DIRITTI D’AUTORE*\n\nLa *Scommessa di Manuel* è un’idea di ${tag(i)}.\nDa oggi, ogni volta che qualcuno perde una scommessa, il *10%* va a chi l’ha inventata.\n\nPer giocare: *${P()}scommetto @persona muore 500*`, { menziona: [i] }) })
+}
