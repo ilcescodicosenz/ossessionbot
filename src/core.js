@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { Anteprima } from './anteprima.js'
 import { pulisci, distanza, durata, tag, attendi, caso, adesso } from './util.js'
 
@@ -48,6 +49,7 @@ export class ErroreUtente extends Error { }
 export const stop = t => { throw new ErroreUtente(t) }
 
 export class Bot {
+  contesto = new AsyncLocalStorage()
   constructor({ db, cfg, lib, log = console.log, pausa = [700, 700], salvaCfg = () => { } }) {
     Object.assign(this, { db, cfg, lib, pausa, salvaCfg })
     this.comandi = new Map(); this.alias = new Map(); this.ascolta = []; this.minuto = []; this.eventi = {}
@@ -224,7 +226,9 @@ export class Bot {
     return m
   }
 
-  async ricevi(raw) {
+  /* ogni messaggio porta con sé il gruppo da cui arriva: così i filtri per i ragazzi valgono anche nei menu e nei giochi a tempo */
+  ricevi(raw) { return this.contesto.run({ chat: raw?.key?.remoteJid }, () => this.leggi(raw)) }
+  async leggi(raw) {
     const k = raw?.key
     if (!raw?.message || !k?.remoteJid || k.remoteJid === 'status@broadcast' || /@(newsletter|broadcast|bot)$/.test(k.remoteJid)) return
     const gruppo = k.remoteJid.endsWith('@g.us')
@@ -282,6 +286,7 @@ export class Bot {
       if (f.t.length > 6) { f.fino = ora + 40000; return m.reagisci('🥵') }
     }
     if (m.gruppo && m.c.bloccati?.includes(c.nome) && !m.owner) return m.rispondi('🚫 Questo comando è bloccato in questo gruppo.')
+    const no = this.vietato?.(c, m); if (no) return m.rispondi(no)
     if (c.owner && !m.owner) return m.rispondi('🔒 Questo comando è solo per il proprietario del bot.')
     if (!m.gruppo && !m.owner && c.nome === 'play') return m.rispondi(`🎵 In privato questo non c’è. Per sentire un pezzetto: *${this.cfg.prefisso}anteprima artista titolo*`)
     if (this.spentoOra(c) && (m.gruppo || !m.owner)) return m.rispondi('🤫 Questo usa i messaggi privati, che qui sono spenti.')

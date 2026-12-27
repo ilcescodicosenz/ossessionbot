@@ -13,6 +13,7 @@ import burle from './carta9.js'
 import ossession from './carta10.js'
 import leggibile from './carta11.js'
 import stanze from './carta12.js'
+import arene from './carta13.js'
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif"
 /* tiene solo caratteri che ogni computer sa disegnare (i nomi pieni di simboli diventerebbero quadratini) */
 const puro = s => (String(s).normalize('NFKC').replace(/[^\p{Script=Latin}\p{N}\p{P}+ ]/gu, '').replace(/\s+/g, ' ').trim() || 'Utente')
@@ -37,6 +38,7 @@ export function Carta(bot) {
     ...burle({ S, tondo, esc, puro, adatta, FONT }),
     ...ossession({ S, tondo, esc, puro, adatta, FONT }),
     ...stanze({ S, esc, puro, adatta, FONT }),
+    ...arene({ S, esc, puro, adatta, FONT }),
     ...(q => ({ ...q, scudo: o => q.scudo({ ...o, tondo }) }))(leggibile({ S, esc, puro, adatta, FONT })),
     ...cuori({ S, tondo, esc, puro, adatta, FONT }),
     ...riprese({ S, tondo, esc, puro, num, adatta, FONT }),
