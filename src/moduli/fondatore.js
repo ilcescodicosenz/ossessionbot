@@ -7,6 +7,8 @@ const SUBITO = new Set(['menu', 'ping', 'funzioni', 'guida', 'diagnosi', 'staff'
 const ALTRI = { banna: 'ban', caccia: 'kick' }
 /* con questi, detti a parole, prima chiede conferma */
 const PERICOLO = new Set(['azzera', 'lascia', 'spegni', 'riavvia', 'chiuso', 'addowner', 'delowner', 'nuovolink', 'tornaindietro', 'trasloco', 'copiaimpostazioni', 'annuncio', 'community', 'soloio', 'bloccabuio', 'zittoovunque', 'aggiorna', 'clear', 'addmoney', 'spengo', 'blocca', 'privato', 'nomegruppo', 'fotogruppo', 'fotobot', 'nomebot', 'prefisso', 'puliscicommunity', 'inattivi', 'proteggi'])
+/* queste invece sono comandi solo da sole o con una parola dopo: «ora» sì, «ora scrivi a Chiara…» no */
+const A_META = new Set('ora ancora tutti gruppo gruppi giro notte lavoro lavora cerca chiama scegli domanda giornata serata indovina stasera musica play canzone saluta lancia mangia dormi ridi balla bacia prova vedi carica scrivi sto spara pubblica cambio vento oro forza pesca corsa sfida accetta approva paga dona compra vendo trova conosci guarda partite uscita uscite vengo notizie sogno conto spesa dividi festeggia vocale profilo frase nota impara programma ricordami spiega correggi'.split(' '))
 const PRIVATI = new Set(['trucchi', 'vinco', 'dritte', 'chiaveia'])
 /* parole di tutti i giorni che sono anche comandi: «bot amore mio» è un saluto, non un ordine */
 export const COMUNI = new Set('come bot ia ai gpt cesco chi che cosa amore odio storia vero numero parola voce testo luogo mano fine carta stai mossa re basta scusa bene grazie allora sono sei ti mi il la un una perche quando dove quanto quanta secondo dimmi fammi senti sai puoi vai dai oggi ieri domani si no regalo bio verita famiglia guarda leggi errore boh idea ultimo sfida pace mai info fuori animale'.split(' '))
@@ -36,7 +38,7 @@ export default bot => {
     } else if (SOLE.has(c) && !r.length) cosa = `*${nome}*`
     else if (['attiva', 'disattiva'].includes(c) && m.gruppo && r.length === 1 && Object.hasOwn(INTERRUTTORI, pulisci(r[0]))) cosa = `*${nome} ${pulisci(r[0])}*`
     else if ((chiamato || !m.gruppo) && c.length > 1) {
-      const x = bot.alias.get(pulisci(p).replace(/[^a-z0-9]/g, '')); if (!x || COMUNI.has(c) || /^Quanto sei/.test(x.desc) || /\?\s*$/.test(m.testo) && r.length > 1) return; const tagga = r.some(y => /^@/.test(y)) || m.cit && !m.cit.io, poche = r.length <= 1 || r.length <= 8 && x.uso && c.length > 3
+      const x = bot.alias.get(pulisci(p).replace(/[^a-z0-9]/g, '')); if (!x || COMUNI.has(c) || /^Quanto sei/.test(x.desc) || /\?\s*$/.test(m.testo) && r.length > 1) return; if (!chiamato && r.length > 1 && (A_META.has(c) || r.length > 6)) return; if (chiamato && c === 'ora' && r.length > 2) return; const tagga = r.some(y => /^@/.test(y)) && /@/.test(x.uso || '') || m.cit && !m.cit.io, poche = r.length <= 1 || r.length <= 8 && x.uso && c.length > 3
       if (!(tagga || (chiamato ? poche : !r.length && ['proprietario', 'admin', 'protezioni', 'gruppo', 'utilita', 'classifiche'].includes(x.cat)))) return; if (PRIVATI.has(x.nome)) { if (!m.gruppo) return; return }
       if (!PERICOLO.has(x.nome) && !PERSONE.has(x.nome)) { await lancia(m, `${x.nome} ${resto}`.trim()); return false } if (PERSONE.has(x.nome) && !tagga) return; cosa = `*${x.nome}${resto ? ' ' + resto : ''}*`
     } else return
