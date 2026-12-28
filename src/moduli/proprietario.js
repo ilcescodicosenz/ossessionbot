@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { cambiaProprietari } from '../config.js'
 import { stop } from '../core.js'
-import { tag, num, pulisci, attendi, tra, taglia } from '../util.js'
+import { tag, num, pulisci, attendi, tra, taglia, quando } from '../util.js'
 export default bot => {
   const O = { cat: 'proprietario', owner: 1 }, P = () => bot.cfg.prefisso
   const lista = () => [...bot.gruppi.values()].sort((a, b) => (b.participants?.length || 0) - (a.participants?.length || 0))
@@ -26,9 +26,9 @@ export default bot => {
   bot.cmd(['fotobot', 'logobot'], { ...O, desc: 'Cambia la foto del bot (con una foto). Senza foto rimette il logo' }, async m => { const f = await m.media(); try { if (f?.tipo === 'imageMessage') { await bot.sock.updateProfilePicture(bot.sock.user.id, f.dati); segnaFoto(impronta(readFileSync(LOGO))) } else await bot.mettiLogo() } catch (e) { bot.log('errore', 'foto del bot: ' + e.message); stop(`😮‍💨 WhatsApp non ha accettato la foto (${taglia(e.message, 80)}). Riprova tra qualche minuto.`) } return m.rispondi(f?.tipo === 'imageMessage' ? '🖼️ Foto cambiata.' : '👁️ Logo messo come foto profilo.') })
   let provata = 0; bot.su('collegato', async () => { if (Date.now() - provata < 6 * 36e5) return; let h; try { h = impronta(readFileSync(LOGO)) } catch { return } if (bot.db.leggi('sistema', 'fotobot')?.h === h) return; provata = Date.now(); const t = setTimeout(() => bot.mettiLogo().then(() => bot.avvisaOwner('👁️ Ho messo il logo nuovo come foto profilo.')).catch(e => { bot.log('errore', 'foto del bot: ' + e.message); return bot.avvisaOwner(`👁️ Non sono riuscito a mettere il logo da solo. Scrivimi *${P()}fotobot* e riprovo.`) }), bot.attesaLogo ?? 25000); t.unref?.() })
   bot.cmd(['annuncio'], { ...O, pausa: 600, desc: 'Un messaggio nei tuoi gruppi dove il bot è admin', uso: 'testo' }, async m => { const l = lista().filter(g => bot.ioAdmin(g.id) && !bot.chat(g.id).spento && bot.isAdmin(g.id, m.chi)).slice(0, 15); if (!m.resto) stop('Scrivi il testo.'); if (!l.length) stop('Nessun gruppo dove siamo admin tutti e due.'); await m.rispondi(`📣 Lo mando in ${l.length} gruppi, con calma per non farmi bloccare.`); for (const g of l) { await bot.manda(g.id, `📣 ${m.resto}`); await attendi(bot.pausa[0] ? tra(4000, 9000) : 0) } })
-  bot.cmd(['backup'], { ...O, desc: 'Salva subito una copia dei dati sul computer' }, m => { bot.db.backup(bot.oraLocale().giorno); return m.rispondi('💾 Copia salvata nella cartella dati/backup.') })
+  bot.cmd(['backup'], { ...O, desc: 'Salva subito una copia dei dati sul computer' }, async m => { const n = t => [...bot.db.tutti(t)].length; await bot.carica(m, '💾 *COPIA DI SICUREZZA*', [{ t: 'Persone', fai: () => num(n('utente')) }, { t: 'Gruppi', fai: () => num(n('chat')) }, { t: 'Salvo sul telefono', grave: 1, fai: () => { bot.db.salva(); bot.db.backup(bot.oraLocale().giorno); return 'fatto' } }], (r, t) => `${t}\n\n💾 Copia salvata nella cartella dati/backup.`) })
   bot.cmd(['azzera'], { ...O, desc: 'Riporta a zero soldi o messaggi di una persona', uso: '@persona soldi' }, m => { const i = m.persona(), u = bot.utente(i), c = pulisci(m.arg.at(-1)); if (c === 'soldi') u.soldi = u.banca = 0; else if (c === 'messaggi') { u.msg = 0; if (m.gruppo) bot.membro(m.chat, i).msg = 0 } else stop('Cosa azzero: soldi o messaggi?'); return m.rispondi('🧽 Azzerato.') })
-  bot.cmd(['riavvia', 'restart'], { ...O, desc: 'Riavvia il bot e ti avvisa quando è tornato' }, async m => { await bot.lasciaFinire(m); await m.rispondi('🔄 Mi riavvio, torno tra qualche secondo.'); bot.db.doc('sistema', 'riavvio', { chat: m.pv || m.chat, t: Date.now() }); bot.db.salva(); setTimeout(() => bot.esci(77), 1500) })
+  bot.cmd(['riavvia', 'restart'], { ...O, desc: 'Riavvia il bot e ti avvisa quando è tornato' }, async m => { await bot.lasciaFinire(m); await bot.carica(m, '🔄 *MI RIAVVIO*', [{ t: 'Partite in corso', fai: () => bot.partite.size ? `${bot.partite.size} da riprendere` : 'nessuna' }, { t: 'Salvo tutto', fai: () => { bot.db.doc('sistema', 'riavvio', { chat: m.pv || m.chat, t: Date.now() }); bot.db.salva(); return 'fatto' } }], (r, t) => `${t}\n\n🔄 Mi riavvio, torno tra qualche secondo.`); setTimeout(() => bot.esci(77), 1500) })
   bot.su('collegato', async () => { const r = bot.db.leggi('sistema', 'riavvio'); if (!r) return; bot.db.elimina('sistema', 'riavvio'); if (bot.bacheca(r.chat)) return; const s = Math.round((Date.now() - r.t) / 1000); if (s < 900) await bot.manda(r.chat, `✅ Sono tornato! Riavvio fatto in ${s} secondi.`) })
   bot.cmd(['privato'], { ...O, desc: 'Chi può usare il bot in privato: risposte, on, off', uso: 'risposte' }, m => {
     const a = pulisci(m.arg[0]); if (['on', 'off', 'risposte'].includes(a)) { bot.cfg.privatoAltri = a === 'on'; bot.cfg.privatoRisposte = a === 'risposte'; bot.salvaCfg() }
@@ -36,29 +36,43 @@ export default bot => {
   })
   bot.cmd(['telegram'], { ...O, desc: 'Avvisi su Telegram se il bot si scollega', uso: 'codice di BotFather' }, async m => { const T = bot.telegram; if (!T) stop('Non disponibile qui.'); if (!m.arg[0]) return m.rispondi(bot.cfg.telegram.chat ? '✅ Telegram è agganciato: se mi scollego ti avviso lì.' : `📡 Se mi scollego ti avviso su Telegram e mi ricolleghi da lì.\n\n1. Su Telegram apri @BotFather e scrivi /newbot\n2. Copia il codice che ti dà\n3. Mandamelo qui: *${P()}telegram codice*`); let l; try { l = await T.imposta((/\d{6,12}:[\w-]{30,}/.exec(m.resto) || [m.arg[0]])[0]) } catch (e) { stop('⚠️ ' + e.message) } return m.rispondi(`📡 Quasi fatto: apri questo link e premi Avvia\n${l}\n\n🔐 Poi cancella il messaggio col codice.`) })
   /* .ds: svuota ciò che si accumula e rifà le chiavi del gruppo. Non tocca il collegamento, i soldi, i profili */
-  bot.svuota = async chats => {
-    const r = { chiavi: 0, attese: 0, memoria: 0, partite: 0 }, ora = Date.now()
-    r.memoria += bot.inviati.size; bot.inviati.clear(); r.attese += bot.cd.size + bot.flood.size + (bot.scelte?.size || 0) + (bot.raffica?.size || 0); bot.cd.clear(); bot.flood.clear(); bot.scelte?.clear(); bot.raffica?.clear(); bot.detti?.clear()
-    for (const [c, s] of bot.storico) if (s.length > 60) { r.memoria += s.length - 60; bot.storico.set(c, s.slice(-60)) }
-    for (const [c, g] of bot.partite) if (!bot.gruppi.has(c) || g.timer?._destroyed) { clearTimeout(g.timer); bot.partite.delete(c); r.partite++ }
-    const k = bot.sock?.authState?.keys; if (k?.set) for (const c of chats) try { await k.set({ 'sender-key-memory': { [c]: null } }); r.chiavi++ } catch (e) { bot.log('errore', 'ds: ' + e.message) }
-    bot.registro = bot.registro.filter(x => ora - x.t < 2 * 864e5); bot.db.salva(); return r
+  const pulizie = bot.pulizie = {
+    chiavi: async chats => { let n = 0; const k = bot.sock?.authState?.keys; if (k?.set) for (const c of chats) try { await k.set({ 'sender-key-memory': { [c]: null } }); n++ } catch (e) { bot.log('errore', 'ds: ' + e.message) } return n },
+    memoria: () => { let n = bot.inviati.size; bot.inviati.clear(); for (const [c, s] of bot.storico) if (s.length > 60) { n += s.length - 60; bot.storico.set(c, s.slice(-60)) } return n },
+    attese: () => { const n = bot.cd.size + bot.flood.size + (bot.scelte?.size || 0) + (bot.raffica?.size || 0); bot.cd.clear(); bot.flood.clear(); bot.scelte?.clear(); bot.raffica?.clear(); bot.detti?.clear(); return n },
+    partite: () => { let n = 0; for (const [c, g] of bot.partite) if (!bot.gruppi.has(c) || g.timer?._destroyed) { clearTimeout(g.timer); bot.partite.delete(c); n++ } return n },
+    /* gli errori segnati: si tolgono dalla lista ma una copia resta in .errori */
+    errori: () => { const m = new Map(); for (const [, x] of bot.db.tutti('guasti')) { const v = m.get(x.dove) || { dove: x.dove, n: 0, msg: x.msg }; v.n += x.n || 1; m.set(x.dove, v) } return [...m.values()].sort((a, b) => b.n - a.n) },
+    viaErrori: () => { const l = pulizie.errori(); if (l.length) bot.db.doc('sistema', 'puliti', { t: Date.now(), l: l.slice(0, 20) }); for (const [k] of [...bot.db.tutti('guasti')]) bot.db.elimina('guasti', k); const n = bot.registro.filter(x => x.tipo === 'errore').length; bot.registro = bot.registro.filter(x => x.tipo !== 'errore'); return n }
   }
-  bot.cmd(['ds', 'dsowner', 'sessioni'], { ...O, pausa: 5, desc: 'Svuota le sessioni accumulate, senza scollegare il bot' }, async m => {
-    const p = Math.round(process.memoryUsage().rss / 1048576), l = m.gruppo && pulisci(m.arg[0]) !== 'tutto' ? [m.chat] : [...bot.gruppi.keys()], r = await bot.svuota(l); globalThis.gc?.()
-    return m.rispondi(`🧹 *SESSIONI PULITE*\n\n🔑 Chiavi rifatte in ${r.chiavi} ${r.chiavi === 1 ? 'gruppo' : 'gruppi'}\n💬 Messaggi tolti dalla memoria: ${r.memoria}\n⏳ Attese azzerate: ${r.attese}\n🎮 Partite bloccate chiuse: ${r.partite}\n🖥️ Memoria usata: ${p} MB\n\nIl bot è rimasto collegato. Utile se qualcuno vede «In attesa del messaggio».`)
+  bot.svuota = async chats => { const r = { memoria: pulizie.memoria(), attese: pulizie.attese(), partite: pulizie.partite(), chiavi: await pulizie.chiavi(chats) }, ora = Date.now(); bot.registro = bot.registro.filter(x => ora - x.t < 2 * 864e5); bot.db.salva(); return r }
+  /* si vede tutto mentre succede: cosa trova, e la riga che si cancella */
+  bot.cmd(['ds', 'dsowner', 'sessioni'], { ...O, pausa: 5, desc: 'Cancella errori, sessioni e roba vecchia: lo vedi mentre lo fa', uso: 'tutto' }, async m => {
+    const mb = () => Math.round(process.memoryUsage().rss / 1048576), prima = mb(), chats = m.gruppo && pulisci(m.arg[0]) !== 'tutto' ? [m.chat] : [...bot.gruppi.keys()], er = pulizie.errori(), nomi = m.gruppo && !m.pv ? [] : chats.slice(0, 6).map(c => taglia(bot.gruppi.get(c)?.subject || 'gruppo', 26)), n = (k, uno, tanti) => k === 1 ? `1 ${uno}` : `${k} ${tanti}`, riga = x => `${x.dove}${x.n > 1 ? ` ×${x.n}` : ''}`, altri = er.length > 6 ? [`e altri ${er.length - 6}`] : []
+    await bot.carica(m, '🧹 *PULIZIA IN CORSO*', [
+      { t: 'Errori', prima: () => er.length ? [...er.slice(0, 6).map(x => `❌ ${riga(x)}`), ...altri] : [], fai: () => { const k = pulizie.viaErrori(), tot = Math.max(k, er.reduce((a, x) => a + x.n, 0)); return { r: tot ? n(tot, 'cancellato', 'cancellati') : 'nessuno', sotto: [...er.slice(0, 6).map(x => `~${riga(x)}~`), ...altri] } } },
+      { t: 'Sessioni', prima: () => nomi.map(x => `🔑 ${x}`), fai: async () => { const k = await pulizie.chiavi(chats); return { r: n(k, 'gruppo rifatto', 'gruppi rifatti'), sotto: nomi.map(x => `~${x}~`) } } },
+      { t: 'Messaggi in memoria', fai: () => n(pulizie.memoria(), 'tolto', 'tolti') },
+      { t: 'Attese e blocchi', fai: () => n(pulizie.attese(), 'azzerato', 'azzerati') },
+      { t: 'Partite incastrate', fai: () => { const k = pulizie.partite(); return k ? n(k, 'chiusa', 'chiuse') : 'nessuna' } },
+      { t: 'Resti dei video', fai: async () => { const k = await bot.resti(true); return k ? n(k, 'cartella', 'cartelle') : 'niente' } },
+      { t: 'Salvataggio', fai: () => { bot.db.salva(); globalThis.gc?.(); return 'fatto' } }
+    ], (r, testo) => { const dopo = mb(); return `${testo.replace('PULIZIA IN CORSO', 'SESSIONI PULITE')}\n\n🖥️ Memoria: *${prima} MB* → *${dopo} MB*\n🟢 Sono rimasto collegato.${er.length ? `\n🔧 Gli errori tolti li rivedi con *${P()}errori*` : ''}` })
   })
   bot.cmd(['riparami', 'errori'], { ...O, desc: 'Gli errori del bot, e come farli arrivare a chi lo cura', uso: 'codice GitHub' }, async m => {
     const S = bot.segnala; if (m.arg[0]) { if (!S) stop('Non disponibile qui.'); if (m.gruppo) { await bot.sock.sendMessage(m.chat, { delete: m.raw.key }).catch(() => { }); stop('🔐 Mai nel gruppo: annulla quel codice su GitHub, creane un altro e mandamelo in privato.') } try { await S.imposta(m.arg[0]) } catch (e) { stop('⚠️ ' + e.message) } return m.rispondi('🔧 Fatto: da adesso ogni errore del bot arriva da solo su GitHub, senza nomi, numeri o messaggi.\n\n🔐 Ora cancella il messaggio col codice.') }
-    const l = [...bot.db.tutti('guasti')].map(x => x[1]).filter(x => Date.now() - x.t < 7 * 864e5).sort((a, b) => b.t - a.t).slice(0, 12); return m.rispondi(`🔧 *ERRORI DEGLI ULTIMI 7 GIORNI*\n\n${l.length ? l.map(x => `▸ *${x.dove}* ×${x.n}\n${x.msg.slice(0, 120)}`).join('\n') : 'Nessuno. Tutto liscio.'}\n\n${S?.attiva ? '🟢 Arrivano da soli su GitHub.' : '⚪ Non arrivano ancora da soli su GitHub.'}`)
+    const l = [...bot.db.tutti('guasti')].map(x => x[1]).filter(x => Date.now() - x.t < 7 * 864e5).sort((a, b) => b.t - a.t).slice(0, 12), pu = bot.db.leggi('sistema', 'puliti'); return m.rispondi(`🔧 *ERRORI DEGLI ULTIMI 7 GIORNI*\n\n${l.length ? l.map(x => `▸ *${x.dove}* ×${x.n}\n${x.msg.slice(0, 120)}`).join('\n') : 'Nessuno. Tutto liscio.'}${pu?.l?.length ? `\n\n🧹 *Puliti ${quando(pu.t, bot.cfg.fuso)}*\n${pu.l.slice(0, 8).map(x => `▸ ~${x.dove}~ ×${x.n}\n${String(x.msg || '').slice(0, 90)}`).join('\n')}` : ''}\n\n${S?.attiva ? '🟢 Arrivano da soli su GitHub.' : '⚪ Non arrivano ancora da soli su GitHub.'}`)
   })
   let occupato = false
   bot.cmd(['aggiorna', 'update', 'aggiornabot'], { ...O, desc: 'Scarica da GitHub la versione nuova e riavvia' }, async m => {
     if (!bot.aggiornatore) stop('Non disponibile qui.'); if (occupato) { if (pulisci(m.arg[0] || '') === 'subito') { bot.fretta = true; return m.rispondi('⚡ Va bene, non aspetto più.') } stop(`⏳ Ci sto già pensando. Se aspetto una partita e non vuoi aspettare: *${P()}aggiorna subito*`) } occupato = true
     try {
-      const v = await bot.aggiornatore.cerca(); if (!v.cambiati.length) return await m.rispondi(`✅ Hai già tutto, anche l’ultima modifica (*${v.nome || v.versione}*).`)
-      await m.rispondi(`⬇️ Trovata *${v.nome || v.versione}*: ${v.cambiati.length === 1 ? '1 file cambiato' : v.cambiati.length + ' file cambiati'}. La provo e la installo…`); await bot.lasciaFinire(m); await bot.aggiornatore.installa(v)
-      await m.rispondi(`✨ Installata la *${v.versione}*!${v.novita ? '\n\n' + v.novita : ''}\n\n🔄 Mi riavvio.`); bot.db.doc('sistema', 'riavvio', { chat: m.pv || m.chat, t: Date.now() }); bot.db.salva(); setTimeout(() => bot.esci(77), 1500)
+      let v; const r = await bot.carica(m, '⬇️ *AGGIORNAMENTO*', [
+        { t: 'Cerco novità', grave: 1, fai: async () => { v = await bot.aggiornatore.cerca(); return v.cambiati.length ? { r: v.nome || v.versione, sotto: [v.cambiati.length === 1 ? '1 file cambiato' : `${v.cambiati.length} file cambiati`] } : { basta: `✅ Hai già tutto, anche l’ultima modifica (*${v.nome || v.versione}*).` } } },
+        { t: 'Aspetto chi sta giocando', grave: 1, fai: async () => { await bot.lasciaFinire(m); return 'via libera' } },
+        { t: 'Scarico e provo', grave: 1, fai: async () => { await bot.aggiornatore.installa(v); return 'tutto a posto' } }
+      ], (r, t) => `${t}\n\n✨ Installata la *${v.versione}*!${v.novita ? '\n\n' + v.novita : ''}\n\n🔄 Mi riavvio.`); if (r[0]?.basta) return
+      bot.db.doc('sistema', 'riavvio', { chat: m.pv || m.chat, t: Date.now() }); bot.db.salva(); setTimeout(() => bot.esci(77), 1500)
     } catch (e) { bot.log('errore', 'aggiorna: ' + e.message); await m.rispondi(`⚠️ Aggiornamento non fatto: ${e.message.slice(0, 200)}\n\nIl bot continua con la versione di prima.`) } finally { occupato = false }
   })
   /* da solo, una volta al giorno tra le 4 e le 7: meno riavvii, meno sospetti; di notte non scrive, il resoconto arriva la mattina */
