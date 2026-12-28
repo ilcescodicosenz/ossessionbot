@@ -143,22 +143,29 @@ export default bot => {
     if (CHIAVI[w[0]?.toLowerCase().replace(/:$/, '')]) s = w.shift().toLowerCase().replace(/:$/, ''); const buona = x => Object.keys(CHIAVI).find(k => (!s || k === s) && CHIAVI[k][1].test(x)), unita = w.join(''), k = w.find(buona) || (buona(unita) ? unita : '') || (w.length > 1 && w.every(x => x.length > 5 && !/^[a-zà-ù]+$/i.test(x)) ? unita : [...w].sort((x, y) => y.length - x.length)[0] || '')
     return { s: s || buona(k) || '', k, coperta: /[*•…]{3,}|\.{3,}/.test(nudo) }
   }
-  let inCorso = { s: '', t: 0 }
+  let inCorso = { s: '', t: 0 }, inProva = null, ultimaChiave = null
   const aggiungi = async (m, testo) => {
     let { s, k, coperta } = leggiChiave(testo); if (!s && k.length >= 20 && Date.now() - inCorso.t < 36e5) s = inCorso.s
     if (coperta) return m.rispondi('🙈 Questa chiave è *coperta*: il sito ne mostra solo un pezzo, col resto nascosto.\n\nTorna sul sito e premi l’*icona per copiare* (due foglietti) accanto alla chiave. Se non c’è, creane una nuova e copiala appena appare.\n\nPoi incollamela qui, da sola.')
     if (k.length < 20) return m.rispondi(`🔐 Qui dentro non trovo la chiave${k ? `: il pezzo più lungo ha solo *${k.length}* lettere` : ''}.\n\nÈ una fila lunga di lettere e numeri. Premi *copia* sul sito e incollamela qui *da sola*, senza scrivere altro.`)
     if (!s) return m.rispondi(`🔐 La chiave c’è, ma non capisco di quale sito è. Scrivimi il nome e poi la chiave, per esempio:\n*${P()}chiaveia zai* e la chiave\n\nI nomi: ${ORDINE.join(', ')}`); if (s === 'cloudflare' && !CHIAVI.cloudflare[1].test(k)) return m.rispondi(`🔐 Per Cloudflare servono due codici uniti dai due punti: *${P()}chiaveia cloudflare accountid:token*`)
+    /* il sito può metterci mezzo minuto: si risponde subito, e la stessa chiave mandata due volte non si prova due volte */
+    if (inProva) return m.rispondi(`⏳ Sto ancora provando quella di *${SERVIZI[inProva].nome}*. Un attimo e ti dico, non serve rimandarla.`)
+    if (bot.cfg.ia[s] === k) { inCorso = { s: '', t: 0 }; return m.rispondi(`👌 Questa di *${SERVIZI[s].nome}* ce l’ho già, è salvata una volta sola.\n\nPer vedere se va: *${P()}statoia*`) }
+    inProva = s; await m.rispondi(`⏳ Chiave di *${SERVIZI[s].nome}* ricevuta. La provo, ci metto fino a un minuto…`).catch(() => { })
     const prima = bot.cfg.ia[s] || ''; bot.cfg.ia[s] = k; ai.riparti(s); let nota = ''
     try { await ai.modello(s); if (!['groq', 'gemini'].includes(s)) await ai.solo(s, [{ role: 'user', content: 'Rispondi solo: ok' }]) } catch (e) {
       const c = e.stato || +/\b([45]\d\d)\b/.exec(e.message)?.[1] || 0; if (c === 429) nota = '\n\n⏳ La chiave è giusta, ma adesso il sito dice che è occupato: la uso appena si libera.'
       else { bot.cfg.ia[s] = prima; ai.riparti(s); return m.rispondi([400, 401, 403].includes(c) ? `❌ *${SERVIZI[s].nome}* rifiuta questa chiave (errore ${c}).\n\nL’ho letta tutta: *${k.length}* lettere, finisce con *${k.slice(-4)}*. Se sul sito finisce uguale, creane una nuova e incollamela qui da sola.` : `😮‍💨 *${SERVIZI[s].nome}* non risponde${c ? ` (errore ${c})` : ''}. La chiave può essere giusta: riprova tra un minuto.`) }
-    }
-    inCorso = { s: '', t: 0 }; bot.salvaCfg(); const q = prossimo(), n = ORDINE.filter(x => bot.cfg.ia[x]).length; return m.rispondi(`🧠 *IA ACCESA* con ${SERVIZI[s].nome}! Adesso ne hai *${n}* su ${ORDINE.length}: quando una finisce passo da solo alla prossima.${nota}\n\n🔐 Ora cancella il messaggio con la chiave.${q ? `\n\nNe aggiungiamo un’altra? *${P()}chiaveia*` : ''}`)
+    } finally { inProva = null }
+    ultimaChiave = { s, t: Date.now() }; inCorso = { s: '', t: 0 }; bot.salvaCfg(); const q = prossimo(), n = ORDINE.filter(x => bot.cfg.ia[x]).length; return m.rispondi(`🧠 *IA ACCESA* con ${SERVIZI[s].nome}! Adesso ne hai *${n}* su ${ORDINE.length}: quando una finisce passo da solo alla prossima.${nota}\n\n🔐 Ora cancella il messaggio con la chiave.${q ? `\n\nNe aggiungiamo un’altra? *${P()}chiaveia*` : ''}`)
   }
   /* il proprietario può incollare la chiave da sola, in privato. Passa prima di tutto il resto, così non finisce mai in una risposta dell'IA */
   bot.chiaveIncollata = async m => {
-    if (m.gruppo || !m.owner || m.raw.key.fromMe || !m.testo || m.testo.startsWith(P()) || m.testo.length > 400 || /https?:/i.test(m.testo)) return; const { s, k, coperta } = leggiChiave(m.testo), aperta = Date.now() - inCorso.t < 36e5
+    if (m.gruppo || !m.owner || m.raw.key.fromMe || !m.testo || m.testo.startsWith(P()) || m.testo.length > 400 || /https?:/i.test(m.testo)) return
+    /* «presa?», «ne ho caricate due?»: subito dopo una chiave si parla di quella */
+    if (m.testo.length < 60 && (inProva || ultimaChiave && Date.now() - ultimaChiave.t < 6e5) && /\b(pres[ae]|caricat[aeo]|salvat[aeo]|mess[ae]|due volte|doppi[ae]|funziona|ricevut[ao])\b/i.test(m.testo)) { await m.rispondi(inProva ? `⏳ Sto ancora provando quella di *${SERVIZI[inProva].nome}*. Appena so ti scrivo.` : `✅ Sì, *${SERVIZI[ultimaChiave.s].nome}* è salvata, *una volta sola*: anche se la mandi due volte ne tengo una per sito.`); return false }
+    const { s, k, coperta } = leggiChiave(m.testo), aperta = Date.now() - inCorso.t < 36e5
     if (!(s && s !== 'cohere' && CHIAVI[s][1].test(k)) && !(aperta && m.testo.trim().split(/\s+/).length <= 5 && (coperta || k.length >= 20 && /\d/.test(k)))) return; await aggiungi(m, m.testo); return false
   }
   bot.cmd(['statoia', 'provaia', 'iastato'], { cat: 'proprietario', owner: 1, pausa: 10, desc: 'Tutte le IA: quali vanno, quali sono finite e quando tornano' }, async m => {
