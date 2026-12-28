@@ -51,7 +51,7 @@ stato() {
   echo; echo "  Android $(getprop ro.build.version.release 2>/dev/null), Termux ${TERMUX_VERSION:-?} da $(da_dove)"
   curl -s -m 3 -o /dev/null http://127.0.0.1:3330/ && echo "  Bot: ACCESO" || echo "  Bot: SPENTO"
   [ -f "$HOME/.ossession-spento" ] && echo "  Spento da te"; grep -qs 'ossession auto' "$HOME/.bashrc" && echo "  Parte aprendo l'app: SI" || echo "  Parte aprendo l'app: NO"
-  timeout 20 termux-job-scheduler --pending 2>/dev/null | grep -q '77' && echo "  Guardia ogni 15 minuti: SI" || echo "  Guardia ogni 15 minuti: NO"
+  timeout 20 termux-job-scheduler --pending 2>/dev/null | grep -q 'Job 77:' && echo "  Guardia ogni 15 minuti: SI" || echo "  Guardia ogni 15 minuti: NO"
   echo "  Cadute:"; tail -n 5 "$HOME/ossession-guardia.txt" 2>/dev/null || echo "  nessuna segnata"; echo "  Ultime righe:"; D 'tail -n 6 dati/bot.log' 2>/dev/null | cut -c1-110; echo
 }
 guardia() {
@@ -69,7 +69,9 @@ echo "$(date '+%d/%m %H:%M') era spento, lo riaccendo" >> "$R"; tail -n 60 "$R" 
 exec ossession >/dev/null 2>&1
 X
   printf '#!/data/data/com.termux/files/usr/bin/bash\nrm -f "$HOME/.ossession-spento"; sleep 20; exec bash "$HOME/ossession-guardia.sh"\n' > "$HOME/.termux/boot/ossession"; chmod +x "$G" "$HOME/.termux/boot/ossession"
-  if timeout 20 termux-job-scheduler --job-id 77 --period-ms 900000 --persisted true --script "$G" 2>&1 | grep -qi 'success'; then echo; echo "  GUARDIA ATTIVA. Se il bot si spegne, entro 15 minuti si riaccende da solo."; echo; curl -s -m 3 -o /dev/null http://127.0.0.1:3330/ || echo "  Adesso il bot e spento: scrivi ossession"
-  else echo; echo "  MANCA L'APP Termux:API, oppure non va d'accordo con Termux (qui: $(da_dove))."; echo "  Fai una foto a questo schermo."; echo; exit 1; fi
+  # la risposta vera e' "Scheduling Job 77: ... - response 1" e poi "Pending Job 77: ...": conta che il lavoro sia davvero in lista
+  RISP=$(timeout 40 termux-job-scheduler --job-id 77 --period-ms 900000 --persisted true --script "$G" 2>&1); LISTA=$(timeout 40 termux-job-scheduler --pending 2>&1)
+  if echo "$LISTA" | grep -q 'Job 77:'; then echo; echo "  GUARDIA ATTIVA. Se il bot si spegne, entro 15 minuti si riaccende da solo."; echo; curl -s -m 3 -o /dev/null http://127.0.0.1:3330/ || echo "  Adesso il bot e spento: scrivi ossession"
+  else echo; echo "  LA GUARDIA NON E PARTITA. Termux viene da: $(da_dove)"; echo "  Risposta: ${RISP:-nessuna}" | cut -c1-400; echo "  In lista: ${LISTA:-niente}" | cut -c1-300; echo "  Fai una foto a questo schermo."; echo; exit 1; fi
 }
 case "$1" in auto) auto;; sveglia) metti; sveglia;; stato) stato;; guardia) guardia;; senzaguardia) timeout 20 termux-job-scheduler --cancel --job-id 77 >/dev/null 2>&1; rm -f "$HOME/.termux/boot/ossession"; echo "  Guardia tolta.";; cadute) cat "$HOME/ossession-guardia.txt" 2>/dev/null || echo "  Nessuna caduta.";; importa) importa;; registro) D 'tail -n 30 dati/bot.log';; *) accendi "$1";; esac

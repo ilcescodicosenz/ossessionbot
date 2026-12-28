@@ -1,6 +1,6 @@
 {
- "versione": "3.87.2",
- "novita": "Telefono: ossession sveglia scarica da solo l’app giusta per far ripartire il bot quando si spegne.",
+ "versione": "3.87.3",
+ "novita": "Telefono: la guardia ora riconosce la risposta giusta di Termux:API e, se qualcosa non va, mostra il motivo.",
  "file": {
   "LEGGIMI.txt": "1c40a77d24a938957775e1d9691156953eae476606fa6d1a3cb093ad29e08f33",
   "avvia.sh": "05b85ee79f796449af4982f6589fcc3548e22493b8a17e3ebc8f50587a307165",
@@ -28,7 +28,7 @@
   "media/robot.jpg": "92e6c7b3f525365b6081d5914809129e1714cf66d0dc66321f1223b0e97f2d3a",
   "media/serate.jpg": "13fa9d0e59792c61335b3a0d890fc3af76702e59a840a43d0f3e797d80ec4d35",
   "media/soldi.jpg": "8668f2b40e946d1c8cb523a7630d332c55e67dd194bc445ab85345e7ccd810b2",
-  "package.json": "a890d52b22b8af87c2405269c4b87bbf9e145a012467120eef10592f99cbfbab",
+  "package.json": "c06e9a5922360ce96ba8d79f935fdcfb73a6256a9af55a4c63fa059c33a398a8",
   "prove/capisce.js": "772e4f5dcb8a7b8fb64a9202da1d136669e1abaaae72fcaa383088d233cdde81",
   "prove/collaudo.js": "ea42c6b7cddf119df051e15d4b02a448c6403302b828f4cee442a7b4b474c39a",
   "prove/comandi.js": "a7a6d622aff0ef8cfeaaad65de89532b0029db79dffc3fc0acf24a43383d3c41",
