@@ -43,7 +43,7 @@ export default bot => {
 
   /* ---------- i comandi: gli admin per intero, gli altri solo contati ---------- */
   const conta = (c, nome, i, ko) => { const D = pagina(c); D.uso ??= {}; const x = D.uso[nome] ??= { n: 0, ko: 0, p: {} }; ko ? x.ko++ : x.n++; if (i && !ko) x.p[i] = (x.p[i] || 0) + 1; bot.db.tocca('diario', c + '|' + oggi()) }
-  bot.su('comando', (m, c) => {
+  for (const ev of ['comando', 'comandoNascosto']) bot.su(ev, (m, c) => {
     if (!m.gruppo || RISERVATI.test(c.nome) || c.privato || bot.bacheca(m.chat)) return; if (c.owner) return; conta(m.chat, c.nome, m.chi)
     if (!c.admin && !['admin', 'protezioni'].includes(c.cat)) return; ultimo.set(m.chat, { chi: m.chi, cmd: c.nome, t: Date.now() }); if (ultimo.size > 200) ultimo.delete(ultimo.keys().next().value)
     if (/^(kick|ban|promuovi|retrocedi|tempadmin|aggiungi)$/.test(c.nome) && m.persona?.(false) && bot.ordine(m.chat, m.persona(false), { kick: 'remove', ban: 'remove', promuovi: 'promote', tempadmin: 'promote', retrocedi: 'demote', aggiungi: 'add' }[c.nome])) return
