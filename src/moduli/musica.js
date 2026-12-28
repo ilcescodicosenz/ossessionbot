@@ -60,9 +60,13 @@ const creaCard = ({ titolo, artista, durata, url, spotifyUrl }) => {
 
 let spotifyToken = ''
 let spotifyTokenScade = 0
+let ultimoErroreSpotify = ''
 
 async function getSpotifyToken() {
-  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) return null
+  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
+    ultimoErroreSpotify = 'Chiavi mancanti'
+    return null
+  }
   if (spotifyToken && Date.now() < spotifyTokenScade) return spotifyToken
 
   try {
@@ -76,18 +80,26 @@ async function getSpotifyToken() {
       body: 'grant_type=client_credentials',
       signal: AbortSignal.timeout(8000)
     })
-    if (!res.ok) return null
+    if (!res.ok) {
+      ultimoErroreSpotify = `Token HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`
+      return null
+    }
     const data = await res.json().catch(() => null)
-    if (!data?.access_token) return null
+    if (!data?.access_token) {
+      ultimoErroreSpotify = 'Token vuoto'
+      return null
+    }
     spotifyToken = data.access_token
     spotifyTokenScade = Date.now() + Math.max(60, (Number(data.expires_in) || 3600) - 60) * 1000
     return spotifyToken
-  } catch {
+  } catch (e) {
+    ultimoErroreSpotify = String(e?.message || e)
     return null
   }
 }
 
 async function cercaSuSpotify(query) {
+  ultimoErroreSpotify = ''
   const token = await getSpotifyToken()
   if (!token) return null
   try {
@@ -96,10 +108,16 @@ async function cercaSuSpotify(query) {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(8000)
     })
-    if (!res.ok) return null
+    if (!res.ok) {
+      ultimoErroreSpotify = `Search HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`
+      return null
+    }
     const data = await res.json().catch(() => null)
     const track = data?.tracks?.items?.[0]
-    if (!track) return null
+    if (!track) {
+      ultimoErroreSpotify = 'Nessun risultato'
+      return null
+    }
     const artista = (track.artists || []).map(a => a.name).filter(Boolean).join(', ')
     return {
       titolo: track.name || query,
@@ -108,7 +126,8 @@ async function cercaSuSpotify(query) {
       spotifyUrl: track.external_urls?.spotify || '',
       searchQuery: `${artista} ${track.name}`.trim()
     }
-  } catch {
+  } catch (e) {
+    ultimoErroreSpotify = String(e?.message || e)
     return null
   }
 }
@@ -455,7 +474,7 @@ export default bot => {
     } else {
       spotifyInfo = await cercaSuSpotify(testo)
       if (!spotifyInfo) {
-        stop(`◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈\n▸ Nessun brano trovato su Spotify per *${testo}* (oppure chiavi API non valide / account senza Premium).`)
+        stop(`◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈\n▸ Nessun brano trovato per *${testo}*.\n_Dettaglio:_ ${ultimoErroreSpotify || 'nessun dettaglio'}`)
       }
       await m.rispondi([
         '◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈',
@@ -599,3 +618,4 @@ export default bot => {
     return m.rispondi(rimossi ? `🧹 Rimossi *${rimossi}* brani in attesa. Il brano attuale non cambia.` : '🎶 La coda era già vuota.')
   })
 }
+
