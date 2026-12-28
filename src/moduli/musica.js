@@ -8,6 +8,9 @@ const YT_DLP_EXE = 'C:\\Users\\franc\\AppData\\Local\\Microsoft\\WinGet\\Package
 const DENO_EXE = 'C:\\Users\\franc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\DenoLand.Deno_Microsoft.Winget.Source_8wekyb3d8bbwe\\deno.exe'
 const FFMPEG_EXE = 'C:\\Users\\franc\\AppData\\Local\\Microsoft\\WinGet\\Packages\\yt-dlp.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-N-129398-gbfce5ca571-win64-gpl\\bin\\ffmpeg.exe'
 
+const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID || '71aa70e9989541e2b054f5b3a2883be9'
+const SPOTIFY_CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET || 'dbd4c4e770244ffbb7e9e2c372038cb9'
+
 const SPOTIFY_URL_RE = /https?:\/\/(?:open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/[a-zA-Z0-9]+(?:\?[^\s]*)?|spotify\.link\/[a-zA-Z0-9]+)/i
 
 const licenzaValida = valore => {
@@ -25,6 +28,7 @@ const somiglianza = (ricerca, testo) => {
   const trovate = a.filter(x => b.includes(x)).length
   return trovate / a.length >= 0.8
 }
+
 const mp3Valido = audio => audio.length >= 3 &&
   (audio.toString('ascii', 0, 3) === 'ID3' || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0))
 
@@ -36,11 +40,78 @@ const formattaDurata = sec => {
   return `${m}:${String(r).padStart(2, '0')}`
 }
 
-const creaCard = ({ titolo, artista, durata, url, spotifyUrl }) => [
-  `${spotifyUrl ? '🟢' : '🎧'} *${taglia(titolo || 'Sconosciuto', 75)}*`,
-  `👤 ${taglia(artista || 'Artista', 50)}${durata && durata !== '—' ? `  •  ⏱ ${durata}` : ''}`,
-  spotifyUrl ? `🔗 ${spotifyUrl}` : (url ? `🔗 ${url}` : '')
-].filter(Boolean).join('\n')
+const creaCard = ({ titolo, artista, durata, url, spotifyUrl }) => {
+  const header = spotifyUrl
+    ? '◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈'
+    : '◈ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈'
+  const linkFinale = spotifyUrl || url || ''
+
+  return [
+    header,
+    '',
+    `▸ *Brano:* ${taglia(titolo || 'Sconosciuto', 75)}`,
+    `▸ *Artista:* ${taglia(artista || 'Artista', 55)}`,
+    `▸ *Durata:* ${durata || '—'}  •  𝗛𝗤`,
+    '',
+    '▰▰▰▰▰▰▰▰▰▰  100%',
+    linkFinale ? `🔗 ${linkFinale}` : ''
+  ].filter(Boolean).join('\n')
+}
+
+let spotifyToken = ''
+let spotifyTokenScade = 0
+
+async function getSpotifyToken() {
+  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) return null
+  if (spotifyToken && Date.now() < spotifyTokenScade) return spotifyToken
+
+  try {
+    const auth = Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString('base64')
+    const res = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: 'grant_type=client_credentials',
+      signal: AbortSignal.timeout(8000)
+    })
+    if (!res.ok) return null
+    const data = await res.json().catch(() => null)
+    if (!data?.access_token) return null
+    spotifyToken = data.access_token
+    spotifyTokenScade = Date.now() + Math.max(60, (Number(data.expires_in) || 3600) - 60) * 1000
+    return spotifyToken
+  } catch {
+    return null
+  }
+}
+
+async function cercaSuSpotify(query) {
+  const token = await getSpotifyToken()
+  if (!token) return null
+  try {
+    const url = `https://api.spotify.com/v1/search?type=track&limit=1&q=${encodeURIComponent(query)}`
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000)
+    })
+    if (!res.ok) return null
+    const data = await res.json().catch(() => null)
+    const track = data?.tracks?.items?.[0]
+    if (!track) return null
+    const artista = (track.artists || []).map(a => a.name).filter(Boolean).join(', ')
+    return {
+      titolo: track.name || query,
+      artista: artista || 'Artista',
+      durata: formattaDurata((track.duration_ms || 0) / 1000),
+      spotifyUrl: track.external_urls?.spotify || '',
+      searchQuery: `${artista} ${track.name}`.trim()
+    }
+  } catch {
+    return null
+  }
+}
 
 async function risolviSpotify(urlIniziale) {
   try {
@@ -56,8 +127,10 @@ async function risolviSpotify(urlIniziale) {
     if (!data?.title) return null
     return {
       titolo: String(data.title).trim(),
-      copertina: data.thumbnail_url || '',
-      spotifyUrl: finalUrl.split('?')[0]
+      artista: '',
+      durata: '',
+      spotifyUrl: finalUrl.split('?')[0],
+      searchQuery: String(data.title).trim()
     }
   } catch {
     return null
@@ -162,6 +235,7 @@ export default bot => {
       const args = [
         '--no-playlist',
         '--write-info-json',
+        '--no-write-playlist-metafiles',
         '-f', 'bestaudio[ext=m4a]/bestaudio'
       ]
       if (ffmpegExe !== 'ffmpeg') args.push('--ffmpeg-location', path.dirname(ffmpegExe))
@@ -183,18 +257,19 @@ export default bot => {
       for (const f of infoFiles) {
         try {
           const parsed = JSON.parse(await fs.readFile(path.join(dir, f), 'utf8'))
-          const voce = parsed?.entries?.[0] || parsed
-          if (voce?.id && !String(voce.webpage_url || '').startsWith('ytsearch')) {
+          const voce = parsed?._type === 'playlist' ? parsed.entries?.[0] : parsed
+          if (!voce) continue
+          const isRealYtId = /^[a-zA-Z0-9_-]{11}$/.test(String(voce.id || ''))
+          if (isRealYtId || /^https?:\/\/(?:www\.)?(?:youtube\.com\/watch|youtu\.be\/|soundcloud\.com\/)/i.test(String(voce.webpage_url || ''))) {
             info = voce
             break
           }
-          if (!info.title && voce?.title) info = voce
         } catch {}
       }
 
-      const realUrl = (info.webpage_url && /^https?:\/\//i.test(info.webpage_url))
+      const realUrl = (info.webpage_url && /^https?:\/\/(?!.*ytsearch)/i.test(info.webpage_url))
         ? info.webpage_url
-        : (info.id && nomeFonte.includes('YouTube') ? `https://www.youtube.com/watch?v=${info.id}` : '')
+        : (/^[a-zA-Z0-9_-]{11}$/.test(String(info.id || '')) ? `https://www.youtube.com/watch?v=${info.id}` : '')
 
       const inputPath = path.join(dir, file)
       const isM4a = /\.m4a$/i.test(file)
@@ -261,6 +336,8 @@ export default bot => {
     const meta = {
       ...res.meta,
       titolo: spotifyInfo?.titolo || res.meta.titolo,
+      artista: spotifyInfo?.artista || res.meta.artista,
+      durata: spotifyInfo?.durata || res.meta.durata,
       spotifyUrl: spotifyInfo?.spotifyUrl || ''
     }
     const card = creaCard(meta)
@@ -273,13 +350,19 @@ export default bot => {
     return true
   }
 
-  // COMANDO .play (ricerca per titolo)
+  // COMANDO .play (ricerca per titolo su YouTube / SoundCloud)
   const handlerPlay = async m => {
-    if (!m.resto) stop(`🎧 Scrivi un titolo, es:\n*${bot.cfg.prefisso}play Ozuna Dile Que Tu Me Quieres*`)
+    if (!m.resto) stop(`◈ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗦𝗬𝗦𝗧𝗘𝗠 ◈\n▸ Scrivi un titolo, es:\n*${bot.cfg.prefisso}play The Weeknd Moth To A Flame*`)
 
     const query = taglia(m.resto.trim(), 120)
     const fallbackUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
-    await m.rispondi(`🎧 *${query}*\n🔗 ${fallbackUrl}\n\n⏳ Caricamento audio...`)
+    await m.rispondi([
+      '◈ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗦𝗬𝗦𝗧𝗘𝗠 ◈',
+      `▸ Scansione: ${query}`,
+      `🔗 ${fallbackUrl}`,
+      '',
+      '▱▱▱▱▱▱▱▱▱▱  Caricamento audio...'
+    ].join('\n'))
 
     const errori = []
     const segnaErrore = err => { errori.push(err) }
@@ -346,23 +429,44 @@ export default bot => {
     }
 
     const dettaglio = errori.length ? `\n\n_Log:_ ${errori.join(' | ')}` : ''
-    await m.rispondi(`⚠️ Impossibile scaricare l'audio di *${query}*.\n🔗 ${fallbackUrl}${dettaglio}`)
+    await m.rispondi(`◈ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗢𝗙𝗙𝗟𝗜𝗡𝗘 ◈\n▸ Impossibile scaricare l'audio di *${query}*.\n🔗 ${fallbackUrl}${dettaglio}`)
   }
 
-  // COMANDO .sp / .playsp (dedicato ai link Spotify)
+  // COMANDO .sp / .playsp (link Spotify OPPURE ricerca per titolo via Spotify API)
   const handlerSpotify = async m => {
-    const matchSpotify = m.resto?.trim().match(SPOTIFY_URL_RE)
-    if (!matchSpotify) stop(`🟢 Incolla un link di una traccia Spotify, es:\n*${bot.cfg.prefisso}sp https://open.spotify.com/track/...*\nPer cercare per titolo usa *${bot.cfg.prefisso}play*`)
+    const testo = m.resto?.trim() || ''
+    if (!testo) stop(`◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈\n▸ Scrivi un titolo o incolla un link Spotify, es:\n*${bot.cfg.prefisso}sp Moth To A Flame*`)
 
-    const linkIniziale = matchSpotify[0]
-    await m.rispondi(`🟢 *Spotify*\n🔗 ${linkIniziale}\n\n⏳ Caricamento audio...`)
+    const matchSpotify = testo.match(SPOTIFY_URL_RE)
+    let spotifyInfo = null
 
-    const spotifyInfo = await risolviSpotify(linkIniziale)
-    if (!spotifyInfo) {
-      stop('⚠️ Non sono riuscito a leggere questo link Spotify. Controlla che sia un link di un brano valido.')
+    if (matchSpotify) {
+      const linkIniziale = matchSpotify[0]
+      await m.rispondi([
+        '◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈',
+        `🔗 ${linkIniziale}`,
+        '',
+        '▱▱▱▱▱▱▱▱▱▱  Caricamento audio...'
+      ].join('\n'))
+      spotifyInfo = await risolviSpotify(linkIniziale)
+      if (!spotifyInfo) {
+        stop('◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗘𝗥𝗥𝗢𝗥 ◈\n▸ Impossibile leggere questo link Spotify. Controlla che sia un brano valido.')
+      }
+    } else {
+      spotifyInfo = await cercaSuSpotify(testo)
+      if (!spotifyInfo) {
+        stop(`◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈\n▸ Nessun brano trovato su Spotify per *${testo}* (oppure chiavi API non valide / account senza Premium).`)
+      }
+      await m.rispondi([
+        '◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈',
+        `▸ Trovato: ${spotifyInfo.titolo}${spotifyInfo.artista ? ` — ${spotifyInfo.artista}` : ''}`,
+        `🔗 ${spotifyInfo.spotifyUrl}`,
+        '',
+        '▱▱▱▱▱▱▱▱▱▱  Caricamento audio...'
+      ].join('\n'))
     }
 
-    const query = taglia(spotifyInfo.titolo, 120)
+    const query = taglia(spotifyInfo.searchQuery || spotifyInfo.titolo, 120)
     const fallbackUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
     const errori = []
     const segnaErrore = err => { errori.push(err) }
@@ -408,22 +512,22 @@ export default bot => {
     }
 
     const dettaglio = errori.length ? `\n\n_Log:_ ${errori.join(' | ')}` : ''
-    await m.rispondi(`⚠️ Ho letto *${query}*, ma non sono riuscito a scaricare l'audio.\n🟢 ${spotifyInfo.spotifyUrl}\n🔗 ${fallbackUrl}${dettaglio}`)
+    await m.rispondi(`◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗢𝗙𝗙𝗟𝗜𝗡𝗘 ◈\n▸ Ho letto *${spotifyInfo.titolo}*, ma nessuna fonte ha restituito l'audio.\n🔗 ${spotifyInfo.spotifyUrl}${dettaglio}`)
   }
 
   if (bot.comandi.has('play')) {
     const vecchio = bot.comandi.get('play')
-    vecchio.desc = 'Invia player card con link YouTube e audio intero'
+    vecchio.desc = 'Invia player card futuristica con link YouTube e audio intero'
     vecchio.uso = 'artista titolo'
     vecchio.admin = 0
     vecchio.owner = 0
     vecchio.capo = 0
     vecchio.fai = handlerPlay
   } else {
-    bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia player card con link YouTube e audio intero', uso: 'artista titolo' }, handlerPlay)
+    bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia player card futuristica con link YouTube e audio intero', uso: 'artista titolo' }, handlerPlay)
   }
 
-  bot.cmd(['sp', 'playsp'], { cat: 'musica', pausa: 15, desc: 'Invia player card con link Spotify e audio intero da link Spotify', uso: 'link Spotify' }, handlerSpotify)
+  bot.cmd(['sp', 'playsp'], { cat: 'musica', pausa: 15, desc: 'Invia player card futuristica con link Spotify e audio intero', uso: 'titolo o link Spotify' }, handlerSpotify)
 
   bot.cmd(['playlibera'], { cat: 'musica', pausa: 15, desc: 'Cerca e invia un brano intero con licenza Creative Commons', uso: 'artista titolo' }, async m => {
     if (!m.resto) stop(`🎵 Scrivi artista e titolo. Esempio: *${bot.cfg.prefisso}playlibera artista titolo*`)
