@@ -1,5 +1,5 @@
 import { Partite } from './partite.js'
-import { AsyncLocalStorage } from 'node:async_hooks'
+import { AsyncLocalStorage, AsyncResource } from 'node:async_hooks'
 import { Anteprima } from './anteprima.js'
 import { pulisci, distanza, durata, tag, attendi, caso, adesso } from './util.js'
 
@@ -56,7 +56,7 @@ export class Bot {
     Object.assign(this, { db, cfg, lib, pausa, salvaCfg })
     this.comandi = new Map(); this.alias = new Map(); this.ascolta = []; this.minuto = []; this.eventi = {}
     this.gruppi = new Map(); this.partite = new Partite(this); this.storico = new Map(); this.inviati = new Map()
-    this.flood = new Map(); this.cd = new Map(); this.coda = Promise.resolve(); this.inCoda = 0
+    this.flood = new Map(); this.cd = new Map(); this.inCoda = 0
     this.registro = []; this.avvio = Date.now(); this.conta = { messaggi: 0, comandi: 0, bloccati: 0, errori: 0 }
     this._log = log; this.stato = { fase: 'avvio', qr: null, codice: null, io: null }
   }
@@ -94,12 +94,21 @@ export class Bot {
   admin(chat) { return (this.gruppi.get(chat)?.participants || []).filter(p => p.admin).map(p => this.id(p.id)) }
 
   /* ---------- invio: tutto passa da qui, con pause umane (troppi messaggi al secondo = numero bloccato) ---------- */
-  accoda(f, urgente) {
+  /** ogni chat ha la sua fila: un gruppo che scrive tanto non fa aspettare gli altri. In più c'è un passo minimo fra un invio e l'altro, contando tutte le chat */
+  accoda(f, urgente, chat = '', primo = false) {
     if (urgente) return f()
-    if (this.inCoda > 60) return Promise.resolve()            // meglio perdere una risposta che farsi bannare
-    this.inCoda++
-    const p = this.coda.then(async () => { let t; const r = await Promise.race([f(), new Promise((_, no) => { t = setTimeout(() => no(Error('WhatsApp non ha risposto in tempo')), 18e4); t.unref?.() })]).finally(() => clearTimeout(t)); await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0)); return r })
-    this.coda = p.catch(() => { }); return p.finally(() => this.inCoda--)
+    const Q = this.code ??= new Map(); let q = Q.get(chat); if (!q) Q.set(chat, q = { l: [], corre: false })
+    if (q.l.length > 45 || this.inCoda > 400) return Promise.resolve() // meglio perdere una risposta che farsi bannare
+    this.inCoda++; return new Promise((ok, ko) => { const v = { f: AsyncResource.bind(f), ok, ko, primo }; /* chi comanda passa avanti */ if (primo) { const k = q.l.findIndex(x => !x.primo); q.l.splice(k < 0 ? q.l.length : k, 0, v) } else q.l.push(v); if (!q.corre) this._svuota(chat, q) })
+  }
+  async _svuota(chat, q) {
+    q.corre = true
+    for (let v; v = q.l.shift();) {
+      if (this.pausa[0]) { const ora = Date.now(), t = Math.max(ora, this._varco || 0); this._varco = t + (this.passo ?? 300); if (t > ora) await attendi(t - ora) }
+      let x; try { v.ok(await Promise.race([v.f(), new Promise((_, no) => { x = setTimeout(() => no(Error('WhatsApp non ha risposto in tempo')), 18e4); x.unref?.() })])) } catch (e) { v.ko(e) } finally { clearTimeout(x); this.inCoda-- }
+      if (this.pausa[0] || this.pausa[1]) await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0))
+    }
+    q.corre = false; if (!q.l.length) this.code.delete(chat)
   }
   /** cancella dall'archivio tutto quello che riguarda un numero: scheda, livelli, conteggi */
   scorda(n) {
@@ -159,7 +168,7 @@ export class Bot {
       const m = await this.spedisci(chat, cont, rispondi ? { quoted: rispondi } : undefined)
       if (m?.key?.id) { this.inviati.set(m.key.id, m.message); if (this.inviati.size > 500) this.inviati.delete(this.inviati.keys().next().value) }
       return m
-    }, urgente)
+    }, urgente, chat, this.isOwner(chat) || !!(rispondi?.key && !rispondi.key.fromMe && this.isOwner(rispondi.key.participant || rispondi.key.remoteJid)))
   }
   /** una foto che non parte non deve fermare niente: si riprova una volta, poi va almeno il testo. E nessun invio può bloccare la fila */
   async spedisci(chat, { riserva, ...cont }, o) { // riserva: il testo da mandare al posto della figura, se quella non parte
