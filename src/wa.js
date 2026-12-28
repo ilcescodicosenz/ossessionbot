@@ -33,13 +33,14 @@ export class Collegamento {
     su('messaging-history.set', x => { x.lidPnMappings?.forEach(y => bot.collega(y.lid, y.pn)); bot.chatViste?.(x.chats); bot.storiaArrivata?.(x.messages || []) })
     su('chats.upsert', l => bot.chatViste?.(l)); su('chats.update', l => bot.chatViste?.(l))
     su('groups.upsert', gs => gs.forEach(g => { const nuovo = !bot.gruppi.has(g.id) && bot.db.leggi('presenti', g.id) === undefined; bot.mettiGruppo(g); bot.log('gruppo', 'Entrato in ' + g.subject); if (nuovo && bot.pronto2) setTimeout(() => bot.emetti('gruppoNuovo', g.id), 6000).unref?.() }))
-    su('groups.update', gs => gs.forEach(g => { const v = bot.gruppi.get(g.id); if (!v) return; const { author, authorPn, ...x } = g; if (author) bot.collega(author, authorPn); bot.mettiGruppo({ ...v, ...x, participants: x.participants?.length ? x.participants : v.participants }); if (x.announce === true) bot.vistoChiuso?.(g.id, author) }))
+    su('groups.update', gs => gs.forEach(g => { const v = bot.gruppi.get(g.id); if (!v) return; const { author, authorPn, ...x } = g; if (author) bot.collega(author, authorPn); const cambi = {}; for (const k of ['subject', 'desc', 'announce', 'restrict', 'joinApprovalMode', 'memberAddMode', 'inviteCode', 'ephemeralDuration']) if (k in x && x[k] !== v[k] && !(v[k] === undefined && !x[k])) cambi[k] = x[k]; bot.mettiGruppo({ ...v, ...x, participants: x.participants?.length ? x.participants : v.participants }); if (Object.keys(cambi).length && !x.participants?.length) bot.emetti('cambiato', { id: g.id, author, cambi }); if (x.announce === true) bot.vistoChiuso?.(g.id, author) }))
+    su('contacts.update', l => { for (const x of l || []) if (x.id?.endsWith('@g.us') && x.imgUrl && bot.gruppi.has(x.id)) bot.emetti('cambiato', { id: x.id, author: '', cambi: { foto: 1 } }) })
     su('group-participants.update', async e => {
       const g = bot.gruppi.get(e.id) || await bot.gruppo(e.id)
       bot.collega(e.author, e.authorPn); e.participants.forEach(p => { bot.collega(p.id, p.phoneNumber); bot.collega(p.id, p.lid) })
       const ids = e.participants.map(p => bot.id(p.id))
       if (e.action === 'add') { const c = new Set(g.participants.map(p => bot.id(p.id))); e.participants.forEach(p => { if (!c.has(bot.id(p.id))) g.participants.push({ ...p, admin: p.admin || null }) }) }
-      if (e.action === 'remove') { g.participants = g.participants.filter(p => !ids.includes(bot.id(p.id))); if (ids.some(i => bot.isIo(i))) { bot.gruppi.delete(e.id); bot.log('gruppo', 'Uscito da ' + g.subject); return } }
+      if (e.action === 'remove') { g.participants = g.participants.filter(p => !ids.includes(bot.id(p.id))); if (ids.some(i => bot.isIo(i))) { bot.gruppi.delete(e.id); bot.log('gruppo', 'Uscito da ' + g.subject); await bot.emetti('botFuori', g, e.author); return } }
       if (e.action === 'promote' || e.action === 'demote') g.participants.forEach(p => { if (ids.includes(bot.id(p.id))) p.admin = e.action === 'promote' ? 'admin' : null })
       await bot.emetti('membri', e)
     })

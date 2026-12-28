@@ -24,7 +24,7 @@ export default bot => {
     if (w.warn.length >= c.maxwarn && bot.ioAdmin(chat) && bot.isAdmin(chat, id) && !bot.isOwner(id)) { w.warn = []; (c.muti ??= {})[id] = Date.now() + 36e5; bot.db.tocca('chat', chat); return bot.manda(chat, `🔇 ${tag(id)}, ${c.maxwarn} avvertimenti su ${c.maxwarn}: un’ora di silenzio, anche se è admin.\n📝 ${motivo}`, { menziona: [id] }) }
     if (w.warn.length >= c.maxwarn && bot.ioAdmin(chat) && !bot.isAdmin(chat, id)) {
       if (await bot.chiedePermesso(chat, da, id, 'kick', `${c.maxwarn} avvertimenti su ${c.maxwarn}. ${motivo}`)) { w.warn.pop(); return }
-      w.warn = []; await bot.azione(chat, id, 'remove'); bot.log('espulso', `${bot.nome(id)}: ${motivo}`)
+      w.warn = []; await bot.azione(chat, id, 'remove', `${c.maxwarn} avvertimenti su ${c.maxwarn}, l’ultimo: ${motivo}`); bot.log('espulso', `${bot.nome(id)}: ${motivo}`)
       return bot.manda(chat, `🚫 ${tag(id)} rimosso: ${c.maxwarn} avvertimenti su ${c.maxwarn}.\n📝 Ultimo motivo: ${motivo}`, { menziona: [id] })
     }
     return bot.manda(chat, `⚠️ ${tag(id)} avvertimento *${w.warn.length}/${c.maxwarn}*\n📝 ${motivo}`, { menziona: [id] })
@@ -33,8 +33,8 @@ export default bot => {
     bot.conta.bloccati++; bot.log('protezione', `${m.nome} in ${bot.gruppi.get(m.chat)?.subject || 'gruppo'}: ${motivo}`)
     await bot.cancella(m)
     /* chi è appena entrato e pubblicizza un altro gruppo è uno spammer: fuori subito, senza i tre avvertimenti */
-    if (motivo === 'link di un altro gruppo' && m.c.punizione !== 'elimina' && bot.pattoAttivo?.(m.chat) && Date.now() - (m.mb.entrato || 0) < 864e5) { const fatto = await bot.azione(m.chat, m.chi, 'remove').then(() => true, () => false); if (fatto) return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link: tolto/a dal bot.`, { menziona: [m.chi] }) }
-    if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove').catch(() => { }); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}`, { menziona: [m.chi] }) }
+    if (motivo === 'link di un altro gruppo' && m.c.punizione !== 'elimina' && bot.pattoAttivo?.(m.chat) && Date.now() - (m.mb.entrato || 0) < 864e5) { const fatto = await bot.azione(m.chat, m.chi, 'remove', 'entrato/a per spammare link').then(() => true, () => false); if (fatto) return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link: tolto/a dal bot.`, { menziona: [m.chi] }) }
+    if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove', motivo).catch(() => { }); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}`, { menziona: [m.chi] }) }
     if (m.c.punizione === 'warn') return bot.ammonisci(m.chat, m.chi, motivo)
   }
   const raffica = bot.raffica = new Map()
@@ -108,7 +108,7 @@ export default bot => {
       const estranei = c.on.soloprefissi ? ids.filter(i => { const n = bot.numero(i); return n && !c.prefissi.some(p => n.startsWith(p)) && !bot.isOwner(i) && !bot.isIo(i) }) : []
       const banditi = ids.filter(i => bot.db.leggi('bandito', i) || c.ban?.[i])
       const fuori = [...new Set([...estranei, ...banditi])]
-      if (fuori.length && bot.ioAdmin(id)) { await bot.azione(id, fuori, 'remove'); bot.conta.bloccati += fuori.length; bot.log('protezione', `${fuori.length} ingressi rifiutati`) }
+      if (fuori.length && bot.ioAdmin(id)) { await bot.azione(id, fuori, 'remove', banditi.length ? 'era bandito/a' : 'prefisso straniero'); bot.conta.bloccati += fuori.length; bot.log('protezione', `${fuori.length} ingressi rifiutati`) }
       for (const i of ids.filter(x => !fuori.includes(x) && !bot.isIo(x))) {
         bot.membro(id, i).entrato = Date.now()
         if (c.on.captcha && bot.ioAdmin(id) && !(a && a !== i && bot.isAdmin(id, a))) {
@@ -125,7 +125,7 @@ export default bot => {
       const k = id + a, ora = Date.now(), d = (danni.get(k) || []).filter(x => ora - x < 6e4); ids.forEach(() => d.push(ora)); danni.set(k, d)
       if (d.length >= 5) {
         danni.delete(k); let esito = 'non sono admin e non posso fermarlo'
-        if (bot.ioAdmin(id)) try { await bot.azione(id, a, 'demote'); c.chiusoFino = Date.now() + 9e5; await bot.sock.groupSettingUpdate(id, 'announcement'); { const g = bot.gruppi.get(id); if (g) g.announce = true } esito = 'poteri tolti e gruppo chiuso' + (bot.sempreAperto?.(id) ? ' per 15 minuti' : '') } catch { esito = 'ha creato il gruppo: WhatsApp non mi lascia fermarlo' }
+        if (bot.ioAdmin(id)) try { await bot.azione(id, a, 'demote', 'antinuke: toglieva troppe persone'); c.chiusoFino = Date.now() + 9e5; await bot.sock.groupSettingUpdate(id, 'announcement'); { const g = bot.gruppi.get(id); if (g) g.announce = true } esito = 'poteri tolti e gruppo chiuso' + (bot.sempreAperto?.(id) ? ' per 15 minuti' : '') } catch { esito = 'ha creato il gruppo: WhatsApp non mi lascia fermarlo' }
         bot.log('antinuke', `${bot.nome(a)}: ${esito}`)
         await bot.manda(id, `🚨 *ANTINUKE* 🚨\n${tag(a)} ha rimosso troppe persone in un minuto.\n➡️ ${esito}.\n\nPer riaprire: ${bot.cfg.prefisso}aperto`, { menziona: [a] })
         await bot.avvisaOwner(`🚨 Antinuke in *${bot.gruppi.get(id)?.subject}*: ${bot.nome(a)} — ${esito}`)
@@ -146,9 +146,9 @@ export default bot => {
     const ora = Date.now(), { ora: hm } = bot.oraLocale()
     for (const [id, c] of bot.db.tutti('chat')) {
       if (!bot.gruppi.has(id) || c.spento) continue
-      for (const [i, a] of Object.entries(c.attesa || {})) if (a.fine < ora) { delete c.attesa[i]; bot.db.tocca('chat', id); if (bot.parte(id, i) && bot.ioAdmin(id)) { await bot.azione(id, i, 'remove').catch(() => { }); await bot.manda(id, `🚪 ${tag(i)} rimosso: non ha risposto alla verifica.`, { menziona: [i] }) } }
+      for (const [i, a] of Object.entries(c.attesa || {})) if (a.fine < ora) { delete c.attesa[i]; bot.db.tocca('chat', id); if (bot.parte(id, i) && bot.ioAdmin(id)) { await bot.azione(id, i, 'remove', 'non ha risposto al controllo d’ingresso').catch(() => { }); await bot.manda(id, `🚪 ${tag(i)} rimosso: non ha risposto alla verifica.`, { menziona: [i] }) } }
       for (const [i, f] of Object.entries(c.muti || {})) if (f < ora) { delete c.muti[i]; bot.db.tocca('chat', id) }
-      for (const [i, f] of Object.entries(c.tempadmin || {})) if (f < ora) { delete c.tempadmin[i]; bot.db.tocca('chat', id); if (bot.isAdmin(id, i)) { await bot.azione(id, i, 'demote').catch(() => { }); await bot.manda(id, `⌛ ${tag(i)} non è più admin: tempo scaduto.`, { menziona: [i] }) } }
+      for (const [i, f] of Object.entries(c.tempadmin || {})) if (f < ora) { delete c.tempadmin[i]; bot.db.tocca('chat', id); if (bot.isAdmin(id, i)) { await bot.azione(id, i, 'demote', 'admin a tempo scaduto').catch(() => { }); await bot.manda(id, `⌛ ${tag(i)} non è più admin: tempo scaduto.`, { menziona: [i] }) } }
       if (c.notte && bot.ioAdmin(id) && !bot.sempreAperto?.(id)) {
         const { chiudi, apri } = c.notte, dorme = chiudi < apri ? hm >= chiudi && hm < apri : hm >= chiudi || hm < apri
         if (c.notte.dorme !== dorme) {

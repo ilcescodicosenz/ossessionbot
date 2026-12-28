@@ -27,7 +27,7 @@ export default bot => {
     await prova('Archivio', 'profilo', async () => { const k = 'prova' + Date.now(); bot.db.doc('prova', k, { x: 7 }); bot.db.salva(); const x = bot.db.leggi('prova', k)?.x; bot.db.elimina('prova', k); return x === 7 ? '' : 'non salva' })
     await prova('Invio di foto e video', 'menu', async () => { const S = bot.saluteMedia; return S && S.ko > 3 && S.ko > S.ok ? `${S.ko} non partite su ${S.ok + S.ko}` : '' })
     await prova('Memoria', 'diagnosi', async () => { const mb = Math.round(process.memoryUsage().rss / 1048576); return mb > 1100 ? `usa ${mb} MB: conviene riavviare` : '' })
-    await prova('Errori delle ultime 24 ore', 'dimmitutto', async () => { const g = [...bot.db.tutti('guasti')].map(x => x[1]).filter(v => (v.ultimo || v.t || 0) > Date.now() - 864e5); return g.length ? `${g.length}: ${[...new Set(g.map(x => x.dove))].slice(0, 5).join(', ')}` : '' })
+    await prova('Errori delle ultime 24 ore', 'dimmitutto', async () => { const g = [...bot.db.tutti('guasti')].map(x => x[1]).filter(v => (v.ultimo || v.t || 0) > Date.now() - 864e5 && !['minore', 'rete'].includes(v.tipo)); return g.length ? `${g.length}: ${[...new Set(g.map(x => x.dove))].slice(0, 5).join(', ')}` : '' })
     return r
   }
   bot.collaudoTutto = async m => {

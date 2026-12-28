@@ -64,7 +64,7 @@ export class Bot {
     this.registro = []; this.avvio = Date.now(); this.conta = { messaggi: 0, comandi: 0, bloccati: 0, errori: 0 }
     this._log = log; this.stato = { fase: 'avvio', qr: null, codice: null, io: null }
   }
-  log(tipo, testo) { const r = { t: Date.now(), tipo, testo: String(testo).slice(0, 400) }; this.registro.unshift(r); this.registro.length = Math.min(this.registro.length, 150); this._log(`[${adesso(this.cfg.fuso, r.t).ora}] ${tipo}: ${r.testo}`) }
+  log(tipo, testo, segnato) { if (tipo === 'errore' && !segnato) this.segnala?.appunta?.(testo, this.contesto.getStore()); const r = { t: Date.now(), tipo, testo: String(testo).slice(0, 400) }; this.registro.unshift(r); this.registro.length = Math.min(this.registro.length, 150); this._log(`[${adesso(this.cfg.fuso, r.t).ora}] ${tipo}: ${r.testo}`) }
 
   /* ---------- identità: WhatsApp dà a ognuno due codici (numero e LID). Qui diventano sempre uno solo ---------- */
   norma(j) { if (!j) return ''; const [u, s] = String(j).split('@'); return u.split(':')[0].split('_')[0] + '@' + (s === 'c.us' ? 's.whatsapp.net' : s) }
@@ -216,10 +216,11 @@ export class Bot {
   async emetti(ev, ...a) { for (const f of this.eventi[ev] || []) try { await f(...a) } catch (e) { this.guasto(ev, e, true) } }
   guasto(dove, e, interno) {
     if (e?.muto || e?.rete) return
+    const st = this.contesto.getStore(); this.contaErrore?.(st?.chat, dove)
     const detto = !interno && this.partite.guasta(this.contesto.getStore())
-    this.segnala?.manda(dove, e).catch(() => { })
+    const G = this.segnala?.registra(dove, e, st); this.segnala?.manda(dove, e, G).catch(() => { })
     const t = `${dove}: ${e?.message || e}`.slice(0, 300), ora = Date.now(), v = this.detti ??= new Map() // il problema lo sa solo il proprietario, senza ripetizioni
-    if (!(v.get(t) > ora - 216e5) && !(v.get('') > ora - 6e5)) { v.set(t, ora); v.set('', ora); if (v.size > 200) v.clear(); setTimeout(() => this.avvisaOwner?.(`🛠️ *Problema nel bot*\n${t}\n\n${detto ? 'Nel gruppo ho detto che il gioco si è fermato e ho ridato le puntate.' : 'Nel gruppo non ho scritto niente.'}`)?.catch(() => { }), 0) } this.conta.errori++; this.log('errore', `${dove}: ${e?.message || e}`); if (process.env.DEBUG) console.error(e) }
+    if (!(v.get(t) > ora - 216e5) && !(v.get('') > ora - 6e5)) { v.set(t, ora); v.set('', ora); if (v.size > 200) v.clear(); setTimeout(() => this.avvisaOwner?.(G ? this.segnala.racconta(G, detto) : `🛠️ *Problema nel bot*\n${t}`)?.catch(() => { }), 0) } this.conta.errori++; this.log('errore', `${dove}: ${e?.message || e}`, true); if (process.env.DEBUG) console.error(e) }
   /* ogni lavoro periodico ha 45 secondi: se resta appeso gli altri vanno avanti, e lui non riparte finché non ha finito */
   async battito() {
     this.partite.controlla(); if (this.giuDa) { this.ultimoBattito = Date.now(); return } // senza internet gli auguri e gli annunci aspettano
@@ -298,7 +299,7 @@ export class Bot {
   async rispondiErrore(m, e, dove) {
     if (e?.rete) return this.log('rete', `${dove}: messaggio perso, internet non è tornato in tempo`)
     if (e instanceof ErroreUtente) return m?.rispondi(e.message).catch(() => { })
-    if (/fetch failed|network|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted|^rete$/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) { this.log('rete', `${dove}: ${e.message}`); if (m && dove !== 'messaggio') await m.rispondi('🌐 Il servizio esterno non risponde. Riprova tra poco.').catch(() => { }); return }
+    if (/fetch failed|network|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted|^rete$/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) { this.log('rete', `${dove}: ${e.message}`); this.segnala?.appunta?.(`${dove}: ${e.message}`, this.contesto.getStore(), 'rete'); this.contaErrore?.(m?.chat, dove); if (m && dove !== 'messaggio') await m.rispondi('🌐 Il servizio esterno non risponde. Riprova tra poco.').catch(() => { }); return }
     if (dove !== 'messaggio' && m && (/forbidden|not-authorized|not authorized/i.test(e?.message || '') || [401, 403].includes(e?.output?.statusCode))) { this.log('errore', `${dove}: ${e.message}`); return m.rispondi('⚠️ *Non fatto.* WhatsApp non me lo permette. Controlla che io sia ancora admin del gruppo.').catch(() => { }) }
     if (e?.media && dove !== 'messaggio' && m) { this.log('errore', `${dove}: ${e.message}`); return m.rispondi(`📷 WhatsApp non mi ha fatto mandare ${e.media === 'foto' ? 'la foto' : e.media === 'video' ? 'il video' : 'il file'}. Riprova tra un minuto.`).catch(() => { }) }
     this.guasto(dove, e)
@@ -357,6 +358,7 @@ export class Bot {
       this.cd.set(q, ora + c.pausa * 1000)
     }
     this.conta.comandi++
+    { const s = this.contesto.getStore(); if (s) Object.assign(s, { cmd: c.nome, chi: m.chi, resto: m.resto }) }
     try { await c.fai(m); await this.emetti('comando', m, c) } catch (e) { if (c.pausa) this.cd.delete(c.nome + m.chi); await this.rispondiErrore(m, e, c.nome) }
   }
   oraLocale(t) { return adesso(this.cfg.fuso, t) }
