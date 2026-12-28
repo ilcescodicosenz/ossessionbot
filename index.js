@@ -44,7 +44,7 @@ setInterval(() => { try { process.send?.('vivo') } catch { } }, 15000)
 /* un proprietario tolto si cancella dai file e dall'archivio, qualche secondo dopo il collegamento */
 const scorda = () => { for (const n of pulisciFile()) { bot.scorda(n); bot.log('proprietario', 'Numero tolto da tutti i file') } }
 scorda(); bot.ogniMinuto(scorda)
-if (existsSync(guasto(radice))) { const t = readFileSync(guasto(radice), 'utf8'); rmSync(guasto(radice), { force: true }); setTimeout(() => bot.avvisaOwner?.(`📦 Il pacco per il trasloco non è venuto, quindi sono rimasto acceso sul PC.\nMotivo: ${t}\n\nMandalo a Claude.`), 25000).unref?.() }
+if (existsSync(guasto(radice))) { const t = readFileSync(guasto(radice), 'utf8'); rmSync(guasto(radice), { force: true }); setTimeout(() => bot.avvisaOwner?.(`📦 Il pacco per il trasloco non è venuto, quindi sono rimasto acceso sul PC.\nMotivo: ${t}\n\nMandalo a Cesco.`), 25000).unref?.() }
 if (db.ripristinato) setTimeout(() => bot.avvisaOwner?.(db.ripristinato === 'vuoto' ? '🛟 L’archivio era rovinato e non c’erano copie: sono ripartito da zero. Il file vecchio è conservato nella cartella dati.' : `🛟 L’archivio era rovinato: sono ripartito dalla copia *${db.ripristinato}*. Il file vecchio è conservato.`), 60000)
 db.suErrore = e => bot.guasto('salvataggio', e)
 bot.sveglio = si => tieni(si, t => bot.log('sveglio', t)); if (cfg.tieniSveglio !== false) bot.sveglio(true)
