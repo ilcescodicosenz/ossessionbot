@@ -77,6 +77,7 @@ export class Collegamento {
       if (c !== 515) bot.log('collega', `${spiega} (${c || '?'})`)
       if (c === DisconnectReason.loggedOut) return this.ricomincia(spiega)
       if (c === 403 || c === 411 || c === 440) return this.stato({ fase: 'fermo', avviso: spiega, qr: null, codice: null })
+      if (this.bot.stato.fase === 'acceso' && c !== 515) await bot.emetti('caduto')
       this.stato({ fase: 'collego', qr: null, codice: null })
       // i QR scaduti fermano la libreria: riproviamo noi
       if (!this.auth.state.creds.account && c !== 515) { this.colCodice = false; await attendi(3000); if (this.bot.stato.fase !== 'acceso' && !['connecting', 'open'].includes(this.sock.status)) this.collega() }

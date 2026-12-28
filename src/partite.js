@@ -10,6 +10,7 @@ export class Partite extends Map {
   }
   /** da chiamare spesso: fa scattare i conti alla rovescia rimasti indietro e chiude le partite piantate */
   controlla() {
+    if (this.bot.giuDa) return // senza internet il tempo è fermo
     const ora = Date.now(); for (const [chat, g] of [...this]) {
       const t = g.timer; if (!t) continue
       if (!g.scattata && g.scade && ora > g.scade + 2000 && t._onTimeout) { const f = t._onTimeout; clearTimeout(t); this.bot.log('orologio', `${g.nome || 'partita'}: ero indietro di ${Math.round((ora - g.scade) / 1000)} secondi, recupero`); f(); continue }

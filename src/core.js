@@ -109,7 +109,8 @@ export class Bot {
     q.corre = true
     for (let v; v = q.l.shift();) {
       if (this.pausa[0]) { const ora = Date.now(), t = Math.max(ora, this._varco || 0); this._varco = t + (this.passo ?? 300); if (t > ora) await attendi(t - ora) }
-      let x; try { v.ok(await Promise.race([v.f(), new Promise((_, no) => { x = setTimeout(() => no(Error('WhatsApp non ha risposto in tempo')), 18e4); x.unref?.() })])) } catch (e) { v.ko(e) } finally { clearTimeout(x); this.inCoda-- }
+      if (this.giuDa) try { await this.aspettaRete() } catch (e) { this.inCoda--; v.ko(e); continue }
+      let x; try { v.ok(await Promise.race([v.f(), new Promise((_, no) => { const conta = () => { x = setTimeout(() => this.giuDa ? conta() : no(Error('WhatsApp non ha risposto in tempo')), 18e4); x.unref?.() }; conta() })])) } catch (e) { v.ko(e) } finally { clearTimeout(x); this.inCoda-- }
       if (this.pausa[0] || this.pausa[1]) await attendi(this.pausa[0] + (this.pausa[1] ? caso(this.pausa[1]) : 0))
     }
     q.corre = false; if (!q.l.length) this.code.delete(chat)
@@ -177,8 +178,11 @@ export class Bot {
   /** una foto che non parte non deve fermare niente: si riprova una volta, poi va almeno il testo. E nessun invio può bloccare la fila */
   async spedisci(chat, { riserva, ...cont }, o) { // riserva: il testo da mandare al posto della figura, se quella non parte
     const pesante = !!(cont.image || cont.video || cont.sticker || cont.audio || cont.document), prova = (ms, x = cont) => { let t; return Promise.race([this.sock.sendMessage(chat, x, o), new Promise((_, no) => { t = setTimeout(() => no(Object.assign(Error('invio troppo lento'), { lento: true })), ms) })]).finally(() => clearTimeout(t)) }, S = this.saluteMedia ??= { ok: 0, ko: 0, ultimo: '' }
-    if (!pesante) return prova(this.attesaInvio ?? 45000)
+    /* se la linea è caduta proprio mentre partiva, si aspetta che torni e si riprova una volta */
+    const caduta = async e => { if (!this.aspettaRete || cont.delete || cont.react) return false; if (!this.giuDa && /connection closed|connection lost|timed out/i.test(e?.message || '') || [408, 428].includes(e?.output?.statusCode)) await new Promise(r => setTimeout(r, this.attesaCaduta ?? 3000)); if (!this.giuDa) return false; await this.aspettaRete(); return true }
+    if (!pesante) try { return await prova(this.attesaInvio ?? 45000) } catch (e) { if (await caduta(e)) return prova(this.attesaInvio ?? 45000); throw e }
     try { const r = await prova(this.attesaInvioFoto ?? 60000); S.ok++; return r } catch (e) {
+      if (this.giuDa && await caduta(e)) return prova(this.attesaInvioFoto ?? 60000)
       const tipo = cont.image ? 'foto' : cont.video ? 'video' : 'file'; S.ko++; S.ultimo = `${tipo}: ${e.message}`; this.log('errore', `invio ${tipo}: ${e.message}`); if (/forbidden|not-authorized/i.test(e.message || '') ) throw e
       if (!e.lento) try { await new Promise(r => setTimeout(r, this.attesaRiprova ?? 1500)); const r = await prova(this.attesaInvioFoto ?? 60000); S.ok++; return r } catch { /* sotto va il testo */ }
       const testo = riserva || cont.caption; if (!testo) { if (this.contesto.getStore()?.partita) return null; throw Object.assign(e, { media: tipo }) } // dentro un gioco si va avanti anche senza figura
@@ -211,14 +215,14 @@ export class Bot {
   su(ev, f) { (this.eventi[ev] ??= []).push(f) }
   async emetti(ev, ...a) { for (const f of this.eventi[ev] || []) try { await f(...a) } catch (e) { this.guasto(ev, e, true) } }
   guasto(dove, e, interno) {
-    if (e?.muto) return
+    if (e?.muto || e?.rete) return
     const detto = !interno && this.partite.guasta(this.contesto.getStore())
     this.segnala?.manda(dove, e).catch(() => { })
     const t = `${dove}: ${e?.message || e}`.slice(0, 300), ora = Date.now(), v = this.detti ??= new Map() // il problema lo sa solo il proprietario, senza ripetizioni
     if (!(v.get(t) > ora - 216e5) && !(v.get('') > ora - 6e5)) { v.set(t, ora); v.set('', ora); if (v.size > 200) v.clear(); setTimeout(() => this.avvisaOwner?.(`🛠️ *Problema nel bot*\n${t}\n\n${detto ? 'Nel gruppo ho detto che il gioco si è fermato e ho ridato le puntate.' : 'Nel gruppo non ho scritto niente.'}`)?.catch(() => { }), 0) } this.conta.errori++; this.log('errore', `${dove}: ${e?.message || e}`); if (process.env.DEBUG) console.error(e) }
   /* ogni lavoro periodico ha 45 secondi: se resta appeso gli altri vanno avanti, e lui non riparte finché non ha finito */
   async battito() {
-    this.partite.controlla()
+    this.partite.controlla(); if (this.giuDa) { this.ultimoBattito = Date.now(); return } // senza internet gli auguri e gli annunci aspettano
     const appesi = this.appesi ??= new Map(), ora = Date.now(); this.ultimoBattito = ora
     for (const f of this.minuto) { const da = appesi.get(f); if (da && ora - da < 6e5) continue; appesi.set(f, ora); let t; const l = (async () => f())().catch(e => this.guasto('orologio', e)).finally(() => { if (appesi.get(f) === ora) appesi.delete(f) }); await Promise.race([l, new Promise(r => { t = setTimeout(() => { this.log('lento', 'un lavoro periodico ci mette troppo, vado avanti'); r() }, this.attesaLavoro || 45000) })]); clearTimeout(t) }
   }
@@ -286,11 +290,13 @@ export class Bot {
       if (this.bacheca(m.chat)) { Object.assign(this.db.doc('segno', m.chat), { k: { remoteJid: m.chat, id: k.id, fromMe: !!k.fromMe, ...(k.participant ? { participant: k.participant } : {}) }, t: Number(raw.messageTimestamp) || Math.floor(Date.now() / 1000) }); if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
       const P = this.cfg.prefisso
       if (!this.inviati.has(k.id)) for (const f of this.ascolta) try { if (await f(m) === false) return } catch (e) { if (e instanceof ErroreUtente) throw e; /* un pezzo rotto non deve zittire gli altri */ if (/fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) this.log('rete', 'messaggio: ' + e.message); else this.guasto('messaggio', e) }
+      if (vecchio && m.testo.startsWith(P) && !raw.isGroupStatus) this.persoPerRete?.(m)
       if (vecchio || raw.isGroupStatus) return
       if (m.testo.startsWith(P) && m.testo.length > P.length) return await this.esegui(m)
     } catch (e) { await this.rispondiErrore(m, e, 'messaggio') }
   }
   async rispondiErrore(m, e, dove) {
+    if (e?.rete) return this.log('rete', `${dove}: messaggio perso, internet non è tornato in tempo`)
     if (e instanceof ErroreUtente) return m?.rispondi(e.message).catch(() => { })
     if (/fetch failed|network|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted|^rete$/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) { this.log('rete', `${dove}: ${e.message}`); if (m && dove !== 'messaggio') await m.rispondi('🌐 Il servizio esterno non risponde. Riprova tra poco.').catch(() => { }); return }
     if (dove !== 'messaggio' && m && (/forbidden|not-authorized|not authorized/i.test(e?.message || '') || [401, 403].includes(e?.output?.statusCode))) { this.log('errore', `${dove}: ${e.message}`); return m.rispondi('⚠️ *Non fatto.* WhatsApp non me lo permette. Controlla che io sia ancora admin del gruppo.').catch(() => { }) }

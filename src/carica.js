@@ -68,6 +68,7 @@ import vetrina from './moduli/vetrina.js'
 import bar from './moduli/bar.js'
 import impresa from './moduli/impresa.js'
 import lupus from './moduli/lupus.js'
+import rete from './moduli/rete.js'
 import luci from './moduli/luci.js'
 import ascolto from './moduli/ascolto.js'
 import scenette from './moduli/scenette.js'
@@ -105,7 +106,7 @@ import { pulisciVecchi } from './pulizia.js'
 export function carica(bot) {
   new Uso(bot); fresco(bot)
   bot.carta = Carta(bot); FotoScena(bot); FotoIA(bot)
-  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte, ruotamatta, spalla, archivio, mondo, ombre, interprete, atteggiamenti, promesse, natale, facce, pista, campionato, rapina, film, capisce, inedito, usciamo, isola, chiepiu, scherzi, ossessione, ego, posta, aiutogioco, trasloco, arena, botti, briscola, idee, mimica, bestie, servizi, extra2, cuore, telecomando, banca, manifesto, collaudo, italia, piccante, ritrovati, taverna, vetrina, bar, impresa, lupus, luci, scenette, tavoloverde, manuel, trucchi, scudo, utili, rispetto, obbedisci, assistente, ripresa, ragazzi, ascolto, hot]) f(bot)
+  for (const f of [protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte, ruotamatta, spalla, archivio, mondo, ombre, interprete, atteggiamenti, promesse, natale, facce, pista, campionato, rapina, film, capisce, inedito, usciamo, isola, chiepiu, scherzi, ossessione, ego, posta, aiutogioco, trasloco, arena, botti, briscola, idee, mimica, bestie, servizi, extra2, cuore, telecomando, banca, manifesto, collaudo, italia, piccante, ritrovati, taverna, vetrina, bar, impresa, lupus, rete, luci, scenette, tavoloverde, manuel, trucchi, scudo, utili, rispetto, obbedisci, assistente, ripresa, ragazzi, ascolto, hot]) f(bot)
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); if (bot.oraLocale().h === 12) bot.uso.manda(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   /* il vecchio vocabolario stava insieme alle parole vietate: si toglie */
   for (const [id, c] of bot.db.tutti('chat')) if (c.dialetto || c.parole?.some(x => typeof x !== 'string')) { delete c.dialetto; c.parole = (c.parole || []).filter(x => typeof x === 'string'); bot.db.tocca('chat', id) }
