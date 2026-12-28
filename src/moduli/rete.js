@@ -7,14 +7,15 @@ export default bot => {
   /** chi deve scrivere aspetta qui che torni la linea; dopo un quarto d’ora lascia perdere */
   bot.aspettaRete = () => bot.giuDa ? new Promise((ok, no) => { const x = { ok, t: setTimeout(() => { sveglie = sveglie.filter(y => y !== x); no(Object.assign(Error('rete'), { rete: true })) }, bot.attesaRete ?? ASPETTA) }; x.t.unref?.(); sveglie.push(x) }) : null
   /* cade la linea: si ferma l'orologio di ogni gioco */
-  const ferma = g => { const t = g.timer, f = t?._onTimeout; if (g.ferma) { g.ferma.rete = 1; return } if (!f || t._destroyed || g.scattata) return; const resta = Math.max(0, (g.scade || 0) - Date.now()); clearTimeout(t); g.scade = 0; g.ferma = { f, resta, rete: 2, detto: Date.now() } }
+  const ferma = g => { const t = g.timer, f = t?._onTimeout; if (g.ferma) { g.ferma.rete ||= 1; return } if (!f || t._destroyed || g.scattata) return; const resta = Math.max(0, (g.scade || 0) - Date.now()); clearTimeout(t); g.scade = 0; g.ferma = { f, resta, rete: 2, detto: Date.now() } }
   bot.su('caduto', () => { if (bot.giuDa) return; bot.giuDa = Date.now(); su = 0; for (const g of bot.partite.values()) ferma(g); bot.log('rete', 'Internet è caduto: metto tutto in pausa') })
   /* un gioco che stava facendo la sua mossa quando è caduta la linea si ferma appena rimette l'orologio */
-  const occhio = setInterval(() => { if (bot.giuDa) for (const g of bot.partite.values()) ferma(g) }, 1000); occhio.unref?.()
+  const giro = bot.fermaTutti = () => { if (bot.giuDa) for (const g of bot.partite.values()) ferma(g) }, occhio = setInterval(giro, 1000); occhio.unref?.()
   bot.su('collegato', async () => {
     if (!bot.giuDa) return; const da = bot.giuDa, a = Date.now(), n = a - da, lungo = n > (bot.reteTroppo ?? TROPPO); ultimo = { da, a }; bot.giuDa = 0; const d = D(); d.l = [...d.l.filter(x => a - x[0] < 7 * 864e5), [da, a]].slice(-200); bot.db.tocca('sistema', 'rete'); for (const x of sveglie.splice(0)) { clearTimeout(x.t); x.ok() } bot.log('rete', `Internet è tornato dopo ${durata(n)}`)
     for (const [chat, g] of [...bot.partite]) {
       if (g.scattata) g.scattata = Date.now(); const x = g.ferma; if (lungo && x?.rete !== 1) { const r = bot.fermaGioco(chat); void bot.manda(chat, `📶 Sono rimasto senza internet per *${durata(n)}* e la partita si è chiusa.${r?.n ? ' Le gemme puntate ve le ho ridate.' : ''}${g.origine?.nome ? `\nPer rifarla: *${P()}${g.origine.nome}*` : ''}`, { auto: true }).catch(() => { }); continue }
+      if (x?.rete === 1) x.rete = 0 // l'avevate messa in pausa voi: resta in pausa
       if (x?.rete !== 2) continue; g.ferma = null; const resta = Math.max(bot.reteResta ?? 25000, x.resta); g.timer = setTimeout(x.f, resta); g.timer.unref?.(); if (n > (bot.reteBreve ?? 20000)) void bot.manda(chat, `📶 Ero senza internet da *${durata(n)}*. La partita era in pausa: si riprende *da dove eravamo*, avete ancora *${durata(resta)}*.`, { auto: true }).catch(() => { })
     }
     const t = setTimeout(() => racconta(n).catch(e => bot.guasto('rete', e)), bot.attesaPersi ?? 12000); t.unref?.(); if (n > 5 * 6e4) await bot.avvisaOwner?.(`📶 Sono rimasto senza internet per *${durata(n)}*, dalle ${ora(da)} alle ${ora(a)}. Adesso è tutto a posto.\nLo storico: *${P()}connessione*`)?.catch?.(() => { })
