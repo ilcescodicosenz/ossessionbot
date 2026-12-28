@@ -1,6 +1,6 @@
 {
- "versione": "3.75.0",
- "novita": "Foto che si deformano: .grandangolo .vortice .cartone .schizzo .vhs .ottobit e altre (scrivi .effettifoto). Voci nuove, .parolasegreta, .indovinapartite con la Serie A vera, .converti, .significato, .password e scritte natale, halloween, mare, spazio",
+ "versione": "3.75.1",
+ "novita": "Il comando .collauda prova anche calcio, Formula 1, serie TV, link corti e dizionario",
  "file": {
   "LEGGIMI.txt": "1c40a77d24a938957775e1d9691156953eae476606fa6d1a3cb093ad29e08f33",
   "avvia.sh": "05b85ee79f796449af4982f6589fcc3548e22493b8a17e3ebc8f50587a307165",
@@ -27,7 +27,7 @@
   "media/robot.jpg": "92e6c7b3f525365b6081d5914809129e1714cf66d0dc66321f1223b0e97f2d3a",
   "media/serate.jpg": "13fa9d0e59792c61335b3a0d890fc3af76702e59a840a43d0f3e797d80ec4d35",
   "media/soldi.jpg": "8668f2b40e946d1c8cb523a7630d332c55e67dd194bc445ab85345e7ccd810b2",
-  "package.json": "d5f88d8dab52596836800a1c152493cac0d1fddeb3b1dd7f560dae7eccf07efa",
+  "package.json": "b0e875016d33d62150a3cb6d661f6469be490b7e093d9fc9f66705154ff4625b",
   "prove/collaudo.js": "ea42c6b7cddf119df051e15d4b02a448c6403302b828f4cee442a7b4b474c39a",
   "prove/comandi.js": "a7a6d622aff0ef8cfeaaad65de89532b0029db79dffc3fc0acf24a43383d3c41",
   "prove/controllo.js": "5480fa00c051f65be62a943459db5d5385edde0436d9f6948cabf50fcd603160",
@@ -96,7 +96,7 @@
   "src/moduli/film.js": "bb8c9410ed381d9b3fcd9ece32ad9bad905e350a5ce7f99435ad51ad1808bad2",
   "src/moduli/fondatore.js": "0f622fbdbe07e1e53bb7ffc5d677d3b244e9760bd641a52bf5f02c9e5368b592",
   "src/moduli/giochi.js": "10d367a7f6218d6d8ace3c3a8e66a184b2a53a4fa8eee17a92cb7a3959c0388e",
-  "src/moduli/idee.js": "44f58ebe2bb893e3bc35e4b20e9be0508c7d5a8fa5bf27d1bc5ab8eed09475cc",
+  "src/moduli/idee.js": "c752f341e02b2b955cfd9c5922d32c13216d950bfab546663c58a6994d4229e8",
   "src/moduli/inedito.js": "52c08439a4cd6f332478649312759ea34ff755cd790eb609c8fff7789e9cd58c",
   "src/moduli/info.js": "636f1d69c576a481c9f1bcbcffcf7ea805786098cdb5858a77ab1738de024706",
   "src/moduli/interprete.js": "7c7cd83deef8b0c6141583e07d49a92e1a6c33898e8d4a486b2030d898696219",
