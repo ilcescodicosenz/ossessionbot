@@ -50,6 +50,7 @@ const BASE_MEMBRO = { msg: 0, oggi: 0, giorno: '', warn: [], ultimo: 0 }
 export class ErroreUtente extends Error { perUtente = true }
 export const stop = t => { throw new ErroreUtente(t) }
 
+const SEGNAPOSTO = new Set(['setig', 'cotta', 'salvaaudio', 'salvasticker', 'ruolo'])
 export class Bot {
   contesto = new AsyncLocalStorage()
   constructor({ db, cfg, lib, log = console.log, pausa = [1000, 0], salvaCfg = () => { } }) {
@@ -313,6 +314,8 @@ export class Bot {
       if (v && v[0] <= (nome.length > 6 ? 2 : 1) && this.proponi) { const k = this.alias.get(v[1]); return this.proponi(m, k, corpo.slice(parola.length).trim()) }
       return m.rispondi(v && v[0] <= (nome.length > 6 ? 2 : 1) ? `🤔 Forse volevi *${this.cfg.prefisso}${v[1]}*?` : `❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
     }
+    /* chi copia l'esempio alla lettera lascia dentro «codice», «nome» o «link»: se dopo c'è altro, quella parola si toglie */
+    if (m.arg.length > 1 && (c.owner || SEGNAPOSTO.has(c.nome)) && /^(codice|nome|link|token|numero)[:=]?$/i.test(m.arg[0]) && !/^(nome|codice|numero) (?!GitHub|di BotFather|della|scheda|del )/i.test(c.uso || '')) { m.arg = m.arg.slice(1); m.resto = m.resto.replace(/^\S+\s*/, '') }
     const ora = Date.now()
     if (this.scudo && await this.scudo(m, c)) return
     if (!m.vip) {

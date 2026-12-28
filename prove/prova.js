@@ -168,8 +168,8 @@ await T('serate da sole', async () => {
 })
 await T('chiave IA da WhatsApp', async () => {
   const v = bot.ai.modello, vk = bot.cfg.ia.groq, k = 'gsk' + '_' + 'a'.repeat(40); bot.cfg.ia.groq = ''
-  ha(await di(10, '.chiaveia', { dm: 1 }), /console\.groq/); ha(await di(10, '.chiaveia ciao', { dm: 1 }), /Non sembra/); await di(10, '.chiaveia ' + k); assert.equal(bot.cfg.ia.groq, '')
-  bot.ai.modello = async () => { throw Object.assign(Error('x'), { stato: 401 }) }; ha(await di(10, '.chiaveia ' + k, { dm: 1 }), /non è valida/); assert.equal(bot.cfg.ia.groq, ''); bot.ai.modello = async () => 'x'; const t = await di(10, '.chiaveia ' + k, { dm: 1 }); ha(t, /IA ACCESA/); assert(!t.includes(k)); assert.equal(bot.cfg.ia.groq, k); assert(!bot.registro.some(r => r.testo.includes(k))); bot.ai.modello = v; bot.cfg.ia.groq = vk
+  ha(await di(10, '.chiaveia', { dm: 1 }), /console\.groq/); ha(await di(10, '.chiaveia ciao', { dm: 1 }), /non trovo la chiave/); await di(10, '.chiaveia ' + k); assert.equal(bot.cfg.ia.groq, '')
+  bot.ai.modello = async () => { throw Object.assign(Error('x'), { stato: 401 }) }; ha(await di(10, '.chiaveia ' + k, { dm: 1 }), /rifiuta questa chiave/); assert.equal(bot.cfg.ia.groq, ''); bot.ai.modello = async () => 'x'; const t = await di(10, '.chiaveia ' + k, { dm: 1 }); ha(t, /IA ACCESA/); assert(!t.includes(k)); assert.equal(bot.cfg.ia.groq, k); assert(!bot.registro.some(r => r.testo.includes(k))); bot.ai.modello = v; bot.cfg.ia.groq = vk
 })
 await T('da solo solo dove lo vuoi', async () => {
   const A = '77@g.us', v = { on: { animatore: true, serate: true } }; Object.assign(db.doc('chat', A, { on: {} }), v); bot.mettiGruppo({ id: A, subject: 'Altro', participants: [{ id: LID(12) }, { id: io.lid }] }); assert.equal(bot.chat(A).on.animatore, false); assert.equal(bot.chat(A).on.serate, false)
@@ -1359,6 +1359,19 @@ await T('piccante: spento all’inizio, solo maggiorenni, mai per forza', async 
       if (/non ho mai/.test(t)) { await bot.ricevi(msg(13, 'io')); await bot.ricevi(msg(15, 'io')); await f() } else if (/Preferiresti/.test(t)) { await bot.ricevi(msg(12, '1')); await f() } else if (/Tocca a/.test(t)) { const n = g.p && [12, 13].find(n => t.includes('@' + LID(n).split('@')[0])); await bot.ricevi(msg(n, k % 2 ? 'verità' : 'passo')); await U.attendi(5) } else if (/VERITÀ/.test(t)) { const n = [12, 13].find(n => t.includes('@' + LID(n).split('@')[0])); await bot.ricevi(msg(n, 'una cosa vera')); await f() } else await f(); void chi }
     const tutto = testi.join('\n') + out.map(o => o.text || '').join('\n'); assert(!bot.partite.has(G), 'non finisce'); ha(tutto, /FINE SERATA/); ha(tutto, /Giro 8 di 8/); assert(!/undefined|NaN/.test(tutto)); ha(await D(11, '.piccante off'), /spenta/)
   } finally { delete bot.attesaPiccante; delete c.piccante; c.tipo = tp; u14.profilo = pr; bot.carta = ca; const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } }
+})
+await T('chiavi incollate in ogni modo, mai alla IA né nel registro', async () => {
+  const a = bot.ai, pf = globalThis.fetch, cfgIa = bot.cfg.ia, K = 'ab12'.repeat(8) + '.' + 'dK3'.repeat(5) + 'x', D = (t, e = { dm: 1 }) => { bot.cd.clear(); bot.flood.clear(); return di(10, t, e) }; let esito = 200, viste = []; globalThis.fetch = async (u, o) => { viste.push(String(o?.body)); return new Response(JSON.stringify(esito === 200 ? { data: [], choices: [{ message: { content: 'ok' } }] } : {}), { status: esito }) }
+  const vuota = () => { bot.cfg.ia = { groq: 'k' }; a.riparti('zai') }
+  try {
+    for (const t of [`.chiaveia zai ${K}`, `.chiaveia zai codice ${K}`, `.chiaveia ${K}`, `.chiaveia zai *${K}*`, `.chiaveia zai\n${K}`, `.chiaveia zai <${K}>`, `.chiaveia zai codice: ${K}`, `.chiaveia ZAI "${K}"`, `.chiaveia zai ${K.slice(0, 30)} ${K.slice(30)}`, `.chiaveia zai\u00a0codice ${K}`, `.chiaveia codice ${K}`, `.chiaveia zai API key: ${K}`, `.chiaveia zai \u200b${K}\u200b`, K, `*${K}*`, `zai ${K}`, `${K} `]) { vuota(); viste = []; const r = await D(t); ha(r, /IA ACCESA[\s\S]*Z\.AI/); assert.equal(bot.cfg.ia.zai, K, t); assert(!viste.some(x => x.includes(K)), 'chiave mandata a un servizio nel testo'); assert(!r.includes(K)) }
+    /* gli errori dicono cosa fare, e la chiave di prima resta */
+    vuota(); ha(await D('.chiaveia zai codice'), /non trovo la chiave/); ha(await D('.chiaveia zai ab12ab••••••••dK3x'), /coperta[\s\S]*icona per copiare/); ha(await D('.chiaveia zai ab12ab12...dK3x'), /coperta/); esito = 401; ha(await D('.chiaveia zai ' + K), /rifiuta questa chiave \(errore 401\)[\s\S]*\*49\* lettere/); assert(!bot.cfg.ia.zai); esito = 500; ha(await D('.chiaveia zai ' + K), /non risponde \(errore 500\)/); esito = 429; ha(await D('.chiaveia zai ' + K), /IA ACCESA[\s\S]*occupato/); esito = 200
+    /* quella di un sito senza forma riconoscibile vale per il sito appena spiegato; il resto della chat no */
+    vuota(); ha(await D('.chiaveia cohere'), /AGGIUNGIAMO COHERE[\s\S]*da sola/); ha(await D('Gx7'.repeat(13) + 'q'), /IA ACCESA[\s\S]*Cohere/); vuota(); await D('.chiaveia cohere'); for (const t of ['ciao come va oggi', 'supercalifragilistichespiralidoso', 'ok']) assert(!/🔐|IA ACCESA/.test(await D(t) || ''), t); assert(!bot.registro.some(r => String(r.testo).includes(K))); assert(!/IA ACCESA/.test(await di(12, K, { dm: 1 }) || ''))
+    /* la parola dell'esempio lasciata dentro non rovina gli altri comandi */
+    bot.cd.clear(); const ig = bot.utente(LID(13)).profilo; await di(10, '.mioinstagram nome prova_x', { dm: 1 }); assert.equal(bot.cfg.instagram, 'prova_x'); bot.cfg.instagram = 'ceschino5_'; void ig
+  } finally { globalThis.fetch = pf; bot.cfg.ia = cfgIa; a.riparti('zai'); a.riparti('cohere') }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)

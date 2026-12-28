@@ -103,6 +103,6 @@ export function carica(bot) {
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); if (bot.oraLocale().h === 12) bot.uso.manda(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   /* il vecchio vocabolario stava insieme alle parole vietate: si toglie */
   for (const [id, c] of bot.db.tutti('chat')) if (c.dialetto || c.parole?.some(x => typeof x !== 'string')) { delete c.dialetto; c.parole = (c.parole || []).filter(x => typeof x === 'string'); bot.db.tocca('chat', id) }
-  pulisciVecchi(bot)
+  pulisciVecchi(bot); if (bot.chiaveIncollata) bot.ogniMessaggio(bot.chiaveIncollata, true)
   return bot
 }
