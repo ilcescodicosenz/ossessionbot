@@ -68,7 +68,7 @@ export default bot => {
   bot.viaManifesto = c => aperti.delete(c)
   bot.manifesto = async m => {
     const v = scegliAtti(m), l = bot.oraLocale(), g = new Date(l.giorno + 'T12:00:00Z'), partita = m.gruppo && bot.partite.get(m.chat); if (v.length < 3) return bot.menuTesto(m)
-    const righe = v.map((y, k) => `*${k + 1}* ${scritta(y.x.d, y)}`).join('\n'), t = `*${breve(m.chi) || m.nome}, che fai?*\n\n${righe}\n*0* Altre tre\n${partita ? `\n🔴 Adesso si gioca a *${partita.nome || 'qualcosa'}*: scrivi *io* per entrare.\n` : ''}\nTutto quello che so fare: *${P()}menu tutto*\nCerchi una cosa? Chiedimela: *bot voglio…*`
+    const righe = v.map((y, k) => `*${k + 1}* ${scritta(y.x.d, y)}`).join('\n'), t = `*${breve(m.chi) || m.nome}, che fai?*\n\n${righe}\n*0* Altre tre\n${partita ? `\n🔴 Adesso si gioca a *${partita.nome || 'qualcosa'}*: scrivi *io* per entrare.\n` : ''}\nTutti i comandi: *${P()}menu*`
     /* in primo piano chi ha la foto; se la sfida non è su una persona, ci va una faccia del gruppo */
     const altri = mescola(m.gruppo ? persone(m) : []), chi = v.map((y, k) => y.i || (y.x.io ? m.chi : altri.find(i => !v.some(z => z.i === i) && k >= 0) || m.chi)); for (let k = 1; k < 3; k++) if (!v[k].i && !v[k].x.io && chi.indexOf(chi[k]) < k) chi[k] = altri.find(i => !chi.includes(i)) || m.chi
     const img = bot.carta && await Promise.all(chi.map(async i => ({ id: i, nome: breve(i) || bot.nome(i), foto: await foto(i) }))).then(q => bot.carta.sagra({ quando: `${GIORNI[g.getUTCDay()]} ${g.getUTCDate()} ${MESI[g.getUTCMonth()]}, ore ${l.h}`.toLocaleUpperCase('it'), tinta: tinta++, atti: v.map((y, k) => ({ righe: y.x.r.map(z => scritta(z, y)), volto: q[k] })) })).catch(e => { bot.log('errore', 'manifesto: ' + e.message); return null })
