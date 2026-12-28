@@ -15,6 +15,16 @@ export const SEZIONI = [
 ]
 /* funzionano ancora, ma non riempiono più il menu */
 export const NASCOSTI = new Set('winx animale teletrasporto bus saluta solletico coccola cuscinata capovolgi morse labirinto mascotte sayan puzza clown menuadmin menugruppo menugiochi menuowner funzionitotali id contaparole dado accetto rifiuto carta stai combatti accettocarte vabene attacca fine mossa arrendi lasciabuio segnalabuio'.split(' '))
+/* il menu in un messaggio solo: [simbolo, titolo, quali comandi, chi lo vede] */
+const DURANTE = new Set('fine salta pausagioco riprendigioco piutempo chigioca rigioca votagioco programmagioco nientegiochi mossa arrendi combatti sopravvivi nomina scommetto accettocarte attacca carta stai mano'.split(' '))
+const GESTO = /facce che si muovono|^(?:Piangi, con|Ti rotoli|Coriandoli|La tua faccia che trema|Ti metti a dormire|La mano in faccia|Scappi via)/, PERC = /^(?:Quanto sei |I 5 più )/, VOCE = /audio|vocale|voce/i
+export const GRUPPI = [
+  ['🎮', 'GIOCHI', c => c.cat === 'giochi' && !DURANTE.has(c.nome)], ['🍸', 'GIOCHI DI GRUPPO E SERATE', c => c.cat === 'serate' && !DURANTE.has(c.nome)], ['🕹️', 'TELECOMANDO DEI GIOCHI', c => DURANTE.has(c.nome) && !c.admin], ['🌋', 'SOLO SU OSSESSION', c => c.cat === 'unici' && !DURANTE.has(c.nome)], ['🎬', 'LE VOSTRE FACCE SI MUOVONO', c => c.cat === 'divertimento' && GESTO.test(c.desc)],
+  ['😂', 'SCHERZI E FRASI', c => c.cat === 'divertimento' && !GESTO.test(c.desc) && !PERC.test(c.desc)], ['📊', 'QUANTO SEI… E TOP 5', c => c.cat === 'divertimento' && PERC.test(c.desc)], ['💎', 'GEMME E CASINÒ', c => c.cat === 'soldi' && !DURANTE.has(c.nome)], ['🏆', 'CLASSIFICHE', c => c.cat === 'classifiche'], ['💍', 'COPPIE E CLAN', c => c.cat === 'relazioni'], ['🤝', 'CONOSCERSI E USCIRE', c => c.cat === 'community'],
+  ['✨', 'STICKER', c => c.cat === 'sticker'], ['🖼️', 'EFFETTI FOTO E SCRITTE', c => c.cat === 'effetti' && !VOCE.test(c.desc)], ['🎙️', 'EFFETTI VOCE', c => c.cat === 'effetti' && VOCE.test(c.desc)], ['🎵', 'MUSICA', c => c.cat === 'musica'], ['🧠', 'INTELLIGENZA ARTIFICIALE', c => c.cat === 'ia'], ['🧰', 'UTILITÀ', c => c.cat === 'utilita'], ['👥', 'GRUPPO', c => c.cat === 'gruppo'],
+  ['🛡️', 'ADMIN', c => c.cat === 'admin', 'vip'], ['🔐', 'PROTEZIONI', c => c.cat === 'protezioni', 'vip'], ['👑', 'SOLO TUOI', c => c.cat === 'proprietario', 'owner'],
+]
+const SCORCIATOIE = new Set(['menuadmin', 'menugruppo', 'menugiochi', 'menuowner', 'funzionitotali']), SEGRETI = new Set(['trucchi', 'vinco', 'dritte', 'chiaveia'])
 export default bot => {
   const P = () => bot.cfg.prefisso, I = { cat: 'gruppo' }, aperti = new Map()
   const viste = m => SEZIONI.filter((x, i) => i < 7 || i === 7 && m.vip || i === 8 && m.owner)
@@ -62,7 +72,18 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
     const t = `▌ *${bot.cfg.nome.toUpperCase()}*\nScrivi *un numero* da 1 a ${v.length} e vedi tutta la sezione.\nTutti i nomi insieme: \`${P()}menu tutto\`\n\n✨ Per te: ${con.map((c, i) => `*${'abc'[i]}* ${nome(c)}`).join('  ')}${giorno ? `\n🎯 Oggi +300 💎 se provi ${nome(giorno)}` : ''}${adesso ? `\n${adesso}` : ''}`
     return m.rispondi(img ? { image: img, caption: t, riserva: `${t}\n\n${bot.menuVisto}` } : `${t}\n\n${bot.menuVisto}`)
   }
+  /* ---------- il menu vero: un messaggio solo, con dentro tutto ---------- */
+  const gruppi = m => GRUPPI.filter(g => !g[3] || m[g[3]]).map(g => ({ e: g[0], t: g[1], l: [...bot.comandi.values()].filter(c => g[2](c) && !SCORCIATOIE.has(c.nome) && !(m.gruppo && SEGRETI.has(c.nome)) && !bot.spentoOra(c) && !(m.gruppo && m.c.bloccati?.includes(c.nome) && !m.vip)).sort((a, b) => a.nome.localeCompare(b.nome, 'it')) })).filter(g => g.l.length)
+  const lista = async m => {
+    const g = gruppi(m), n = g.reduce((a, x) => a + x.l.length, 0), con = bot.consigli(m), giorno = bot.delGiorno?.(), adesso = vivo(m).trim().split('\n')[1], nuovi = [...recenti()].filter(c => !c.owner && !c.admin && !bot.spentoOra(c)).slice(0, 6); aperti.set(m.chat + m.chi, { t: Date.now(), n: -1, con: con.map(c => c.nome), testo: true })
+    const t = `▌ *${bot.cfg.nome.toUpperCase()}* · tutti i comandi: *${n}*\n\nDavanti ci va sempre il punto.\n▸ Scrivi *un numero* e ti spiego quella parte\n▸ Uno solo: *${P()}aiuto* e il nome\n▸ Non lo trovi? Scrivi *bot qual è il comando per…*\n\n✨ Per te: ${con.map((c, i) => `*${'abc'[i]}* ${P()}${c.nome}`).join('  ')}${nuovi.length ? `\n🆕 ${nuovi.map(c => P() + c.nome).join(' ')}` : ''}${giorno ? `\n🎯 Oggi +300 💎 se provi *${P()}${giorno.nome}*` : ''}${adesso ? `\n${adesso}` : ''}\n\n${g.map((x, i) => `*${i + 1}* ${x.e} *${x.t}*\n${x.l.map(c => P() + c.nome).join(' · ')}`).join('\n\n')}`
+    bot.menuVisto = t; return m.rispondi(t)
+  }
+  /* una parte spiegata: ogni comando con cosa fa */
+  const dettaglio = (m, i) => { const g = gruppi(m)[i]; if (!g) return null; aperti.set(m.chat + m.chi, { t: Date.now(), n: -1, testo: true }); const t = `${g.e} *${g.t}* · ${g.l.length} comandi\n\n${g.l.map(c => `*${P()}${c.nome}* · ${corto(c.desc.replace(/, con le vostre facce che si muovono$/, ''))}`).join('\n')}\n\n_Scrivi *0* per tornare a tutti i comandi._`; bot.menuVisto = t; return m.rispondi(t) }
+  const cercaGruppo = (m, q) => { const g = gruppi(m); if (/^\d{1,2}$/.test(q)) return g[q - 1] ? q - 1 : -1; const net = x => pulisci(x).replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim(), k = g.findIndex(x => net(x.t) === q || x.l.some(c => c.cat === q)); if (k >= 0) return k; const s = q.length > 2 ? g.findIndex(x => net(x.t).split(' ').some(w => w.startsWith(q) || w.length > 4 && distanza(w, q) < 2)) : -1; return s }
   bot.ogniMessaggio(async m => {
+    const w = aperti.get(m.chat + m.chi), y = m.testo.trim(); if (w?.testo && /^\d{1,2}$/.test(y) && !(m.gruppo && bot.partite.has(m.chat)) && Date.now() - w.t < 18e4) { if (y === '0') { await lista(m); return false } if (dettaglio(m, y - 1)) return false; return }
     const a = aperti.get(m.chat + m.chi), t = m.testo.trim(); if (!a || !/^(\d{1,3}|[abc])$/i.test(t) || m.gruppo && bot.partite.has(m.chat)) return
     if (Date.now() - a.t > 18e4) { aperti.delete(m.chat + m.chi); return }
     /* le lettere sono i consigli; dentro una pagina il numero fa partire il comando */
@@ -74,12 +95,13 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
   }, true)
   const cerca = (m, t) => { const q = pulisci(t), v = viste(m); if (/^[1-9]$/.test(q)) return v[q - 1] ? q - 1 : -1; const i = v.findIndex(z => pulisci(z[1]) === q || z[4].some(k => k === q || pulisci(CATEGORIE[k]?.[1]) === q)); return i >= 0 ? i : v.findIndex(z => q.length > 2 && z[4].some(k => k.startsWith(q) || distanza(k, q) < 2)) }
   bot.cmd(['menu', 'comandi', 'help', 'start'], { ...I, pausa: 3, desc: 'Il menu: scrivi un numero e si apre', uso: '2' }, m => {
-    if (!m.arg[0]) return home(m); if (/^(tutto|tutti|completo)$/.test(pulisci(m.resto))) return tutti(m); segna(m, -1, 0, false); const i = cerca(m, m.resto); if (i >= 0) return apri(m, i)
+    const q = pulisci(m.resto); if (!q || /^(tutto|tutti|completo|lista)$/.test(q)) return lista(m); if (/^foto\b/.test(q)) { const r = q.replace(/^foto\s*/, ''); if (!r) return home(m); if (/^tutt/.test(r)) return tutti(m); segna(m, -1, 0, false); const i = cerca(m, r); if (i >= 0) return apri(m, i) }
+    const g = cercaGruppo(m, q); if (g >= 0) return dettaglio(m, g)
     const c = bot.alias.get(pulisci(m.arg[0])); if (c && (!c.owner || m.owner)) return spiega(m, c); stop(`Non esiste. Scrivi solo *${P()}menu*`)
   })
   const spiega = (m, c) => m.rispondi(`📖 *${P()}${c.nome}*\n\n${c.desc}\n${c.uso ? `\n✍️ Esempio: *${P()}${c.nome} ${c.uso}*` : ''}${c.alias.length ? `\n🔁 Vale anche: ${c.alias.map(a => P() + a).join(', ')}` : ''}${c.owner ? '\n👑 Solo proprietario' : c.admin ? '\n🛡️ Solo admin' : ''}${c.privato ? '\n🤫 Si usa in privato' : ''}`)
   bot.cmd(['aiuto', 'come'], { ...I, desc: 'Spiega un comando', uso: 'quiz' }, m => { const c = bot.alias.get(pulisci(m.arg[0] || '').replace(/^\W+/, '')); if (!c || c.owner && !m.owner) stop(`Esempio: *${P()}aiuto quiz*`); return spiega(m, c) })
-  for (const [n, k] of [['menuadmin', 'admin'], ['menugruppo', 'gruppo'], ['menugiochi', 'giochi'], ['menuowner', 'proprietario']]) bot.cmd(n === 'menuadmin' ? [n, 'menuadm', 'admin'] : [n], { ...I, desc: `Scorciatoia per il menu ${k}` }, m => { const i = cerca(m, k); if (i < 0) stop('🔒 Non è per te.'); return apri(m, i) })
+  for (const [n, k] of [['menuadmin', 'admin'], ['menugruppo', 'gruppo'], ['menugiochi', 'giochi'], ['menuowner', 'proprietario']]) bot.cmd(n === 'menuadmin' ? [n, 'menuadm', 'admin'] : [n], { ...I, desc: `Scorciatoia per il menu ${k}` }, m => { const i = cercaGruppo(m, k), c = k === 'admin' || k === 'proprietario' ? k : null; if (i < 0 || c === 'admin' && !m.vip || c === 'proprietario' && !m.owner) stop('🔒 Non è per te.'); return dettaglio(m, i) })
   bot.cmd(['ping', 'stato', 'info', 'botinfo', 'speed'], { ...I, pausa: 5, desc: 'Se il bot è sveglio e come sta' }, async m => { const t = Date.now(); await m.reagisci('🏓'); return m.rispondi(`🏓 *${Date.now() - t} ms*\n⏱️ Acceso da ${durata(Date.now() - bot.avvio)}\n👥 Gruppi: ${bot.gruppi.size}\n💬 Messaggi letti: ${num(bot.conta.messaggi)}\n⚡ Comandi eseguiti: ${num(bot.conta.comandi)}\n🧠 IA: ${bot.ai?.attiva ? 'accesa' : 'spenta'}\n💾 Memoria: ${Math.round(process.memoryUsage().rss / 1048576)} MB`) })
   bot.cmd(['funzionitotali', 'functions'], { ...I, desc: 'Quanti comandi ha il bot' }, m => m.rispondi(`⚡ *${bot.comandi.size}* comandi, più ${bot.alias.size - bot.comandi.size} nomi alternativi.`))
   bot.cmd(['supporto', 'creatore'], { ...I, desc: 'Chi gestisce il bot' }, m => m.rispondi(`👑 *${bot.cfg.nome}* è gestito da *${bot.cfg.creatore}*.\nPer un problema: *${P()}ticket messaggio*`))
