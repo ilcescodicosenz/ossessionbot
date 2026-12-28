@@ -164,7 +164,7 @@ await T('menu e percorso', async () => {
 await T('serate da sole', async () => {
   const vero = bot.oraLocale, ag = bot.aggiornatore; bot.membro(G, LID(12)).ultimo = Date.now(); bot.aggiornatore = { qui: () => ({ versione: '9', novita: 'cosa nuova' }) }; bot.chat(G).on.serate = true; let ora; bot.oraLocale = () => ora
   for (let g = 3; g < 10; g++) { ora = { a: 2027, m: 1, g, h: 21, min: 35, ora: '21:35', giorno: `2027-01-0${g}` }; out.length = 0; const e = bot.conta.errori; await bot.serata(); assert(out.length > 0, 'sera ' + g + ' ' + bot.registro[0].testo); const k = out.length; await bot.serata(); assert.equal(out.length, k); const p = bot.partite.get(G); if (p) { clearTimeout(p.timer); bot.partite.delete(G) } }
-  ora = { ...ora, h: 13, min: 30, ora: '13:30' }; out.length = 0; await bot.serata(); ha(out[0].text, /OGGI SI PROVA[\s\S]*Novità da provare[\s\S]*\.briscola[\s\S]*\.blocchi/); out.length = 0; ora = { ...ora, giorno: '2027-01-10' }; await bot.serata(); assert(!/\*\.inedito\*\n/.test(out[0].text.split('Novità')[1])); ha(out[0].text, /Novità da provare/); bot.chat(G).on.serate = false; ora = { ...ora, giorno: '2027-01-11' }; out.length = 0; await bot.serata(); assert.equal(out.length, 0); bot.oraLocale = vero; bot.aggiornatore = ag
+  ora = { ...ora, h: 13, min: 30, ora: '13:30' }; out.length = 0; await bot.serata(); ha(out[0].text, /OGGI SI PROVA[\s\S]*Novità da provare[\s\S]*\*\.\w+/); out.length = 0; ora = { ...ora, giorno: '2027-01-10' }; await bot.serata(); assert(!/\*\.inedito\*\n/.test(out[0].text.split('Novità')[1])); ha(out[0].text, /Novità da provare/); bot.chat(G).on.serate = false; ora = { ...ora, giorno: '2027-01-11' }; out.length = 0; await bot.serata(); assert.equal(out.length, 0); bot.oraLocale = vero; bot.aggiornatore = ag
 })
 await T('chiave IA da WhatsApp', async () => {
   const v = bot.ai.modello, vk = bot.cfg.ia.groq, k = 'gsk' + '_' + 'a'.repeat(40); bot.cfg.ia.groq = ''
@@ -1074,6 +1074,17 @@ await T('idee: blocchi, moderatori, sticker comando, senza fili, tamburo', async
     /* tamburo: chi perde e non è admin resta zitto due minuti, gli altri sono pagati */
     const at = bot.attesaCarte; bot.attesaCarte = 0.001; await di(12, '.tamburo'); await di(13, 'io'); await di(14, 'io'); const g3 = bot.partite.get(G); assert(g3, 'tamburo non aperto'); const pre = [12, 13, 14].map(n => un(n).soldi); out.length = 0; g3.timer._onTimeout(); for (let i = 0; i < 200 && bot.partite.has(G); i++) await U.attendi(10); await U.attendi(20); ha(tx(), /BAM/); const post = [12, 13, 14].map(n => un(n).soldi); assert.equal(post.filter((x, i) => x > pre[i]).length, 2); bot.attesaCarte = at; delete c.muti
   } finally { globalThis.fetch = veroF; bot.ai = ai; bot.partite.delete(G); delete c.muti; delete c.mods; delete c.stick; bot.attesaBlocchi = bot.attesaScena = undefined }
+})
+await T('mimica: facce animate, cartelli, faccine, frasi', async () => {
+  const ai = bot.ai, bf = bot.foto; bot.ai = { attiva: false }; const sharp = (await import('sharp').catch(() => ({}))).default; if (!sharp) return; const F = await sharp({ create: { width: 90, height: 90, channels: 3, background: '#a43' } }).jpeg().toBuffer(); bot.foto = async i => i === LID(12) ? F : null
+  try {
+    for (const k of bot.carta.gesti) { const w = await bot.carta.gesto(k, { id: '1', nome: 'A', foto: F }, { id: '2', nome: 'B' }), q = await sharp(w).metadata(); assert.equal(q.format, 'webp', k); assert(q.pages > 3, k + ' ferma'); assert(w.length < 4e5, k + ' troppo pesante'); assert(bot.comandi.has(k), 'manca il comando ' + k) }
+    const t = await di(12, `.lancia ${tag(13)[0]}`, tag(13)[1]); ha(t, /in orbita/); for (let i = 0; i < 200 && !out.some(o => o.sticker); i++) await U.attendi(10); assert(out.some(o => o.sticker), 'niente sticker animato')
+    bot.utente(LID(13)).noTag = 1; ha(await di(12, `.lancia ${tag(13)[0]}`, tag(13)[1]), /non vuole/); delete bot.utente(LID(13)).noTag
+    ha(await di(12, '.mischia ciao'), /Mettine due/); await di(12, '.mischia 😎😭'); assert(out.some(o => o.sticker)); ha(await di(12, '.mischia 😎 🚗'), /non la so disegnare/); await di(12, '.saggio'); assert(out.some(o => o.image)); ha(await di(12, `.timbro ${tag(13)[0]}`, tag(13)[1]), /Scrivi cosa/)
+    const pulita = await sharp({ create: { width: 200, height: 200, channels: 3, background: '#cde' } }).composite([{ input: await sharp({ create: { width: 80, height: 80, channels: 3, background: '#300' } }).png().toBuffer() }]).png().toBuffer(), z = await sharp(await bot.carta.scontorna(pulita)).metadata(); assert(z.width < 90, 'sfondo rimasto ' + z.width)
+    const viste = new Set(); for (let i = 0; i < 12; i++) viste.add(await di(12, '.curiosita')); assert(viste.size > 10, 'curiosità ripetute')
+  } finally { bot.ai = ai; bot.foto = bf }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
