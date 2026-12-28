@@ -36,7 +36,7 @@ da_dove() { local x="${TERMUX_APP__APK_RELEASE:-$TERMUX_APK_RELEASE}"; echo "${x
 # scarica Termux:API dallo stesso posto di Termux: se vengono da posti diversi Android dice "App non installata"
 sveglia() {
   local X U F=/sdcard/Download/termux-api.apk; X=$(da_dove | tr '[:lower:]' '[:upper:]'); echo; echo "  Il tuo Termux viene da: $X"
-  pm path com.termux.api 2>/dev/null | grep -q package && { echo; echo "  Termux:API c'e gia su questo telefono."; echo "  Se la guardia non parte: disinstalla SOLO Termux:API (mai Termux) e riscrivi: ossession sveglia"; echo "  Altrimenti scrivi: ossession guardia"; echo; exit 0; }
+  pm path com.termux.api 2>/dev/null | grep -q '^package:/' && { echo; echo "  Termux:API c'e gia su questo telefono."; echo "  Se la guardia non parte: disinstalla SOLO Termux:API (mai Termux) e riscrivi: ossession sveglia"; echo "  Altrimenti scrivi: ossession guardia"; echo; exit 0; }
   case "$X" in
     *GITHUB*) U=$(curl -fsSL -m 30 https://api.github.com/repos/termux/termux-api/releases | grep -o 'https://github.com/termux/termux-api/releases/download/[^"]*\.apk' | head -n 1);;
     *DROID*) U=https://f-droid.org/repo/com.termux.api_$(curl -fsSL -m 30 https://f-droid.org/api/v1/packages/com.termux.api | grep -o '"suggestedVersionCode":[0-9]*' | grep -o '[0-9]*$').apk;;
