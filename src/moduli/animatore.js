@@ -9,7 +9,10 @@ const MOSSE = ['punzecchia con affetto chi ha scritto per ultimo, partendo da un
 const SVEGLIA = ['Appello generale. Chi non risponde entro dieci minuti offre da bere.', 'Sveglia! Questo gruppo ha più fantasmi di un castello.', 'Controllo presenze: scrivete una parola, una qualsiasi. Vi conto.', 'Ho visto cimiteri più rumorosi. Chi c’è?', 'Prova microfono. C’è vita in provincia di Cosenza?', 'Chi legge e non scrive ha un debito con me. E io segno tutto.', 'Emergenza: servono opinioni forti su cose inutili. Venite.', 'Domanda per tutti, e intendo tutti: cosa state facendo in questo momento? Senza mentire.']
 /* argomenti in cui una battuta del bot farebbe solo male: qui tace */
 export const DELICATO = /\b(mort[oaie]|decedut|lutto|funeral|condoglian|suicid|ammazzar|uccider|autolesion|tumore|cancro|ospedale|incidente|ambulanza|violenz|stupr|abus[oi]|aborto|depress|ansia|panico|licenziat|denunci|carabinier|polizia|terremoto)\w*|\br\.?i\.?p\b/i
-const SPUNTI = `Troppo silenzio. O dormite tutti o state scrivendo in privato. Confessate.
+const SPUNTI = `Quando si esce in gruppo, chi porta da bere e chi porta solo l’appetito? Nomi.
+Il piano per il weekend che era perfetto e poi è saltato: colpa di chi?
+Chi conta trenta secondi a mente senza sbagliare? Secondo me nessuno.
+Troppo silenzio. O dormite tutti o state scrivendo in privato. Confessate.
 Domanda secca: primo appuntamento, si divide il conto sì o no?
 Raccontate la scusa più assurda che avete usato per non uscire.
 Qual è il messaggio che avete scritto e cancellato almeno tre volte?
