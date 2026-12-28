@@ -5,6 +5,11 @@ const PERSONE = new Set(['ban', 'banna', 'kick', 'rimuovi', 'espelli', 'caccia',
 const SOLE = new Set(['chiudi', 'apri', 'riavvia', 'proteggi', 'aggiorna'])
 const SUBITO = new Set(['menu', 'ping', 'funzioni', 'guida', 'diagnosi', 'staff', 'quiz', 'gruppi'])
 const ALTRI = { banna: 'ban', caccia: 'kick' }
+/* con questi, detti a parole, prima chiede conferma */
+const PERICOLO = new Set(['azzera', 'lascia', 'spegni', 'riavvia', 'chiuso', 'addowner', 'delowner', 'nuovolink', 'tornaindietro', 'trasloco', 'copiaimpostazioni', 'annuncio', 'community', 'soloio', 'bloccabuio', 'zittoovunque', 'aggiorna', 'clear', 'addmoney', 'spengo', 'blocca', 'privato', 'nomegruppo', 'fotogruppo', 'fotobot', 'nomebot', 'prefisso', 'puliscicommunity', 'inattivi', 'proteggi'])
+const PRIVATI = new Set(['trucchi', 'vinco', 'dritte', 'chiaveia'])
+/* parole di tutti i giorni che sono anche comandi: «bot amore mio» è un saluto, non un ordine */
+const COMUNI = new Set('come bot ia ai gpt cesco chi che cosa amore odio storia vero numero parola voce testo luogo mano fine carta stai mossa re basta scusa bene grazie allora sono sei ti mi il la un una perche quando dove quanto quanta secondo dimmi fammi senti sai puoi vai dai oggi ieri domani si no regalo bio verita famiglia guarda leggi errore boh idea ultimo sfida pace mai info fuori animale'.split(' '))
 export default bot => {
   const attesa = new Map()
   bot.isFondatore = id => bot.isOwner(id) && bot.cfg.fondatori.includes(bot.numero(id))
@@ -20,8 +25,9 @@ export default bot => {
         if (/^(no|annulla|lascia stare)$/.test(t)) { await m.rispondi('👌 Annullato.'); return false }
       }
     }
-    if (m.testo.startsWith(bot.cfg.prefisso) || (m.gruppo && bot.partite.has(m.chat))) return
-    const [p, ...r] = m.testo.trim().split(/\s+/), c = pulisci(p).replace(/[^a-z]/g, ''), nome = ALTRI[c] || c, resto = r.join(' ')
+    if (m.testo.startsWith(bot.cfg.prefisso)) return; const nb = pulisci(bot.cfg.nome).split(' ')[0].replace(/\W/g, ''), suo = x => { const y = pulisci(x).replace(/[^a-z0-9]/g, ''); return y === 'bot' || y === nb || /^ossession/.test(y) }, tutte = m.testo.trim().split(/\s+/), chiamato = tutte.length > 1 && (suo(tutte[0]) || suo(tutte.at(-1))) || !!m.cit?.io && tutte.length < 4
+    if (m.gruppo && bot.partite.has(m.chat) && !(chiamato && !m.cit?.io)) return
+    const [p, ...r] = suo(tutte[0]) && tutte.length > 1 ? tutte.slice(1) : suo(tutte.at(-1)) && tutte.length > 1 ? tutte.slice(0, -1) : tutte, c = pulisci(p).replace(/[^a-z]/g, ''), nome = ALTRI[c] || c, resto = r.join(' ')
     if (SUBITO.has(c) && !r.length) { await lancia(m, nome); return false }
     let cosa
     if (PERSONE.has(c) && m.gruppo) {
@@ -29,7 +35,11 @@ export default bot => {
       cosa = `*${nome}* su ${tag(i)} (${bot.nome(i)})`; m.citati = [i]
     } else if (SOLE.has(c) && !r.length) cosa = `*${nome}*`
     else if (['attiva', 'disattiva'].includes(c) && m.gruppo && r.length === 1 && Object.hasOwn(INTERRUTTORI, pulisci(r[0]))) cosa = `*${nome} ${pulisci(r[0])}*`
-    else return
+    else if ((chiamato || !m.gruppo) && c.length > 1) {
+      const x = bot.alias.get(pulisci(p).replace(/[^a-z0-9]/g, '')); if (!x || COMUNI.has(c) || /^Quanto sei/.test(x.desc) || /\?\s*$/.test(m.testo) && r.length > 1) return; const tagga = r.some(y => /^@/.test(y)) || m.cit && !m.cit.io, poche = r.length <= 1 || r.length <= 8 && x.uso && c.length > 3
+      if (!(tagga || (chiamato ? poche : !r.length && ['proprietario', 'admin', 'protezioni', 'gruppo', 'utilita', 'classifiche'].includes(x.cat)))) return; if (PRIVATI.has(x.nome)) { if (!m.gruppo) return; return }
+      if (!PERICOLO.has(x.nome) && !PERSONE.has(x.nome)) { await lancia(m, `${x.nome} ${resto}`.trim()); return false } if (PERSONE.has(x.nome) && !tagga) return; cosa = `*${x.nome}${resto ? ' ' + resto : ''}*`
+    } else return
     attesa.set(k, { m, testo: `${nome} ${resto}`.trim(), t: Date.now() }); if (attesa.size > 100) attesa.delete(attesa.keys().next().value)
     await m.rispondi(`🤔 Sei sicuro? Vuoi fare ${cosa}?\n\nRispondi *sì* o *no*.`, { menziona: m.citati })
     return false
