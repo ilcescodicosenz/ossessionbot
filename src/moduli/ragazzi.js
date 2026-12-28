@@ -3,13 +3,13 @@ import { pulisci } from '../util.js'
 import { stop } from '../core.js'
 /* conoscersi, vedersi di persona, dire età, paese o contatti */
 const INCONTRI = new Set('albuio lasciabuio segnalabuio conosci cotta cancellascheda like toplike visite trova ig setig settiktok iosono profilo modifica bioscheda sonodi atlante censimento affini accoppiata trovate usciamo uscita uscite vengo nonvengo annullauscita cero stasera passaggio pianob coinvolgi giro pic'.split(' '))
-const AZZARDO = 'slot roulette cavalli gratta blackjack carta stai dadi testacroce ruotamatta palio pronostico punto duello combatti mine poker mano scommetto crimine ruba colpo asta', PESANTI = 'legame legami galassia insulta arrostiscimi fakedox fakehack tg smentita confessa odio picchia amore creacoppia trovafidanzato gay lesbica etero bisex sexy romantico topgay topbelli topsexy bello verita obbligo bottiglia nonhomai quantomiconosci interrogatorio intervistadoppia cincin spirito'
+const AZZARDO = 'slot roulette cavalli gratta blackjack carta stai dadi testacroce ruotamatta palio pronostico punto duello combatti mine poker mano calcioscommesse casino scommetto crimine ruba colpo asta', PESANTI = 'legame legami galassia insulta arrostiscimi fakedox fakehack tg smentita confessa odio picchia amore creacoppia trovafidanzato gay lesbica etero bisex sexy romantico topgay topbelli topsexy bello verita obbligo bottiglia nonhomai quantomiconosci interrogatorio intervistadoppia cincin spirito piccante zizzania rouletteban'
 const VIA = new Set([...INCONTRI, ...AZZARDO.split(' '), ...PESANTI.split(' ')]), INVITI = /\b(?:uscita|usciamo|ci vediamo|vediamoci|aperitiv\w*|birr\w*|spritz|single|fidanzat\w*|cotta|appuntament\w*|coppia (?:del|di)|scommett\w*|slot|roulette)\b/i
 const REGOLA = ' ATTENZIONE: qui leggono ragazzi dai 14 anni in su. Niente sesso, flirt, alcol, fumo, droghe, scommesse, violenza descritta, sfide pericolose, giudizi su corpo, aspetto, origini o orientamento. Non chiedere età, scuola, indirizzo, foto o contatti e non proporre incontri. Non dire di essere un amico vero o un segreto tra voi. Se qualcuno sta male o ha paura, prendilo sul serio e digli di parlarne con un adulto di cui si fida.'
 export default bot => {
   const P = () => bot.cfg.prefisso, qui = () => bot.contesto?.getStore()?.chat, acceso = c => !!c && c.endsWith('@g.us') && !!bot.db.leggi('chat', c)?.ragazzi
   bot.ragazzi = acceso; bot.vietatiRagazzi = VIA
-  const vietato = c => VIA.has(c.nome) || c.cat === 'relazioni'
+  const vietato = c => VIA.has(c.nome) || c.cat === 'relazioni' || /\+18/.test(c.desc)
   /** la frase da rispondere se il comando qui non va; vuoto se va bene */
   bot.vietato = (c, m) => { if (acceso(m.chat) && vietato(c)) return `🧒 In questo gruppo ci sono ragazzi, quindi questo è spento.\nProva *${P()}arena*, *${P()}tierlist* o *${P()}verifica*.`; return '' }
   /* sparisce anche da menu, ricerca, consigli e risposte dell'assistente */
