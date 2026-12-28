@@ -18,6 +18,7 @@ import verde from './carta14.js'
 import feste from './carta15.js'
 import unici from './carta16.js'
 import mosse from './carta17.js'
+import bestie from './carta18.js'
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif"
 /* tiene solo caratteri che ogni computer sa disegnare (i nomi pieni di simboli diventerebbero quadratini) */
 const puro = s => (String(s).normalize('NFKC').replace(/[^\p{Script=Latin}\p{N}\p{P}+ ]/gu, '').replace(/\s+/g, ' ').trim() || 'Utente')
@@ -46,6 +47,7 @@ export function Carta(bot) {
     ...verde({ S, esc, puro, adatta, FONT }),
     ...feste({ S, esc, puro, adatta, FONT }),
     ...unici({ S, tondo, esc, puro, adatta, FONT }),
+    ...bestie({ S, tondo, esc, puro, adatta, FONT }),
     ...mosse({ S, tondo, esc, puro, adatta, FONT }),
     ...(q => ({ ...q, scudo: o => q.scudo({ ...o, tondo }) }))(leggibile({ S, esc, puro, adatta, FONT })),
     ...cuori({ S, tondo, esc, puro, adatta, FONT }),

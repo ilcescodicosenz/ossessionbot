@@ -14,6 +14,7 @@ const TIPI = { antiaudio: 'audioMessage', antisticker: 'stickerMessage', antifot
 const smaschera = t => t.normalize('NFKC').replace(/[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g, '')
 const strizza = t => t.replace(/\s*(?:\(|\[)?(?:\bpunto\b|\bdot\b)(?:\)|\])?\s*/gi, '.').replace(/\s*([./])\s*/g, '$1')
 
+const ADULTI = /\b(?:[\w-]+\.)*(?:pornhub|xvideos|xnxx|xhamster|redtube|youporn|onlyfans|chaturbate|stripchat|brazzers|spankbang|rule34|hentai\w*|\w*porn\w*)\.[a-z]{2,}\b/i
 export default bot => {
   /* --- punizioni --- */
   bot.ammonisci = async (chat, id, motivo, da = 'bot') => {
@@ -43,6 +44,7 @@ export default bot => {
       if (m.testo.length > 12000 || segni > 250 || m.citati.length > 1100) return 'messaggio blocca-telefono'
     }
     const url = [m.cont?.extendedTextMessage?.matchedText, m.cont?.groupInviteMessage && 'chat.whatsapp.com/invite/xxxxxxxxxxxx'].filter(Boolean).join(' ')
+    if (on.antiadulti && ADULTI.test(t + ' ' + url)) return 'link a siti per adulti'
     if (!m.c.esenti?.includes(m.chi)) for (const k of ['antilink', 'antitiktok', 'antiinsta', 'antitelegram', 'antilinktutti'])
       if (on[k] && (LINK[k].test(t + ' ' + url) || k !== 'antilinktutti' && LINK[k].test(strizza(t)))) return { antilink: 'link di un altro gruppo', antitiktok: 'link TikTok', antiinsta: 'link Instagram', antitelegram: 'link Telegram', antilinktutti: 'i link non sono ammessi' }[k]
     if (on.antiparole && m.c.parole.length) { const p = ' ' + pulisci(t).replace(/[^a-z0-9]+/g, ' ') + ' '; if (m.c.parole.some(x => p.includes(' ' + x + ' '))) return 'parola vietata' }

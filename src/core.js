@@ -10,6 +10,7 @@ export const INTERRUTTORI = {
   antitiktok: ['Cancella i link TikTok', false],
   antiinsta: ['Cancella i link Instagram', false],
   antitelegram: ['Cancella i link Telegram', false],
+  antiadulti: ['Cancella i link a siti per adulti', true],
   antispam: ['Ferma chi manda troppi messaggi di fila', true],
   antitrava: ['Blocca i messaggi che fanno impallare il telefono', true],
   antiparole: ['Cancella le parole vietate che scegli tu', false],
