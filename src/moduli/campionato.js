@@ -15,10 +15,10 @@ export default bot => {
   const lista = pt => Object.entries(pt).sort((a, b) => b[1] - a[1] || (a[0] === BOT) - (b[0] === BOT)), vivi = (c, pt) => lista(pt).filter(([i]) => i === BOT || bot.parte(c, i))
   const GARE_AL_GIORNO = 12
   /* chiamata a fine gara: dà i punti e dice perché, se non valgono */
-  bot.puntiGara = (chat, ord) => {
+  bot.puntiGara = (chat, ord, pari = 1) => {
     const x = D(chat), g = bot.oraLocale().giorno; if (x.giorno !== g) Object.assign(x, { giorno: g, oggi: 0 }); if (ord.filter(i => i !== BOT).length < 2) return { pt: new Map(), nota: 'Da soli contro il bot non si prendono punti: per il campionato servono almeno due persone.' }
     if (x.fatto) return { pt: new Map(), nota: 'Il campionato di questa settimana è chiuso. Da lunedì si riparte da zero.' }; if (x.oggi >= GARE_AL_GIORNO) return { pt: new Map(), nota: `Oggi avete già corso ${GARE_AL_GIORNO} gare valide. Domani si torna a fare punti.` }
-    const doppi = domenica(g) ? 2 : 1, pt = new Map(ord.map((i, k) => [i, (PUNTI[k] || 1) * doppi])); for (const [i, v] of pt) x.pt[i] = (x.pt[i] || 0) + v; x.vinte[ord[0]] = (x.vinte[ord[0]] || 0) + 1; x.gare++; x.oggi++; bot.db.tocca('campionato', chat)
+    const doppi = domenica(g) ? 2 : 1, pt = new Map(ord.map((i, k) => [i, (PUNTI[k < pari ? 0 : k] || 1) * doppi])); for (const [i, v] of pt) x.pt[i] = (x.pt[i] || 0) + v; for (const i of ord.slice(0, pari)) x.vinte[i] = (x.vinte[i] || 0) + 1; x.gare++; x.oggi++; bot.db.tocca('campionato', chat)
     const l = vivi(chat, x.pt), [a, b] = l, chi2 = i => ord.includes(i) ? chi(i) : `*${nome(i)}*`; return { pt, nota: `${doppi > 1 ? '🔥 *Domenica, punti doppi!*\n' : ''}🏆 In testa al campionato: ${chi2(a[0])} con *${a[1]}* punti${b ? `, dietro ${chi2(b[0])} a *${a[1] - b[1]}*` : ''}` }
   }
   const quadro = async (chat, l, titolo, sotto) => { try { const r = l.slice(0, 8); return await bot.carta?.tabellone(await Promise.all(r.map(async ([i, v]) => ({ id: i, nome: nome(i), bot: i === BOT, foto: i === BOT ? null : await foto(i), punti: v, auto: i === BOT ? 0 : (bot.utente(i).auto || 1) - 1, colore: i === BOT ? '#35e0f2' : bot.utente(i).verniceGP }))), titolo, sotto) } catch (e) { bot.log('errore', 'tabellone: ' + e.message); return null } }
