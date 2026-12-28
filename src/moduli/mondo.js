@@ -1,7 +1,6 @@
 // Un mondo fatto dal gruppo: una creatura che mangia i messaggi, una città dove ognuno è un palazzo, il trailer da cinema, la notte di Capodanno.
 import { stop } from '../core.js'
 import { tag, tra, scegli, num, pulisci, taglia, attendi } from '../util.js'
-import { pronto } from '../ffmpeg.js'
 import { monta } from '../trailer.js'
 const FASI = [0, 30, 150, 500, 1500, 4000, 10000], STADI = ['un uovo', 'un cucciolo', 'un monello', 'un ribelle', 'una bestia', 'un colosso', 'una leggenda'], NOMI = ['Gnocco', 'Tormento', 'Polpetta', 'Ciccio', 'Bubu', 'Fastidio', 'Pasticcio', 'Zanna', 'Budino', 'Rumore']
 const HO_FAME = ['ha fame. Mangia messaggi: i vocali sono il suo dolce preferito.', 'vi guarda e brontola. Un messaggio a testa e si calma.', 'sta rosicchiando il bordo della chat. Dategli qualcosa.', 'non mangia da ore. Raccontategli la vostra giornata.']
@@ -48,7 +47,7 @@ export default bot => {
     try {
       await m.rispondi('🎬 Motore, azione. Mi serve un minuto per montarlo.'); const cast = l.slice(0, 4), fr = [...FRASI].sort(() => Math.random() - .5), q = (m.c.frasi || []).filter(x => x.t?.length < 90 && !bot.db.leggi('utente', x.i)?.noTag), cit = q.length ? scegli(q) : null, tot = l.reduce((a, x) => a + x[1], 0), scene = [{ grande: ['Quest’inverno', 'Questa primavera', 'Quest’estate', 'Quest’autunno'][Math.floor(bot.oraLocale().m % 12 / 3)], piccolo: 'in provincia di Cosenza', tono: 2 }, { grande: scegli(TITOLI), tono: 0 }]
       for (const [k, [i, n]] of cast.entries()) { scene.push({ grande: bot.nome(i), piccolo: fr[k].replace('{n}', num(n)), foto: await foto(i), id: i, nome: bot.nome(i), tono: 1 + k % 3 }) } if (cit) scene.push({ grande: `«${cit.t}»`, piccolo: bot.nome(cit.i), tono: 3 }); scene.push({ grande: `${num(tot)} messaggi`, piccolo: `${gente(m.chat).length} persone. Una sola chat.`, tono: 0 }, { grande: breve(m.chat), piccolo: 'Già nel tuo telefono. Purtroppo.', tono: 1 })
-      const b = []; for (const s of scene) b.push(await bot.carta.scenaTrailer(s)); const v = await monta(await pronto(t => bot.log('video', t)), b); await m.scrivi({ video: v, mimetype: 'video/mp4', caption: `🎬 *${breve(m.chat).toUpperCase()}: IL FILM*\nCon ${cast.map(x => bot.nome(x[0])).join(', ')}.\n\nChi non c’è nel cast sa già cosa deve fare: scrivere.` })
+      const b = []; for (const s of scene) b.push(await bot.carta.scenaTrailer(s)); const v = await bot.gira('trailer', (e, o) => monta(e, b, 1.9, o), bot.tempoVideo ?? 9e4), loc = v ? null : b[2]; await m.scrivi({ ...(v ? { video: v, mimetype: 'video/mp4' } : { image: loc }), caption: `🎬 *${breve(m.chat).toUpperCase()}: IL FILM*\nCon ${cast.map(x => bot.nome(x[0])).join(', ')}.\n\nChi non c’è nel cast sa già cosa deve fare: scrivere.` })
     } catch (e) { bot.log('errore', 'trailer: ' + e.message); await m.rispondi('🎬 Si è rotta la pellicola. Riprova tra qualche minuto.') } finally { gira = false }
   })
 

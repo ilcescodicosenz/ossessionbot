@@ -32,7 +32,7 @@ export default bot => {
   })
   bot.cmd(['affini', 'affinita'], { cat: 'community', gruppo: 1, pausa: 15, desc: 'Chi del gruppo ha più cose in comune con te' }, m => {
     const io = m.u.profilo; if (!io) stop(`Prima ${P()}iosono`); if (!maggiorenne(io)) stop('Disponibile dai 18 anni.')
-    const l = bot.membri(m.chat).filter(i => i !== m.chi && maggiorenne(prof(i))).map(i => { const p = prof(i), c = p.interessi.filter(x => io.interessi.some(y => pulisci(x) === pulisci(y))); return [p, c, c.length * 25 + (pulisci(p.zona) === pulisci(io.zona) ? 20 : 0) + Math.max(0, 15 - Math.abs(p.eta - io.eta) * 3)] }).filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 5)
+    const l = bot.membri(m.chat).filter(i => i !== m.chi && maggiorenne(prof(i))).map(i => { const p = prof(i), c = (p.interessi || []).filter(x => (io.interessi || []).some(y => pulisci(x) === pulisci(y))); return [p, c, c.length * 25 + (pulisci(p.zona) === pulisci(io.zona) ? 20 : 0) + Math.max(0, 15 - Math.abs(p.eta - io.eta) * 3)] }).filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 5)
     return m.rispondi(l.length ? '🤝 *CON CHI PUOI ANDARE D’ACCORDO*\n\n' + l.map(([p, c, v]) => `*${p.nome}*, ${p.eta} · ${p.zona}\n${barra(v, 100)} ${Math.min(99, v)}%${c.length ? '\n   In comune: ' + c.join(', ') : ''}`).join('\n\n') : '🤷 Per ora nessuno. Servono più schede!')
   })
   /* cotta segreta: si scopre solo se è ricambiata */
