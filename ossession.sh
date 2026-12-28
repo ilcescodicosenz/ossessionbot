@@ -19,6 +19,11 @@ importa() {
     rm -f "$F"; echo "  Dati arrivati. Ho cancellato il pacco dal telefono, cosi non resta in giro."; accendi
   else echo; echo "  Il pacco non si legge: forse la copia non era finita. Ricopialo e riscrivi: ossession importa"; exit 1; fi
 }
+metti() {
+  # il comando si aggiorna da solo con quello appena scaricato, senza disturbare il bot acceso
+  if [ "$(readlink -f "$0")" != "$(readlink -f "$PREFIX/bin/ossession")" ]; then cp "$0" "$PREFIX/bin/ossession.n" && chmod +x "$PREFIX/bin/ossession.n" && mv -f "$PREFIX/bin/ossession.n" "$PREFIX/bin/ossession"; fi
+  touch "$HOME/.bashrc"; grep -q 'ossession auto' "$HOME/.bashrc" || echo 'ossession auto' >> "$HOME/.bashrc"
+}
 # aprire l'app basta: se il bot e spento parte da solo
 auto() {
   if curl -s -m 3 -o /dev/null http://127.0.0.1:3330/; then echo; echo "  Il bot e ACCESO. Questa finestra e libera: premi Home."; echo; exit 0; fi
@@ -26,17 +31,31 @@ auto() {
   if pgrep -f 'guardiano[.]js' >/dev/null; then echo "  Il bot si sta gia accendendo."; exit 0; fi
   accendi
 }
+# da dove viene questo Termux: le versioni nuove hanno cambiato nome alla variabile
+da_dove() { local x="${TERMUX_APP__APK_RELEASE:-$TERMUX_APK_RELEASE}"; echo "${x:-non si sa}"; }
+# scarica Termux:API dallo stesso posto di Termux: se vengono da posti diversi Android dice "App non installata"
+sveglia() {
+  local X U F=/sdcard/Download/termux-api.apk; X=$(da_dove | tr '[:lower:]' '[:upper:]'); echo; echo "  Il tuo Termux viene da: $X"
+  pm path com.termux.api 2>/dev/null | grep -q package && { echo; echo "  Termux:API c'e gia su questo telefono."; echo "  Se la guardia non parte: disinstalla SOLO Termux:API (mai Termux) e riscrivi: ossession sveglia"; echo "  Altrimenti scrivi: ossession guardia"; echo; exit 0; }
+  case "$X" in
+    *GITHUB*) U=$(curl -fsSL -m 30 https://api.github.com/repos/termux/termux-api/releases | grep -o 'https://github.com/termux/termux-api/releases/download/[^"]*\.apk' | head -n 1);;
+    *DROID*) U=https://f-droid.org/repo/com.termux.api_$(curl -fsSL -m 30 https://f-droid.org/api/v1/packages/com.termux.api | grep -o '"suggestedVersionCode":[0-9]*' | grep -o '[0-9]*$').apk;;
+    *) echo; echo "  Questo Termux non viene ne da GitHub ne da F-Droid."; echo "  Fai una foto a questo schermo. Non disinstallare Termux."; echo; exit 1;;
+  esac
+  if ! touch /sdcard/Download/.o 2>/dev/null; then echo "  Il telefono chiede un permesso: premi CONSENTI."; termux-setup-storage; for i in $(seq 40); do touch /sdcard/Download/.o 2>/dev/null && break; sleep 1.5; done; fi; rm -f /sdcard/Download/.o
+  echo "  Scarico l'app giusta..."; curl -fsSL -m 180 --retry 2 "$U" -o "$F" && [ "$(head -c 2 "$F")" = PK ] || { echo; echo "  Non riesco a scaricarla. Fai una foto a questo schermo."; echo "  $U"; echo; exit 1; }
+  echo; echo "  SCARICATA. Adesso premi INSTALLA."; echo "  Se non si apre da sola: app File, cartella Download, tocca termux-api.apk"; echo "  Poi aprila una volta, torna qui e scrivi: ossession guardia"; echo
+  termux-open --content-type application/vnd.android.package-archive "$F" 2>/dev/null; exit 0
+}
 stato() {
-  echo; echo "  Android $(getprop ro.build.version.release 2>/dev/null), Termux ${TERMUX_VERSION:-?} da ${TERMUX_APK_RELEASE:-?}"
+  echo; echo "  Android $(getprop ro.build.version.release 2>/dev/null), Termux ${TERMUX_VERSION:-?} da $(da_dove)"
   curl -s -m 3 -o /dev/null http://127.0.0.1:3330/ && echo "  Bot: ACCESO" || echo "  Bot: SPENTO"
   [ -f "$HOME/.ossession-spento" ] && echo "  Spento da te"; grep -qs 'ossession auto' "$HOME/.bashrc" && echo "  Parte aprendo l'app: SI" || echo "  Parte aprendo l'app: NO"
   timeout 20 termux-job-scheduler --pending 2>/dev/null | grep -q '77' && echo "  Guardia ogni 15 minuti: SI" || echo "  Guardia ogni 15 minuti: NO"
   echo "  Cadute:"; tail -n 5 "$HOME/ossession-guardia.txt" 2>/dev/null || echo "  nessuna segnata"; echo "  Ultime righe:"; D 'tail -n 6 dati/bot.log' 2>/dev/null | cut -c1-110; echo
 }
 guardia() {
-  # il comando si aggiorna da solo con quello appena scaricato, senza disturbare il bot acceso
-  if [ "$(readlink -f "$0")" != "$(readlink -f "$PREFIX/bin/ossession")" ]; then cp "$0" "$PREFIX/bin/ossession.n" && chmod +x "$PREFIX/bin/ossession.n" && mv -f "$PREFIX/bin/ossession.n" "$PREFIX/bin/ossession"; fi
-  touch "$HOME/.bashrc"; grep -q 'ossession auto' "$HOME/.bashrc" || echo 'ossession auto' >> "$HOME/.bashrc"
+  metti
   echo; echo "  1. FATTO: se il bot e spento, basta aprire Termux e parte da solo."
   echo; echo "  2. Preparo la guardia..."; pkg install -y termux-api >/dev/null 2>&1 </dev/null || { echo "  Non riesco a scaricare: controlla internet e riscrivi: ossession guardia"; exit 1; }
   mkdir -p "$HOME/.termux/boot"; cat > "$G" <<'X'
@@ -51,6 +70,6 @@ exec ossession >/dev/null 2>&1
 X
   printf '#!/data/data/com.termux/files/usr/bin/bash\nrm -f "$HOME/.ossession-spento"; sleep 20; exec bash "$HOME/ossession-guardia.sh"\n' > "$HOME/.termux/boot/ossession"; chmod +x "$G" "$HOME/.termux/boot/ossession"
   if timeout 20 termux-job-scheduler --job-id 77 --period-ms 900000 --persisted true --script "$G" 2>&1 | grep -qi 'success'; then echo; echo "  GUARDIA ATTIVA. Se il bot si spegne, entro 15 minuti si riaccende da solo."; echo; curl -s -m 3 -o /dev/null http://127.0.0.1:3330/ || echo "  Adesso il bot e spento: scrivi ossession"
-  else echo; echo "  MANCA L'APP Termux:API, oppure non va d'accordo con Termux (qui: ${TERMUX_APK_RELEASE:-?})."; echo "  Fai una foto a questo schermo."; echo; exit 1; fi
+  else echo; echo "  MANCA L'APP Termux:API, oppure non va d'accordo con Termux (qui: $(da_dove))."; echo "  Fai una foto a questo schermo."; echo; exit 1; fi
 }
-case "$1" in auto) auto;; stato) stato;; guardia) guardia;; senzaguardia) timeout 20 termux-job-scheduler --cancel --job-id 77 >/dev/null 2>&1; rm -f "$HOME/.termux/boot/ossession"; echo "  Guardia tolta.";; cadute) cat "$HOME/ossession-guardia.txt" 2>/dev/null || echo "  Nessuna caduta.";; importa) importa;; registro) D 'tail -n 30 dati/bot.log';; *) accendi "$1";; esac
+case "$1" in auto) auto;; sveglia) metti; sveglia;; stato) stato;; guardia) guardia;; senzaguardia) timeout 20 termux-job-scheduler --cancel --job-id 77 >/dev/null 2>&1; rm -f "$HOME/.termux/boot/ossession"; echo "  Guardia tolta.";; cadute) cat "$HOME/ossession-guardia.txt" 2>/dev/null || echo "  Nessuna caduta.";; importa) importa;; registro) D 'tail -n 30 dati/bot.log';; *) accendi "$1";; esac
