@@ -12,15 +12,15 @@ const SERVIZI = {
   sambanova: { url: 'https://api.sambanova.ai/v1', nome: 'SambaNova', gusti: [/gpt-oss-120b/, /gemma/, /llama.*70b/], no: /guard|embed|whisper/, poche: 1 },
   cohere: { url: 'https://api.cohere.ai/compatibility/v1', nome: 'Cohere', fissi: ['command-a-03-2025', 'command-r-plus-08-2024', 'command-r7b-12-2024'], poche: 1 },
   cloudflare: { url: 'https://api.cloudflare.com/client/v4/accounts/CONTO/ai/v1', nome: 'Cloudflare', fissi: ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/openai/gpt-oss-120b', '@cf/meta/llama-3.1-8b-instruct'] },
-  /* questi due rispondono anche senza chiave: sono la rete di sicurezza, si usano solo quando tutti gli altri sono fermi. A loro non si mandano gli ultimi messaggi del gruppo */
+  /* OVH risponde anche senza chiave: è la rete di sicurezza, si usa solo quando tutti gli altri sono fermi. Lì non si mandano gli ultimi messaggi del gruppo */
   ovh: { url: 'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1', nome: 'OVH', libero: 1, gusti: [/gpt-oss-120b/i, /llama-3[._]3-70b/i, /qwen3/i, /mistral-small/i, /gpt-oss/i], no: /guard|embed|bge|coder|-vl|whisper|stable|tts/i, poche: 1 },
-  llm7: { url: 'https://api.llm7.io/v1', nome: 'LLM7', libero: 1, gusti: [/gpt.*mini/i, /mistral-small/i, /gemini.*flash/i, /./], no: /coder|embed|image|vision|audio/i, poche: 1 },
+  llm7: { url: 'https://api.llm7.io/v1', nome: 'LLM7', gusti: [/gpt.*mini/i, /mistral-small/i, /gemini.*flash/i, /./], no: /coder|embed|image|vision|audio/i, poche: 1 },
 }
 /* cosa si dice al proprietario: dove si prende la chiave, e come si riconosce */
 export const CHIAVI = {
   groq: ['console.groq.com/keys', /^gsk_\w{20,}$/, 'gsk_'], gemini: ['aistudio.google.com/apikey', /^(AIza[\w-]{25,}|AQ\.[\w.-]{20,})$/, 'AIza o AQ.'], openrouter: ['openrouter.ai/keys', /^sk-or-[\w-]{20,}$/, 'sk-or-'],
   zai: ['z.ai/manage-apikey/apikey-list', /^[0-9a-f]{32}\.\w{16}$/], ollama: ['ollama.com/settings/keys', /^[0-9a-f]{32}\.[\w-]{20,}$/], nvidia: ['build.nvidia.com/settings/api-keys', /^nvapi-[\w-]{20,}$/, 'nvapi-'],
-  sambanova: ['cloud.sambanova.ai/apis', /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/], cohere: ['dashboard.cohere.com/api-keys', /^\w{40}$/], cloudflare: ['dash.cloudflare.com/profile/api-tokens', /^[0-9a-f]{32}[:|][\w-]{30,}$/],
+  sambanova: ['cloud.sambanova.ai/apis', /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/], cohere: ['dashboard.cohere.com/api-keys', /^\w{40}$/], cloudflare: ['dash.cloudflare.com/profile/api-tokens', /^[0-9a-f]{32}[:|][\w-]{30,}$/], llm7: ['token.llm7.io', /^llm7[\w.-]{16,}$/i],
 }
 const LUNGA = 3e5
 SERVIZI.locale = { url: 'http://127.0.0.1:11434/v1', nome: 'IA sul computer', gusti: [/qwen3|gemma3|llama3|mistral|phi/, /./], no: /embed|code|vision|cloud/ }
@@ -48,7 +48,7 @@ export class Ai {
   get attiva() { return this.chiavi().length > 0 }
   async _http(s, percorso, opz = {}) {
     const S = SERVIZI[s], intera = this.bot.cfg.ia[s] || (S.libero ? '' : 'locale'), [conto, k] = s === 'cloudflare' ? intera.split(/[:|]/) : ['', intera], va = testa => fetch(S.url.replace('CONTO', conto) + percorso, { ...opz, headers: { ...testa, ...opz.headers }, signal: AbortSignal.timeout(opz.tempo || (s === 'locale' ? 120000 : 30000)) })
-    let r = await va(k ? { Authorization: 'Bearer ' + k } : s === 'llm7' ? { Authorization: 'Bearer unused' } : {}); if (s === 'gemini' && /^AQ\./.test(k) && [400, 401, 403].includes(r.status)) r = await va({ 'x-goog-api-key': k }) // le chiavi Google nuove a volte vogliono l'altra intestazione
+    let r = await va(k ? { Authorization: 'Bearer ' + k } : {}); if (s === 'gemini' && /^AQ\./.test(k) && [400, 401, 403].includes(r.status)) r = await va({ 'x-goog-api-key': k }) // le chiavi Google nuove a volte vogliono l'altra intestazione
     if (!r.ok) { const e = Error(`${SERVIZI[s].nome} ${r.status}`); e.stato = r.status; e.dopo = +r.headers?.get?.('retry-after') || 0; if (s === 'gemini' && r.status === 429 && r.text) e.dopo = Math.max(e.dopo, attesaGoogle(await r.text().catch(() => ''))); throw e }
     if (opz.modello) { const n = r.headers?.get('x-ratelimit-remaining-requests'); if (n !== null && n !== undefined && n !== '') this.resto[s + '|' + opz.modello] = { n: +n, t: Date.now() } }
     return r.json()
@@ -123,7 +123,7 @@ export default bot => {
   const quando = t => new Date(t).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }), nomi = l => l.map(k => SERVIZI[k].nome).join(', ')
   /** un servizio alla volta, tre passi: dove si va, cosa si preme, cosa si manda */
   const passi = s => { const [dove, , inizio] = CHIAVI[s]; return `🧠 *AGGIUNGIAMO ${SERVIZI[s].nome.toUpperCase()}* (gratis)\n\n*1.* Apri https://${dove} ed entra, va bene anche con Google\n*2.* ${s === 'cloudflare' ? 'Crea un token col modello *Workers AI*. Copia anche l’*Account ID*, che trovi nella pagina principale' : 'Premi il tasto per creare una chiave (*Create API Key*) e copiala'}${inizio ? `: inizia con ${inizio}` : ''}\n*3.* Mandamela *qui in privato*, mai nel gruppo:\n*${P()}chiaveia ${s === 'cloudflare' ? 'cloudflare accountid:token' : s + ' codice'}*\n\nNon ti va questo? *${P()}chiaveia salta*` }
-  const ORDINE = ['groq', 'gemini', 'zai', 'openrouter', 'ollama', 'nvidia', 'sambanova', 'cohere', 'cloudflare']; let salto = 0
+  const ORDINE = ['groq', 'gemini', 'zai', 'openrouter', 'ollama', 'nvidia', 'sambanova', 'cohere', 'llm7', 'cloudflare']; let salto = 0
   const prossimo = () => { const l = ORDINE.filter(k => !bot.cfg.ia?.[k]); return l.length ? l[salto % l.length] : null }
   const guida = () => { const s = prossimo(), { miei } = ai.scorta(), k = miei.filter(x => x !== 'locale').length; return s ? `${k ? `Ne hai *${k}* su ${ORDINE.length}: ${nomi(miei)}.\n\n` : ''}${passi(s)}` : `🧠 Le hai messe tutte e *${ORDINE.length}*. Come stanno: *${P()}statoia*` }
   /* avvisa prima che finiscano: quando ne resta una, e quando si va avanti solo con la rete di sicurezza */
