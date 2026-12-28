@@ -64,6 +64,8 @@ export default bot => {
       else await bot.cancella(m)
       return false
     }
+    const con = m.cont?.[m.tipo || Object.keys(m.cont || {})[0]] ?? m.cont?.extendedTextMessage, ctx = con?.contextInfo || m.cont?.extendedTextMessage?.contextInfo
+    if (c.on.antisondaggi && Object.keys(m.cont || {}).some(k => k.startsWith('pollCreationMessage')) || c.on.antivistasingola && (con?.viewOnce || Object.keys(m.raw.message || {}).some(k => k.startsWith('viewOnceMessage'))) || c.on.antiinoltri && ctx?.isForwarded) { await bot.cancella(m); return false }
     for (const k in TIPI) if (c.on[k] && m.tipo === TIPI[k]) { await bot.cancella(m); return false }
     if (c.slow && m.mb.ultimo && Date.now() - m.mb.ultimo < c.slow * 1000) { await bot.cancella(m); return false }
     const motivo = controlla(m); if (motivo) { await punisci(m, motivo); return false }
