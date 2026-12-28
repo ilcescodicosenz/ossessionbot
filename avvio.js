@@ -12,6 +12,6 @@ if (!await vivo()) {
   console.log('\n   Accendo Ossession Bot...'); mkdirSync(join(radice, 'dati'), { recursive: true })
   spawn(process.execPath, [join(radice, 'guardiano.js')], { cwd: radice, detached: true, windowsHide: true, stdio: 'ignore' }).unref()
   let ok = false; for (let i = 0; i < 45 && !(ok = await vivo()); i++) await new Promise(r => setTimeout(r, 1000))
-  if (!ok) { const l = join(radice, 'dati', 'bot.log'); console.log('\n   Il bot non si accende. Manda a Claude una foto di queste righe:\n\n' + (existsSync(l) ? readFileSync(l, 'utf8').slice(-1500) : 'nessun registro')); process.exit(1) }
+  if (!ok) { const l = join(radice, 'dati', 'bot.log'); console.log('\n   Il bot non si accende. Manda a Cesco una foto di queste righe:\n\n' + (existsSync(l) ? readFileSync(l, 'utf8').slice(-1500) : 'nessun registro')); process.exit(1) }
 }
 apri(); console.log('\n   Acceso. Questa finestra si chiude da sola.\n'); setTimeout(() => process.exit(0), 1200)

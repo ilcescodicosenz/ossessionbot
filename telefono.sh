@@ -2,7 +2,7 @@
 # Prepara Ossession Bot su un telefono Android, dentro Termux. Si puo rifare quante volte si vuole: non cancella i dati.
 [ -n "$PREFIX" ] && command -v pkg >/dev/null || { echo "Questo va aperto dentro l'app Termux."; exit 1; }
 R=$HOME/ossession-registro.txt; : > "$R"; export DEBIAN_FRONTEND=noninteractive
-ko() { echo; echo "  FERMO AL PASSO: $1"; echo "  Manda a Claude una foto di queste righe:"; echo; tail -n 12 "$R"; exit 1; }
+ko() { echo; echo "  FERMO AL PASSO: $1"; echo "  Manda a Cesco una foto di queste righe:"; echo; tail -n 12 "$R"; exit 1; }
 fai() { echo "  $1..."; shift; "$@" >> "$R" 2>&1 </dev/null; }
 echo; echo "  OSSESSION BOT, preparo il telefono"; echo "  Ci vogliono 10-20 minuti. Tieni l'app aperta e il telefono in carica."; echo
 command -v termux-wake-lock >/dev/null && termux-wake-lock
@@ -33,4 +33,4 @@ cd $B; npm install --omit=dev --no-audit --no-fund; node --no-warnings prove/con
 node -e "import(\"sharp\").then(s=>s.default(Buffer.from(\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"90\\\" height=\\\"40\\\"><text y=\\\"30\\\">ok</text></svg>\")).png().toBuffer()).then(b=>process.exit(b.length>200?0:1))"' || ko "5, bot"
 curl -fsSL --retry 3 https://raw.githubusercontent.com/ilcescodicosenz/ossessionbot/v3/ossession.sh -o "$PREFIX/bin/ossession" >> "$R" 2>&1 || ko "5, bot"
 chmod +x "$PREFIX/bin/ossession"
-echo; echo "  TUTTO PRONTO. Il bot non e ancora acceso: prima si spostano i dati dal PC."; echo "  Manda a Claude una foto di questo schermo."; echo
+echo; echo "  TUTTO PRONTO. Il bot non e ancora acceso: prima si spostano i dati dal PC."; echo "  Manda a Cesco una foto di questo schermo."; echo

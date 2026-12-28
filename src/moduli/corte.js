@@ -28,7 +28,7 @@ export default bot => {
     try { const r = x.carta ? await bot.sock.groupAcceptInviteV4(x.key, x.carta) : await bot.sock.groupAcceptInvite(x.codice); if (typeof r === 'string' && r.endsWith('@g.us')) id = r } catch (e) { bot.log('errore', 'entrata: ' + e.message); return m.rispondi('🚪 ' + perche(e)) }
     await attendi(bot.attesaEntra ?? 3000); let g = null; if (id) try { g = await bot.gruppo(id, true) } catch { /* serve l'approvazione */ } if (g && !bot.gruppi.has(id)) g = null
     if (!g) return m.rispondi(`⏳ Richiesta mandata${nome ? ` a *${nome}*` : ''}. Se per entrare serve l’approvazione, un admin mi deve accettare.`)
-    if (!bot.bacheca(id) && !g.announce) await bot.manda(id, `👋 Ciao a tutti, sono *${bot.cfg.nome}*.\nScrivete *${P()}menu* per vedere cosa faccio, *${P()}giochi* per giocare.`, { auto: true }).catch(() => { }); return m.rispondi(`✅ Sono dentro *${g.subject}*, siete in *${g.participants?.length || '?'}*.\n\nFammi admin, così posso proteggerlo.`)
+    if (!bot.bacheca(id) && !g.announce) await bot.emetti('gruppoNuovo', id); return m.rispondi(`✅ Sono dentro *${g.subject}*, siete in *${g.participants?.length || '?'}*.\n\nFammi admin, così posso proteggerlo.`)
   }
   bot.cmd(['entra', 'join', 'vieni'], { cat: 'proprietario', owner: 1, desc: 'Fa entrare il bot in un gruppo: basta il link, o la foto del QR', uso: 'link' }, async m => {
     const x = trova(m) || await daQR(m); if (x?.no) return m.rispondi(x.no); if (x) return bot.entraIn(m, x); const l = fuori(), s = l[m.arg[0] - 1]; if (s) return bot.entraIn(m, { codice: s[1].c })

@@ -35,12 +35,12 @@ export default bot => {
   const testo = (m, max) => { const t = taglia(m.resto.replace(/@\d+/g, '').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').trim(), max), p = pulisci(t).replace(/\b(sticker|battut[ae]|vocal[ei]|foto|canzon[ei]|meme|gust[oi]|ide[ae]|cos[ae]|figur[ae]) brutt\w*/g, '$1'); if (t && (BRUTTE.test(t) || FERITE.test(p) || GRAVI.test(p) || DATI.test(t))) stop('🙅 Questa no: niente accuse che sembrano vere, offese o dati personali. Provane una più assurda.'); return t }
   const manda = async (m, fai, t, i) => { let img = null; try { img = await fai() } catch (e) { bot.log('errore', 'scherzi: ' + e.message) } return m.scrivi(img ? { image: img, caption: t } : t, { menziona: [i] }) }
   /** un messaggio solo che cambia: se WhatsApp non lo fa modificare, si passa subito al finale */
-  const scena = async (m, passi, i) => {
+  const scena = async (m, passi, i, passo) => {
     if (corre.has(m.chat)) stop('🎬 Ne sto già facendo uno, un attimo.'); corre.add(m.chat)
-    try { const r = await m.scrivi(passi[0], { menziona: [i] }); for (const p of passi.slice(1)) { await attendi(bot.passoScherzo ?? 1500); if (!r?.key) break; try { await bot.manda(m.chat, { text: p, edit: r.key }, { menziona: [i] }) } catch (e) { bot.log('errore', 'scherzi: ' + e.message); break } } await attendi(bot.passoScherzo ?? 1200) } finally { corre.delete(m.chat) }
+    try { const r = await m.scrivi(passi[0], { menziona: [i] }); for (const p of passi.slice(1)) { await attendi(passo ?? bot.passoScherzo ?? 1000); if (!r?.key) break; try { await bot.manda(m.chat, { text: p, edit: r.key }, { menziona: [i] }) } catch (e) { bot.log('errore', 'scherzi: ' + e.message); break } } await attendi(passo ?? bot.passoScherzo ?? 1000) } finally { corre.delete(m.chat) }
   }
 
-  bot.bersaglioScherzo = bersaglio; bot.testoScherzo = testo
+  bot.bersaglioScherzo = bersaglio; bot.scenaScherzo = scena; bot.testoScherzo = testo
   bot.cmd(['fakedox', 'dossier', 'schedatura'], { ...C, desc: 'Il dossier segreto, tutto inventato, di qualcuno', uso: '@persona' }, async m => {
     const { i, nome, rimbalzo } = bersaglio(m), r = seme('dox', i, bot.oraLocale().giorno), a = r(PASSI_DOX.length - 2); await scena(m, [`🕵️ *DOSSIER SU* ${tag(i)}\n\n${PASSI_DOX[0]}`, `🕵️ *DOSSIER SU* ${tag(i)}\n\n${PASSI_DOX[1 + a % 4]}`, `🕵️ *DOSSIER SU* ${tag(i)}\n\n${PASSI_DOX[5]}`], i)
     const voci = [['Indirizzo IP', da(r, IP)], ['Posizione attuale', da(r, DOVE)], ['Password del Wi-Fi', da(r, PWD)], ['Reato', da(r, REATO).replace('{n}', 12 + r(88))], ['Testimoni', da(r, TESTI)], ['Ultima attività', da(r, ULTIMO)]], livello = 40 + r(60)

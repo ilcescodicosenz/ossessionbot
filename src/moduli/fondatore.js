@@ -44,5 +44,5 @@ export default bot => {
     await m.rispondi(`🤔 Sei sicuro? Vuoi fare ${cosa}?\n\nRispondi *sì* o *no*.`, { menziona: m.citati })
     return false
   }, true)
-  bot.cmd(['fondatore', 'founder'], { cat: 'gruppo', desc: 'Chi ha creato il bot' }, m => m.rispondi(`👑 Fondatore di *${bot.cfg.nome}*: *${bot.cfg.creatore}*`))
+  bot.cmd(['fondatore', 'founder'], { cat: 'gruppo', desc: 'Chi ha creato il bot' }, m => bot.presentaCapo(m.chat, { m }))
 }

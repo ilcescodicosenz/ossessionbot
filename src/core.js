@@ -52,7 +52,7 @@ export const stop = t => { throw new ErroreUtente(t) }
 
 export class Bot {
   contesto = new AsyncLocalStorage()
-  constructor({ db, cfg, lib, log = console.log, pausa = [700, 700], salvaCfg = () => { } }) {
+  constructor({ db, cfg, lib, log = console.log, pausa = [1000, 0], salvaCfg = () => { } }) {
     Object.assign(this, { db, cfg, lib, pausa, salvaCfg })
     this.comandi = new Map(); this.alias = new Map(); this.ascolta = []; this.minuto = []; this.eventi = {}
     this.gruppi = new Map(); this.partite = new Partite(this); this.storico = new Map(); this.inviati = new Map()

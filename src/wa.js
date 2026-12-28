@@ -32,7 +32,7 @@ export class Collegamento {
     su('lid-mapping.update', x => bot.collega(x.lid, x.pn))
     su('messaging-history.set', x => { x.lidPnMappings?.forEach(y => bot.collega(y.lid, y.pn)); bot.chatViste?.(x.chats); bot.storiaArrivata?.(x.messages || []) })
     su('chats.upsert', l => bot.chatViste?.(l)); su('chats.update', l => bot.chatViste?.(l))
-    su('groups.upsert', gs => gs.forEach(g => { bot.mettiGruppo(g); bot.log('gruppo', 'Entrato in ' + g.subject) }))
+    su('groups.upsert', gs => gs.forEach(g => { const nuovo = !bot.gruppi.has(g.id) && bot.db.leggi('presenti', g.id) === undefined; bot.mettiGruppo(g); bot.log('gruppo', 'Entrato in ' + g.subject); if (nuovo && bot.pronto2) setTimeout(() => bot.emetti('gruppoNuovo', g.id), 6000).unref?.() }))
     su('groups.update', gs => gs.forEach(g => { const v = bot.gruppi.get(g.id); if (!v) return; const { author, authorPn, ...x } = g; if (author) bot.collega(author, authorPn); bot.mettiGruppo({ ...v, ...x, participants: x.participants?.length ? x.participants : v.participants }); if (x.announce === true) bot.vistoChiuso?.(g.id, author) }))
     su('group-participants.update', async e => {
       const g = bot.gruppi.get(e.id) || await bot.gruppo(e.id)
@@ -69,7 +69,7 @@ export class Collegamento {
       bot.log('collega', '✅ Collegato a WhatsApp')
       let gg; for (let k = 0; k < 4 && !gg; k++) try { gg = await this.sock.groupFetchAllParticipating() } catch (e) { bot.log('gruppo', 'non riesco a leggere i gruppi, riprovo: ' + e.message); await new Promise(r => setTimeout(r, 4000 * (k + 1))) }
       for (const g of Object.values(gg || {})) bot.mettiGruppo(g)
-      bot.log('gruppo', bot.gruppi.size + ' gruppi caricati')
+      bot.log('gruppo', bot.gruppi.size + ' gruppi caricati'); bot.pronto2 = true
       await bot.emetti('collegato')
     }
     if (connection === 'close') {
