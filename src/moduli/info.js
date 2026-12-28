@@ -79,6 +79,7 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
     const t = `▌ *${bot.cfg.nome.toUpperCase()}* · tutti i comandi: *${n}*\n\nDavanti ci va sempre il punto.\n▸ Scrivi *un numero* e ti spiego quella parte\n▸ Uno solo: *${P()}aiuto* e il nome\n▸ Non lo trovi? Scrivi *bot qual è il comando per…*\n\n✨ Per te: ${con.map((c, i) => `*${'abc'[i]}* ${P()}${c.nome}`).join('  ')}${nuovi.length ? `\n🆕 ${nuovi.map(c => P() + c.nome).join(' ')}` : ''}${giorno ? `\n🎯 Oggi +300 💎 se provi *${P()}${giorno.nome}*` : ''}${adesso ? `\n${adesso}` : ''}\n\n${g.map((x, i) => `*${i + 1}* ${x.e} *${x.t}*\n${x.l.map(c => P() + c.nome).join(' · ')}`).join('\n\n')}`
     bot.menuVisto = t; return m.rispondi(t)
   }
+  bot.menuTesto = lista
   /* una parte spiegata: ogni comando con cosa fa */
   const dettaglio = (m, i) => { const g = gruppi(m)[i]; if (!g) return null; aperti.set(m.chat + m.chi, { t: Date.now(), n: -1, testo: true }); const t = `${g.e} *${g.t}* · ${g.l.length} comandi\n\n${g.l.map(c => `*${P()}${c.nome}* · ${corto(c.desc.replace(/, con le vostre facce che si muovono$/, ''))}`).join('\n')}\n\n_Scrivi *0* per tornare a tutti i comandi._`; bot.menuVisto = t; return m.rispondi(t) }
   const cercaGruppo = (m, q) => { const g = gruppi(m); if (/^\d{1,2}$/.test(q)) return g[q - 1] ? q - 1 : -1; const net = x => pulisci(x).replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim(), k = g.findIndex(x => net(x.t) === q || x.l.some(c => c.cat === q)); if (k >= 0) return k; const s = q.length > 2 ? g.findIndex(x => net(x.t).split(' ').some(w => w.startsWith(q) || w.length > 4 && distanza(w, q) < 2)) : -1; return s }
@@ -94,8 +95,8 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
     return false
   }, true)
   const cerca = (m, t) => { const q = pulisci(t), v = viste(m); if (/^[1-9]$/.test(q)) return v[q - 1] ? q - 1 : -1; const i = v.findIndex(z => pulisci(z[1]) === q || z[4].some(k => k === q || pulisci(CATEGORIE[k]?.[1]) === q)); return i >= 0 ? i : v.findIndex(z => q.length > 2 && z[4].some(k => k.startsWith(q) || distanza(k, q) < 2)) }
-  bot.cmd(['menu', 'comandi', 'help', 'start'], { ...I, pausa: 3, desc: 'Il menu: scrivi un numero e si apre', uso: '2' }, m => {
-    const q = pulisci(m.resto); if (!q || /^(tutto|tutti|completo|lista)$/.test(q)) return lista(m); if (/^foto\b/.test(q)) { const r = q.replace(/^foto\s*/, ''); if (!r) return home(m); if (/^tutt/.test(r)) return tutti(m); segna(m, -1, 0, false); const i = cerca(m, r); if (i >= 0) return apri(m, i) }
+  bot.cmd(['menu', 'comandi', 'help', 'start'], { ...I, pausa: 3, desc: 'Il manifesto: tre cose da fare adesso. Tutti i comandi con menu tutto', uso: '2' }, m => {
+    const q = pulisci(m.resto); if (!q) { aperti.delete(m.chat + m.chi); return bot.manifesto(m) } bot.viaManifesto?.(m.chat); if (/^(tutto|tutti|completo|lista|comandi)$/.test(q)) return lista(m); if (/^vecchio\b/.test(q)) { const r = q.replace(/^vecchio\s*/, ''); if (!r) return home(m); if (/^tutt/.test(r)) return tutti(m); segna(m, -1, 0, false); const i = cerca(m, r); if (i >= 0) return apri(m, i) }
     const g = cercaGruppo(m, q); if (g >= 0) return dettaglio(m, g)
     const c = bot.alias.get(pulisci(m.arg[0])); if (c && (!c.owner || m.owner)) return spiega(m, c); stop(`Non esiste. Scrivi solo *${P()}menu*`)
   })

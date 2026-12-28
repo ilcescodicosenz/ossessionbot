@@ -19,6 +19,7 @@ import feste from './carta15.js'
 import unici from './carta16.js'
 import mosse from './carta17.js'
 import bestie from './carta18.js'
+import { manifesto } from './carta19.js'
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif"
 /* tiene solo caratteri che ogni computer sa disegnare (i nomi pieni di simboli diventerebbero quadratini) */
 const puro = s => (String(s).normalize('NFKC').replace(/[^\p{Script=Latin}\p{N}\p{P}+ ]/gu, '').replace(/\s+/g, ' ').trim() || 'Utente')
@@ -38,6 +39,7 @@ export function Carta(bot) {
   const adatta = (t, max, dim) => Math.min(dim, max / (Math.max(1, t.length) * .56))
   const marchio = esc(puro(bot.cfg.nome).toUpperCase())
   return {
+    ...manifesto({ S, tondo, esc, adatta, FONT }),
     ...motori({ S, tondo, esc, puro, adatta, FONT }),
     ...inediti({ S, tondo, esc, puro, adatta, FONT }),
     ...burle({ S, tondo, esc, puro, adatta, FONT }),

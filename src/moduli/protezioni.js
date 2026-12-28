@@ -20,6 +20,8 @@ export default bot => {
   bot.ammonisci = async (chat, id, motivo, da = 'bot') => {
     const c = bot.chat(chat), w = bot.membro(chat, id)
     w.warn = w.warn.filter(x => Date.now() - x.t < 30 * 864e5); w.warn.push({ t: Date.now(), motivo, da })
+    /* un admin non si caccia da solo con gli avvertimenti: va in muto per un'ora */
+    if (w.warn.length >= c.maxwarn && bot.ioAdmin(chat) && bot.isAdmin(chat, id) && !bot.isOwner(id)) { w.warn = []; (c.muti ??= {})[id] = Date.now() + 36e5; bot.db.tocca('chat', chat); return bot.manda(chat, `🔇 ${tag(id)}, ${c.maxwarn} avvertimenti su ${c.maxwarn}: un’ora di silenzio, anche se è admin.\n📝 ${motivo}`, { menziona: [id] }) }
     if (w.warn.length >= c.maxwarn && bot.ioAdmin(chat) && !bot.isAdmin(chat, id)) {
       if (await bot.chiedePermesso(chat, da, id, 'kick', `${c.maxwarn} avvertimenti su ${c.maxwarn}. ${motivo}`)) { w.warn.pop(); return }
       w.warn = []; await bot.azione(chat, id, 'remove'); bot.log('espulso', `${bot.nome(id)}: ${motivo}`)
