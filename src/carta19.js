@@ -1,13 +1,13 @@
 // Il menu come un manifesto della sagra: colori fluorescenti, scritte enormi, e al posto dei cantanti ci siete voi.
 // Il carattere è Anton (licenza OFL, media/anton-OFL.txt): è dentro al bot, così si vede uguale su ogni computer.
-import { fileURLToPath } from 'node:url'
-const ANTON = fileURLToPath(new URL('../media/anton.ttf', import.meta.url)), W = 1080, H = 1350
+import { anton } from './risorse.js'
+const W = 1080, H = 1350
 /* le tinte sfumano una nell'altra come nei manifesti veri */
 export const TINTE = [['#fff000', '#ff7a00', '#ff1f7a'], ['#3dff4e', '#fff000', '#ff7a00'], ['#ff4fa3', '#ffe600', '#2ee6ff'], ['#fff000', '#7cff3a', '#19d3ff']]
 export const manifesto = ({ S, tondo, esc, adatta, FONT }) => {
   /** una riga alta e larga quanto serve: si allunga un po' come sui manifesti, ma non si deforma troppo */
   const scritta = async (t, w, h, col = '#000') => {
-    const s = await S(); let b; try { b = await s({ text: { text: `<span foreground="${col}">${esc(t)}</span>`, font: 'Anton 60', fontfile: ANTON, rgba: true, dpi: 300 } }).png().toBuffer() } catch { const px = adatta(t, 1800, 240); b = await s(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="300"><text x="10" y="230" font-family="${FONT}" font-size="${px}" font-weight="900" fill="${col}">${esc(t)}</text></svg>`)).png().toBuffer() }
+    const s = await S(); let b; try { b = await s({ text: { text: `<span foreground="${col}">${esc(t)}</span>`, font: 'Anton 60', fontfile: anton(), rgba: true, dpi: 300 } }).png().toBuffer() } catch { const px = adatta(t, 1800, 240); b = await s(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1900" height="300"><text x="10" y="230" font-family="${FONT}" font-size="${px}" font-weight="900" fill="${col}">${esc(t)}</text></svg>`)).png().toBuffer() }
     b = await s(b).trim().png().toBuffer(); const m = await s(b).metadata(), k = Math.min(w / m.width, h / m.height); let x = m.width * k, y = m.height * k; if (y < h) y = Math.min(h, y * 1.45); else if (x < w) x = Math.min(w, x * 1.12)
     return { input: await s(b).resize(Math.round(x), Math.round(y), { fit: 'fill' }).png().toBuffer(), w: Math.round(x), h: Math.round(y) }
   }

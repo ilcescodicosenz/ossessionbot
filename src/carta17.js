@@ -1,6 +1,6 @@
 // Le vostre facce che si muovono: abbracci, gavettoni, inseguimenti. Poi timbri, cartelli, faccine mischiate e foto scontornate.
 // Le faccine del mischia-emoji sono di Twemoji (jdecked/twemoji), licenza CC-BY 4.0.
-import { readFileSync } from 'node:fs'
+import { FACCINE } from './risorse.js'
 const L = 384, G = Math.PI * 2
 export default ({ S, tondo, esc, puro, adatta, FONT }) => {
   const svg = (w, h, x) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" font-family="${FONT}">${x}</svg>`), sin = t => Math.sin(G * t), cos = t => Math.cos(G * t), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), dolce = x => (x = clamp(x), x * x * (3 - 2 * x)), colpo = (t, a, b) => clamp((t - a) / (b - a)), va = (a, b, k) => a + (b - a) * k
@@ -42,7 +42,7 @@ export default ({ S, tondo, esc, puro, adatta, FONT }) => {
   const scritte = (t, n) => { const r = ['']; for (const w of puro(t).split(' ')) (r.at(-1) + ' ' + w).trim().length > n && r.at(-1) ? r.push(w) : r[r.length - 1] = (r.at(-1) + ' ' + w).trim(); return r }
   const quadra = async (foto, w, h = w, id, nome) => { const s = await S(); if (foto) try { return await s(foto, { limitInputPixels: 5e7 }).rotate().resize(w, h, { fit: 'cover', position: 'attention' }).flatten({ background: '#fff' }).png().toBuffer() } catch { /* foto rovinata: si disegna l'iniziale */ } return s(svg(w, h, `<rect width="${w}" height="${h}" fill="#22314a"/>`)).composite([{ input: await tondo(null, Math.round(Math.min(w, h) * .7), id, nome) }]).png().toBuffer() }
   const jpg = async (w, h, x, sotto) => { const s = await S(), c = sotto ? s(sotto) : s({ create: { width: w, height: h, channels: 3, background: '#fff' } }); return c.composite([{ input: svg(w, h, x) }]).flatten({ background: '#fff' }).jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toBuffer() }
-  let FAC; const facce = () => FAC ??= JSON.parse(readFileSync(new URL('../media/faccine.json', import.meta.url)))
+  const facce = () => FACCINE
   return {
     gesti: Object.keys(SCENE),
     /** sticker animato con le facce vere: a e b sono { id, nome, foto } */

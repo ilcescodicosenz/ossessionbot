@@ -9,7 +9,7 @@ const ALTRI = { banna: 'ban', caccia: 'kick' }
 const PERICOLO = new Set(['azzera', 'lascia', 'spegni', 'riavvia', 'chiuso', 'addowner', 'delowner', 'nuovolink', 'tornaindietro', 'trasloco', 'copiaimpostazioni', 'annuncio', 'community', 'soloio', 'bloccabuio', 'zittoovunque', 'aggiorna', 'clear', 'addmoney', 'spengo', 'blocca', 'privato', 'nomegruppo', 'fotogruppo', 'fotobot', 'nomebot', 'prefisso', 'puliscicommunity', 'inattivi', 'proteggi'])
 const PRIVATI = new Set(['trucchi', 'vinco', 'dritte', 'chiaveia'])
 /* parole di tutti i giorni che sono anche comandi: «bot amore mio» è un saluto, non un ordine */
-const COMUNI = new Set('come bot ia ai gpt cesco chi che cosa amore odio storia vero numero parola voce testo luogo mano fine carta stai mossa re basta scusa bene grazie allora sono sei ti mi il la un una perche quando dove quanto quanta secondo dimmi fammi senti sai puoi vai dai oggi ieri domani si no regalo bio verita famiglia guarda leggi errore boh idea ultimo sfida pace mai info fuori animale'.split(' '))
+export const COMUNI = new Set('come bot ia ai gpt cesco chi che cosa amore odio storia vero numero parola voce testo luogo mano fine carta stai mossa re basta scusa bene grazie allora sono sei ti mi il la un una perche quando dove quanto quanta secondo dimmi fammi senti sai puoi vai dai oggi ieri domani si no regalo bio verita famiglia guarda leggi errore boh idea ultimo sfida pace mai info fuori animale'.split(' '))
 export default bot => {
   const attesa = new Map()
   bot.isFondatore = id => bot.isOwner(id) && bot.cfg.fondatori.includes(bot.numero(id))

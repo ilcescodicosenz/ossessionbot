@@ -301,6 +301,7 @@ export class Bot {
       /* sbagliato di una lettera sola e comando innocuo: si capisce e si fa */
       if (v && v[0] === 1 && nome.length > 4) { const k = this.alias.get(v[1]); if (!k.admin && !k.owner && !['soldi', 'relazioni'].includes(k.cat) && !/^(cancella|annulla|dimentica|lascia)/.test(k.nome)) { m.testo = this.cfg.prefisso + v[1] + corpo.slice(parola.length); return this.esegui(m) } }
       if (m.gruppo && !(v && v[0] <= (nome.length > 6 ? 2 : 1))) return m.reagisci('❓')
+      if (v && v[0] <= (nome.length > 6 ? 2 : 1) && this.proponi) { const k = this.alias.get(v[1]); return this.proponi(m, k, corpo.slice(parola.length).trim()) }
       return m.rispondi(v && v[0] <= (nome.length > 6 ? 2 : 1) ? `🤔 Forse volevi *${this.cfg.prefisso}${v[1]}*?` : `❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
     }
     const ora = Date.now()
