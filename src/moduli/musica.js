@@ -36,19 +36,10 @@ const formattaDurata = sec => {
   return `${m}:${String(r).padStart(2, '0')}`
 }
 
-const creaCard = ({ titolo, artista, durata, url, spotifyUrl, fonte }) => [
-  '╔══════════════════════╗',
-  '  ✦ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗣𝗟𝗔𝗬𝗘𝗥 ✦',
-  '╚══════════════════════╝',
-  '',
-  `▸ *Brano:* ${taglia(titolo || 'Sconosciuto', 70)}`,
-  `▸ *Artista:* ${taglia(artista || 'Artista', 50)}`,
-  `▸ *Durata:* ${durata || '—'}`,
-  `▸ *Fonte:* ${fonte} • Audio HQ`,
-  '',
-  '▰▰▰▰▰▰▰▰▰▰  [ 𝗛𝗤 • 𝗟𝗜𝗩𝗘 ]',
-  spotifyUrl ? `🟢 Spotify: ${spotifyUrl}` : '',
-  url ? `🔗 ${url}` : ''
+const creaCard = ({ titolo, artista, durata, url, spotifyUrl }) => [
+  `${spotifyUrl ? '🟢' : '🎧'} *${taglia(titolo || 'Sconosciuto', 75)}*`,
+  `👤 ${taglia(artista || 'Artista', 50)}${durata && durata !== '—' ? `  •  ⏱ ${durata}` : ''}`,
+  spotifyUrl ? `🔗 ${spotifyUrl}` : (url ? `🔗 ${url}` : '')
 ].filter(Boolean).join('\n')
 
 async function risolviSpotify(urlIniziale) {
@@ -290,12 +281,12 @@ export default bot => {
 
   // COMANDO .play (ricerca per titolo)
   const handlerPlay = async m => {
-    if (!m.resto) stop(`🎵 Scrivi un titolo, es:\n*${bot.cfg.prefisso}play Ozuna Dile Que Tu Me Quieres*`)
+    if (!m.resto) stop(`🎧 Scrivi un titolo, es:\n*${bot.cfg.prefisso}play Ozuna Dile Que Tu Me Quieres*`)
 
     const query = taglia(m.resto.trim(), 120)
-    await m.rispondi(`⚡ *OSSESSION PLAYER*\n▸ Ricerca in corso: *${query}*\n▱▱▱▱▱▱▱▱▱▱  [ 𝗦𝗖𝗔𝗡... ]`)
-
     const fallbackUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+    await m.rispondi(`🎧 *${query}*\n🔗 ${fallbackUrl}\n\n⏳ Caricamento audio...`)
+
     const errori = []
     const segnaErrore = err => { errori.push(err) }
 
@@ -361,16 +352,18 @@ export default bot => {
     }
 
     const dettaglio = errori.length ? `\n\n_Log:_ ${errori.join(' | ')}` : ''
-    await m.rispondi(`╔══════════════════════╗\n  ✦ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗢𝗙𝗙𝗟𝗜𝗡𝗘 ✦\n╚══════════════════════╝\n\n▸ Nessuna fonte ha restituito il brano intero.\n🔗 ${fallbackUrl}${dettaglio}`)
+    await m.rispondi(`⚠️ Impossibile scaricare l'audio di *${query}*.\n🔗 ${fallbackUrl}${dettaglio}`)
   }
 
-  // COMANDO .spotify (dedicato ai link Spotify)
+  // COMANDO .sp / .playsp (dedicato ai link Spotify)
   const handlerSpotify = async m => {
     const matchSpotify = m.resto?.trim().match(SPOTIFY_URL_RE)
-    if (!matchSpotify) stop(`🟢 Incolla un link di una traccia Spotify, es:\n*${bot.cfg.prefisso}spotify https://open.spotify.com/track/...*\nPer cercare per titolo usa *${bot.cfg.prefisso}play*`)
+    if (!matchSpotify) stop(`🟢 Incolla un link di una traccia Spotify, es:\n*${bot.cfg.prefisso}sp https://open.spotify.com/track/...*\nPer cercare per titolo usa *${bot.cfg.prefisso}play*`)
 
-    await m.rispondi(`🟢 *OSSESSION PLAYER • SPOTIFY*\n▸ Lettura link Spotify in corso...\n▱▱▱▱▱▱▱▱▱▱  [ 𝗦𝗖𝗔𝗡... ]`)
-    const spotifyInfo = await risolviSpotify(matchSpotify[0])
+    const linkIniziale = matchSpotify[0]
+    await m.rispondi(`🟢 *Spotify*\n🔗 ${linkIniziale}\n\n⏳ Caricamento audio...`)
+
+    const spotifyInfo = await risolviSpotify(linkIniziale)
     if (!spotifyInfo) {
       stop('⚠️ Non sono riuscito a leggere questo link Spotify. Controlla che sia un link di un brano valido.')
     }
@@ -421,7 +414,7 @@ export default bot => {
     }
 
     const dettaglio = errori.length ? `\n\n_Log:_ ${errori.join(' | ')}` : ''
-    await m.rispondi(`╔══════════════════════╗\n  ✦ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗢𝗙𝗙𝗟𝗜𝗡𝗘 ✦\n╚══════════════════════╝\n\n▸ Ho letto *${query}*, ma nessuna fonte ha restituito il brano intero.\n🟢 ${spotifyInfo.spotifyUrl}\n🔗 ${fallbackUrl}${dettaglio}`)
+    await m.rispondi(`⚠️ Ho letto *${query}*, ma non sono riuscito a scaricare l'audio.\n🟢 ${spotifyInfo.spotifyUrl}\n🔗 ${fallbackUrl}${dettaglio}`)
   }
 
   if (bot.comandi.has('play')) {
@@ -436,17 +429,7 @@ export default bot => {
     bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia player card con copertina e audio intero', uso: 'artista titolo' }, handlerPlay)
   }
 
-  if (bot.comandi.has('spotify')) {
-    const vecchio = bot.comandi.get('spotify')
-    vecchio.desc = 'Invia player card con copertina e audio intero da link Spotify'
-    vecchio.uso = 'link Spotify'
-    vecchio.admin = 0
-    vecchio.owner = 0
-    vecchio.capo = 0
-    vecchio.fai = handlerSpotify
-  } else {
-    bot.cmd(['spotify'], { cat: 'musica', pausa: 15, desc: 'Invia player card con copertina e audio intero da link Spotify', uso: 'link Spotify' }, handlerSpotify)
-  }
+  bot.cmd(['sp', 'playsp'], { cat: 'musica', pausa: 15, desc: 'Invia player card con copertina e audio intero da link Spotify', uso: 'link Spotify' }, handlerSpotify)
 
   bot.cmd(['playlibera'], { cat: 'musica', pausa: 15, desc: 'Cerca e invia un brano intero con licenza Creative Commons', uso: 'artista titolo' }, async m => {
     if (!m.resto) stop(`🎵 Scrivi artista e titolo. Esempio: *${bot.cfg.prefisso}playlibera artista titolo*`)
