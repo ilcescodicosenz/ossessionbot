@@ -5,7 +5,7 @@ export const NEON = { rosa: '#ff2fa8', azzurro: '#22c8ff', verde: '#39ff6a', ara
 export const tintaNeon = i => { const k = Object.keys(NEON); let h = 7; for (const c of String(i)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return NEON[k[h % k.length]] }
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))
 export const insegne = ({ S, esc, puro, adatta, FONT }) => {
-  let muri = new Map(); const larghe = new Map()
+  let muri = new Map()
   /* i mattoni: tutti un po' diversi, illuminati dal colore dell'insegna */
   const muro = async (col, forza = 1) => {
     const k = col + forza; if (muri.has(k)) return muri.get(k); let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647, m = []; for (let y = 0, j = 0; y < H; y += 44, j++) for (let x = -(j % 2) * 52; x < W; x += 104) { const v = 22 + Math.round(r() * 16); m.push(`<rect x="${x + 2}" y="${y + 2}" width="100" height="40" rx="3" fill="rgb(${v + 14},${v},${v})"/>`) }
@@ -27,8 +27,6 @@ export const insegne = ({ S, esc, puro, adatta, FONT }) => {
   }
   return {
     async insegna({ testo, col, sotto }) { const { accesa } = await strati(testo, col, sotto); return (await S())(accesa).jpeg({ quality: 88 }).toBuffer() },
-    /** la testata del menu: solo la striscia con la scritta */
-    async insegnaLarga({ testo, col }) { const k = testo + col; if (larghe.has(k)) return larghe.get(k); const { accesa } = await strati(testo.split(/\s+/)[0], col), f = await (await S())(accesa).extract({ left: 0, top: 215, width: W, height: 390 }).jpeg({ quality: 88 }).toBuffer(); if (larghe.size > 20) larghe.clear(); larghe.set(k, f); return f },
     /** i due fotogrammi per il video che si accende */
     async insegnaScena({ testo, col, sotto }) { const { accesa, spenta } = await strati(testo, col, sotto), s = await S(); return { fondo: await s(spenta).jpeg({ quality: 90 }).toBuffer(), accesa } },
     /** il muro delle firme: [{ nome, col }], i primi più grandi */
