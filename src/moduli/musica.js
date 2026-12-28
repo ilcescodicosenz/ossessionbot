@@ -161,7 +161,11 @@ export default bot => {
         '-f', 'bestaudio[ext=m4a]/bestaudio'
       ]
       if (ffmpegExe !== 'ffmpeg') args.push('--ffmpeg-location', path.dirname(ffmpegExe))
-      if (denoExe) args.push('--js-runtimes', `deno:${denoExe}`)
+      if (denoExe) {
+        args.push('--js-runtimes', `deno:${denoExe}`)
+      } else {
+        args.push('--js-runtimes', 'node')
+      }
       args.push('-o', outTemplate, `${fonte}:${query}`)
 
       await run(ytDlpExe, args, { timeout: timeoutMs, windowsHide: true, maxBuffer: 10 * 1024 * 1024 })
