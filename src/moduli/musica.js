@@ -64,18 +64,6 @@ async function risolviSpotify(urlIniziale) {
   }
 }
 
-async function scaricaImmagine(url) {
-  if (!url || !/^https?:\/\//i.test(url)) return null
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) })
-    if (!res.ok) return null
-    const tipo = (res.headers.get('content-type') || '').toLowerCase()
-    if (!tipo.startsWith('image/')) return null
-    const buf = Buffer.from(await res.arrayBuffer())
-    return buf.length && buf.length <= 5 * 1024 * 1024 ? buf : null
-  } catch { return null }
-}
-
 async function leggiAudio(risposta, limite = LIMITE_AUDIO) {
   if (!risposta.ok || !risposta.body) return null
   const tipo = risposta.headers.get('content-type') || ''
@@ -191,10 +179,22 @@ export default bot => {
       if (!file) return null
 
       let info = {}
-      const infoFile = files.find(f => f.endsWith('.info.json'))
-      if (infoFile) {
-        try { info = JSON.parse(await fs.readFile(path.join(dir, infoFile), 'utf8')) } catch {}
+      const infoFiles = files.filter(f => f.endsWith('.info.json'))
+      for (const f of infoFiles) {
+        try {
+          const parsed = JSON.parse(await fs.readFile(path.join(dir, f), 'utf8'))
+          const voce = parsed?.entries?.[0] || parsed
+          if (voce?.id && !String(voce.webpage_url || '').startsWith('ytsearch')) {
+            info = voce
+            break
+          }
+          if (!info.title && voce?.title) info = voce
+        } catch {}
       }
+
+      const realUrl = (info.webpage_url && /^https?:\/\//i.test(info.webpage_url))
+        ? info.webpage_url
+        : (info.id && nomeFonte.includes('YouTube') ? `https://www.youtube.com/watch?v=${info.id}` : '')
 
       const inputPath = path.join(dir, file)
       const isM4a = /\.m4a$/i.test(file)
@@ -220,7 +220,7 @@ export default bot => {
           titolo: info.track || info.title || query,
           artista: info.artist || info.uploader || info.channel || 'Artista',
           durata: info.duration_string || formattaDurata(info.duration),
-          url: info.webpage_url || '',
+          url: realUrl,
           copertina: info.thumbnail || '',
           fonte: nomeFonte
         }
@@ -261,16 +261,10 @@ export default bot => {
     const meta = {
       ...res.meta,
       titolo: spotifyInfo?.titolo || res.meta.titolo,
-      copertina: spotifyInfo?.copertina || res.meta.copertina,
       spotifyUrl: spotifyInfo?.spotifyUrl || ''
     }
     const card = creaCard(meta)
-    const img = await scaricaImmagine(meta.copertina)
-    if (img) {
-      await m.scrivi({ image: img, caption: card })
-    } else {
-      await m.rispondi(card)
-    }
+    await m.rispondi(card)
     await m.scrivi({
       audio,
       mimetype: res.mimetype || 'audio/ogg; codecs=opus',
@@ -419,17 +413,17 @@ export default bot => {
 
   if (bot.comandi.has('play')) {
     const vecchio = bot.comandi.get('play')
-    vecchio.desc = 'Invia player card con copertina e audio intero'
+    vecchio.desc = 'Invia player card con link YouTube e audio intero'
     vecchio.uso = 'artista titolo'
     vecchio.admin = 0
     vecchio.owner = 0
     vecchio.capo = 0
     vecchio.fai = handlerPlay
   } else {
-    bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia player card con copertina e audio intero', uso: 'artista titolo' }, handlerPlay)
+    bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Invia player card con link YouTube e audio intero', uso: 'artista titolo' }, handlerPlay)
   }
 
-  bot.cmd(['sp', 'playsp'], { cat: 'musica', pausa: 15, desc: 'Invia player card con copertina e audio intero da link Spotify', uso: 'link Spotify' }, handlerSpotify)
+  bot.cmd(['sp', 'playsp'], { cat: 'musica', pausa: 15, desc: 'Invia player card con link Spotify e audio intero da link Spotify', uso: 'link Spotify' }, handlerSpotify)
 
   bot.cmd(['playlibera'], { cat: 'musica', pausa: 15, desc: 'Cerca e invia un brano intero con licenza Creative Commons', uso: 'artista titolo' }, async m => {
     if (!m.resto) stop(`🎵 Scrivi artista e titolo. Esempio: *${bot.cfg.prefisso}playlibera artista titolo*`)
