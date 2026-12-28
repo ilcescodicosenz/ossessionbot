@@ -41,8 +41,8 @@ export default bot => {
     })
   }
   const cp = avvolgi('poker', (m, solo) => m.gruppo && !m.arg.length ? poker(m) : solo(m)); Object.assign(cp, { desc: 'Poker con gli altri. Con una puntata giochi contro il bot', uso: '' }); anche(cp, ['holdem', 'texas', 'tavolopoker'])
-  bot.cmd(['mano', 'miecarte', 'lemiecarte'], { cat: 'soldi', pausa: 2, desc: 'In privato: le tue due carte del poker' }, async m => {
-    if (m.gruppo) stop('🤫 Le carte si guardano in privato, non qui: se le chiedi nel gruppo le vedono tutti. Usa il link che ho mandato.'); let x = null; for (const [c, t] of tavoli) { const y = t.g.vivo() && t.carte(m.chi); if (y) x = { ...y, c } } if (!x) stop(`🃏 Adesso non hai carte in mano. Si comincia nel gruppo con *${P()}poker*.`); if (x.via) stop('🏳️ In questa mano hai lasciato. Aspetta la prossima.')
+  bot.cmd(['mano', 'miecarte', 'lemiecarte'], { cat: 'soldi', pausa: 2, desc: 'In privato: le tue carte di poker o briscola' }, async m => {
+    if (m.gruppo) stop('🤫 Le carte si guardano in privato, non qui: se le chiedi nel gruppo le vedono tutti. Usa il link che ho mandato.'); for (const f of bot.maniSegrete || []) { const y = await f(m.chi); if (y) { const i = await y.img?.catch?.(() => null); if (i) await m.rispondi({ image: i }).catch(() => { }); const k = await m.scrivi(y.testo); if (k?.key) y.salva?.(m.chat, k.key); return } } let x = null; for (const [c, t] of tavoli) { const y = t.g.vivo() && t.carte(m.chi); if (y) x = { ...y, c } } if (!x) stop(`🃏 Adesso non hai carte in mano. Si comincia nel gruppo con *${P()}poker*.`); if (x.via) stop('🏳️ In questa mano hai lasciato. Aspetta la prossima.')
     const n = x.comuni.length ? NOMI[valuta([...x.mano, ...x.comuni])[0]] : x.mano[0].v === x.mano[1].v ? 'Hai già una coppia' : 'Le tue carte', i = await bot.carta?.pokerMano(x.mano, x.comuni, x.comuni.length ? `Per ora hai: ${n}` : n).catch(() => null), t = `🤫 *${scritta(x.mano)}*${x.comuni.length ? `\nIn tavola: ${scritta(x.comuni)}\nPer ora hai: *${n}*` : ''}\n\nTorna nel gruppo e gioca lì.`; return m.rispondi(i ? { image: i, caption: t } : t)
   })
 
