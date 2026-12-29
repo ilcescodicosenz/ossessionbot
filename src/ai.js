@@ -90,10 +90,10 @@ export class Ai {
     if (extra && !solo) { const { miei, vivi } = this.scorta(); if (miei.length > 1 && vivi.length < 2) { const e = Error('IA tenuta da parte per chi parla al bot'); e.piena = true; throw e } }
     /* le frasi che dice di sua iniziativa le chiede prima a Google, che regala più richieste: così Groq resta libero per chi gli parla */
     const ordine = solo ? [solo] : this.chiavi(), pronto = k => SERVIZI[k].libero ? 2 : this.finito(k) ? 1 : 0; ordine.sort((a, b) => pronto(a) - pronto(b)); if ((extra || meglio) && ordine.includes('gemini')) ordine.sort((a, b) => (b === 'gemini') - (a === 'gemini'))
-    const lumaca = s => (this.tempi?.[s] || 0) > 8000 ? 1 : 0; if (voce && !solo) ordine.sort((a, b) => pronto(a) - pronto(b) || lumaca(a) - lumaca(b))
+    const lumaca = s => (this.tempi?.[s] || 0) > 8000 ? 1 : 0; if (voce && !solo && !extra) ordine.sort((a, b) => pronto(a) - pronto(b) || lumaca(a) - lumaca(b))
     const inizio = Date.now()
     for (const s of ordine) {
-      if (voce && Date.now() - inizio > (this.attesaMax ?? 30000)) break // in chat, dopo mezzo minuto è meglio una frase pronta
+      if (voce && !extra && Date.now() - inizio > (this.attesaMax ?? 45000)) break // a chi aspetta, dopo tre quarti di minuto è meglio una frase pronta
       if (foto && !SERVIZI[s].occhi) continue
       if (SERVIZI[s].libero && !rete && !solo) continue // solo per chi parla al bot: i messaggi del gruppo lì non ci vanno
       if (extra && SERVIZI[s].poche) continue // chi regala poche risposte le tiene per chi parla al bot
@@ -107,15 +107,15 @@ export class Ai {
         const k = s + '|' + model, q = this.resto[k]; if (this.fermo[k] > Date.now()) continue
         if (extra && q?.n < 20 && Date.now() - q.t < 36e5) continue // le ultime richieste del giorno restano per chi parla al bot
         try {
-          const pensa = !this.semplici.has(k) && (s === 'groq' && /gpt-oss/.test(model) || s === 'gemini' && /flash|pro/.test(model) || s === 'nvidia' && /nemotron|glm|qwen/.test(model)), t1 = Date.now(), manda = poco => this._http(s, '/chat/completions', { method: 'POST', modello: model, tempo: voce ? 18000 : 30000, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages: ms, max_tokens: max + (s === 'gemini' || SERVIZI[s].largo ? 2500 : 600), temperature: caldo, ...SERVIZI[s].corpo, ...(poco ? s === 'nvidia' ? { chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: 'low' } : {}) }) })
+          const pensa = !this.semplici.has(k) && (s === 'groq' && /gpt-oss/.test(model) || s === 'gemini' && /flash|pro/.test(model) || s === 'nvidia' && /nemotron|glm|qwen/.test(model)), t1 = Date.now(), manda = poco => this._http(s, '/chat/completions', { method: 'POST', modello: model, tempo: 30000, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages: ms, max_tokens: max + (s === 'gemini' || SERVIZI[s].largo ? 2500 : 600), temperature: caldo, ...SERVIZI[s].corpo, ...(poco ? s === 'nvidia' ? { chat_template_kwargs: { enable_thinking: false } } : { reasoning_effort: 'low' } : {}) }) })
           const r = await manda(pensa).catch(e => { if (!pensa || e.stato !== 400) throw e; this.semplici.add(k); return manda(false) }) // qualche modello non accetta quell'opzione
           const t = r.choices?.[0]?.message?.content?.replace(/<(think|thought)>[\s\S]*?(<\/\1>|$)/g, '').trim()
           if (!t) throw Error(SERVIZI[s].nome + ': risposta vuota')
           this.segnaTempo(s, Date.now() - t1); delete this.colpi?.[k]; if (this.bot.db) { this.segnaUso(s); this.segnaPerche(messaggi, t, extra); this.guarda?.() }
           return t.replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#+\s*(.+)$/gm, '*$1*')
         } catch (e) {
-          ultimo = e; const lento = /timeout|aborted/i.test(e.message), tutto = e.stato === 401 || !e.stato && !lento && !/risposta vuota/.test(e.message); this.fermo[tutto ? s : k] = Date.now() + (lento ? 12e4 : this.pausa(e, k)); if (e.stato === 401) (this.guasti ??= {})[s] = Date.now() + 36e5; this.guarda?.(); if (lento) this.segnaTempo(s, 30000); if (lento && voce && s !== 'locale') this.fermo[s] = Math.max(this.fermo[s] || 0, Date.now() + 12e4)
-          this.bot.log('ia', `${e.message} (${model}), provo il prossimo`); if (tutto || lento && voce) break // nel gruppo non si aspettano minuti: un sito lento si salta tutto
+          ultimo = e; const lento = /timeout|aborted/i.test(e.message), tutto = e.stato === 401 || !e.stato && !lento && !/risposta vuota/.test(e.message); this.fermo[tutto ? s : k] = Date.now() + (lento ? 12e4 : this.pausa(e, k)); if (e.stato === 401) (this.guasti ??= {})[s] = Date.now() + 36e5; this.guarda?.(); if (lento) this.segnaTempo(s, 30000); if (lento && voce && !extra && s !== 'locale') this.fermo[s] = Math.max(this.fermo[s] || 0, Date.now() + 12e4)
+          this.bot.log('ia', `${e.message} (${model}), provo il prossimo`); if (tutto || lento && voce && !extra) break // nel gruppo non si aspettano minuti: un sito lento si salta tutto
         }
       }
     }

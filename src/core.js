@@ -37,7 +37,7 @@ export const INTERRUTTORI = {
   livelli: ['Annuncia quando qualcuno sale di livello', true],
   giochi: ['Giochi ed economia', true],
   divertimento: ['Comandi scherzosi', true],
-  animatore: ['Il bot partecipa alla chat da solo e la riaccende quando si spegne', false],
+  animatore: ['Il bot partecipa alla chat da solo e la riaccende quando si spegne', true],
   serate: ['Ogni giorno un comando da provare e alle 21:30 un gioco che parte da solo', false],
   domanda: ['Ogni giorno una domanda per far parlare il gruppo', false],
   compleanni: ['Auguri automatici', true],
@@ -83,7 +83,7 @@ export class Bot {
 
   utente(id) { return this.db.doc('utente', this.id(id), BASE_UTENTE) }
   membro(chat, id) { return this.db.doc('membro', chat + '|' + this.id(id), BASE_MEMBRO) }
-  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.conInterprete) { c.conInterprete = 1; c.on.interprete = !!c.on.animatore } if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } return c }
+  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.conInterprete) { c.conInterprete = 1; c.on.interprete = !!c.on.animatore } if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } /* Cesco lo vuole vivo in tutti i gruppi: acceso una volta dappertutto, poi chi non lo vuole lo spegne con .animatore off */ if (!c.parlaOvunque) { c.parlaOvunque = 1; c.on.animatore = true; if (!c.anima || c.anima === 'medio') c.anima = 'sempre' } return c }
   /** i messaggi che partono da soli: solo dove un admin li ha accesi, mai nelle bacheche delle community */
   daSolo(id, k) { const c = this.chat(id), g = this.gruppi.get(id); return !!(c.on[k] && !c.spento && !c.on.modoadmin && g && !this.bacheca(id) && !g.announce) }
   nome(id) { const u = this.db.leggi('utente', this.id(id)); return u?.profilo?.nome || u?.nome || (this.numero(id) ? '+' + this.numero(id).slice(0, -4) + '••••' : 'utente') }
