@@ -1944,6 +1944,14 @@ await T('IA nuove: Requesty solo gratis, Kilo senza chiave, Gemma con la chiave 
     giu = ''; testo = 'ok'; bot.cfg.ia = {}; zero(); ha(await di(10, '.chiaveia sambanova', { dm: 1 }), /SambaNova\* non è più gratis[\s\S]*AGGIUNGIAMO/); ha(await di(10, '.chiaveia requesty', { dm: 1 }), /app\.requesty\.ai\/api-keys[\s\S]*rqsty-sk-/)
   } finally { globalThis.fetch = pf; bot.cfg.ia = cfgIa; a.liberi = lib; a.locale = loc; zero() }
 })
+await T('chiave NVIDIA: salta i modelli ritirati, e se sono tutti chiusi lo spiega', async () => {
+  const pf = globalThis.fetch, ia = structuredClone(cfg.ia), sv = bot.salvaCfg, a = bot.ai, k = 'nvapi-' + 'f'.repeat(40), D = t => { bot.cd.clear(); bot.flood.clear(); a.riparti('nvidia'); return di(10, t, { dm: 1 }) }; let buono = 'nvidia/nemotron-3-ultra-550b-a55b'; const v = []; bot.salvaCfg = () => { }; cfg.ia = { groq: 'a', gemini: 'a', zai: 'a', openrouter: 'a' }
+  try {
+    globalThis.fetch = async (u, o) => { if (/models$/.test(String(u))) return Response.json({ data: ['openai/gpt-oss-120b', 'google/gemma-4-31b-it', 'mistralai/mistral-large-4-1t-a52b', 'z-ai/glm-5.3-flash', 'nvidia/nemotron-3-ultra-550b-a55b', 'nvidia/nemotron-3.5-content-safety', 'nvidia/nemotron-3.5-bolt-e4b'].map(id => ({ id })) }); const m = JSON.parse(o.body).model; v.push(m); return m === buono ? Response.json({ choices: [{ message: { content: 'ok' } }] }) : new Response('', { status: v.length % 2 ? 410 : 404 }) }
+    for (buono of ['nvidia/nemotron-3-ultra-550b-a55b', 'nvidia/nemotron-3.5-bolt-e4b', 'google/gemma-4-31b-it']) { cfg.ia.nvidia = ''; ha(await D('.chiaveia ' + k), /IA ACCESA\* con NVIDIA/); assert.equal(cfg.ia.nvidia, k); assert.equal(v.at(-1), buono) }
+    assert(!v.some(x => /safety/.test(x))); buono = ''; cfg.ia.nvidia = ''; const t = await D('.chiaveia ' + k); ha(t, /nessuno dei suoi modelli risponde[\s\S]*conti nuovi[\s\S]*chiaveia salta/); assert(!cfg.ia.nvidia)
+  } finally { globalThis.fetch = pf; cfg.ia = ia; bot.salvaCfg = sv; a.riparti('nvidia') }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
