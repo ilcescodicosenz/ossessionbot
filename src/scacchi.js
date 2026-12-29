@@ -3,7 +3,7 @@ const VAI = { c: [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], 
 VAI.d = VAI.r = [...VAI.t, ...VAI.a]
 const bianco = p => p !== '.' && p === p.toUpperCase()
 export const nuova = () => ({ b: 'tcadractpppppppp' + '.'.repeat(32) + 'PPPPPPPPTCADRACT', w: true, arr: 'RDrd', ep: -1 })
-const attaccata = (b, q, daBianco) => {
+export const attaccata = (b, q, daBianco) => {
   const x = q % 8, y = q >> 3, mio = (X, Y, t) => { if (X < 0 || Y < 0 || X > 7 || Y > 7) return false; const p = b[Y * 8 + X]; return p.toLowerCase() === t && bianco(p) === daBianco && p !== '.' }
   const v = daBianco ? 1 : -1; if (mio(x - 1, y + v, 'p') || mio(x + 1, y + v, 'p')) return true
   if (VAI.c.some(([i, j]) => mio(x + i, y + j, 'c')) || VAI.r.some(([i, j]) => mio(x + i, y + j, 'r'))) return true
@@ -41,9 +41,9 @@ export function migliore(s, ms = 700) {
     if (Date.now() > fine) throw BASTA; let l = mosse(z); if (!l.length) return scacco(z) ? -1e5 - d : 0; if (d <= 0) { const v = voto(z); if (v >= be || d < -3) return v; al = Math.max(al, v); l = l.filter(([, a]) => z.b[a] !== '.'); if (!l.length) return v } l.sort((x, y) => peso(y, z.b) - peso(x, z.b))
     let m = d <= 0 ? al : -1e9; for (const [da, a] of l) { const v = -cerca(muovi(z, da, a), d - 1, -be, -al, giu + 1); if (v > m) m = v; if (m > al) al = m; if (al >= be) break } return m
   }
-  let l = mosse(s).sort((x, y) => peso(y, s.b) - peso(x, s.b)); if (!l.length) return null; let top = l[0]
-  try { for (let d = 0; d < 5; d++) { let al = -1e9; const r = []; for (const x of l) { const v = -cerca(muovi(s, ...x), d, -1e9, -al, 1); r.push([v, x]); if (v > al) al = v } r.sort((x, y) => y[0] - x[0]); l = r.map(x => x[1]); top = l[0]; if (r[0][0] > 9e4) break } } catch (e) { if (e !== BASTA) throw e }
-  const n = muovi(s, ...top), sc = scacco(n); return { da: top[0], a: top[1], scacco: sc, matto: sc && !mosse(n).length, mangia: s.b[top[1]] !== '.' || top[1] === s.ep && s.b[top[0]].toLowerCase() === 'p' }
+  let l = mosse(s).sort((x, y) => peso(y, s.b) - peso(x, s.b)); if (!l.length) return null; let top = l[0], vale = 0
+  try { for (let d = 0; d < 5; d++) { let al = -1e9; const r = []; for (const x of l) { const v = -cerca(muovi(s, ...x), d, -1e9, -al, 1); r.push([v, x]); if (v > al) al = v } r.sort((x, y) => y[0] - x[0]); l = r.map(x => x[1]); top = l[0]; vale = r[0][0]; if (r[0][0] > 9e4) break } } catch (e) { if (e !== BASTA) throw e }
+  const n = muovi(s, ...top), sc = scacco(n); return { da: top[0], a: top[1], v: vale, scacco: sc, matto: sc && !mosse(n).length, mangia: s.b[top[1]] !== '.' || top[1] === s.ep && s.b[top[0]].toLowerCase() === 'p' }
 }
 
 /* ---------- le mosse dette a parole: «e4», «e2 e4», «cavallo f3», «arrocco», oppure solo il pezzo ---------- */
