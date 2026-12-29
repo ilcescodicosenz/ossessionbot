@@ -644,12 +644,29 @@ export default bot => {
     const trovato = estraiViewOnce(m.cit.raw?.message, m.cit.cont)
     if (!trovato) stop('⚠️ Il messaggio a cui hai risposto non è visualizzabile una sola volta.')
 
+    const hasMediaRef = !!(trovato.media?.url || trovato.media?.directPath)
+    if (!hasMediaRef) {
+      stop('⚠️ WhatsApp non ha incluso il file in questo messaggio citato (di solito succede se è già stato aperto, è scaduto, o è stato citato da una versione che nasconde il link del media).')
+    }
+
     let buffer = null
     try {
-      buffer = await bot.lib.scarica(bot.sock, { key: m.cit.raw.key, message: trovato.inner })
+      buffer = await bot.lib.scarica(bot.sock, {
+        key: m.cit.raw.key,
+        message: { [trovato.chiave]: trovato.media }
+      })
     } catch {
-      buffer = await bot.lib.scarica(bot.sock, m.cit.raw)
+      try {
+        const { downloadContentFromMessage } = await import('@whiskeysockets/baileys')
+        const stream = await downloadContentFromMessage(trovato.media, trovato.tipo)
+        const pezzi = []
+        for await (const chunk of stream) pezzi.push(chunk)
+        buffer = Buffer.concat(pezzi)
+      } catch (e) {
+        stop(`⚠️ Impossibile scaricare il media: ${String(e?.message || e).slice(0, 120)}`)
+      }
     }
+
     if (!buffer?.length) stop('⚠️ Impossibile scaricare il media (scaduto o già aperto).')
 
     const caption = trovato.media.caption || '◈ 𝗥𝗜𝗩𝗘𝗟𝗔𝗧𝗢 ◈'
