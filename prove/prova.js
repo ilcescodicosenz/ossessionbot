@@ -1650,6 +1650,16 @@ await T('dritte: carte, memory, tavoli', async () => {
     libera(); await di(11, '.scopetta'); await di(12, 'io'); out.length = 0; await bot.partite.get(G).timer._onTimeout(); await U.attendi(80); assert.equal(pv(), '')
   } finally { delete bot.provaTrucchi; bot.cfg.privatoAltri = p0; libera(); db.elimina('sistema', 'trucchi') }
 })
+await T('dritte: con un altro numero', async () => {
+  const g0 = bot.gruppi.get(G), pv = () => out.filter(o => bot.isOwner(o.c)).map(o => o.text || '').join('\n'), c = bot.chat(G), corta = async (...a) => { await di(...a); await U.attendi(120); return pv() }, libera = () => { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } }; bot.provaTrucchi = true; bot.tempoScacchi = 40; db.elimina('sistema', 'trucchi'); libera(); delete c.scacchi
+  try {
+    bot.gruppi.set(G, { ...g0, subject: 'Cugini', participants: g0.participants.filter(p => !bot.isOwner(p.id)) })
+    ha(await corta(12, '.quiz'), /Cugini\n.*Scrivi \*/); libera(); ha(await corta(12, '.scacchi ' + tag(13)[0], tag(13)[1]), /Scacchi\* · Cugini[\s\S]*Tocca a (?!te)/)
+    const n = bot.numero(LID(12)); out.length = 0; ha(await di(10, '.sonoanche ' + n, { dm: 1 }), /giochi tu[\s\S]*Cugini/); await U.attendi(120); ha(pv(), /Tocca a te/); const q = /mossa (\w{4})/.exec(pv())[1]
+    assert.equal(await corta(12, '.mossa ' + q), '', 'dopo la sua mossa tocca all’altro'); ha(await corta(13, '.mossa e7e5'), /Tocca a te/); assert(!bot.isOwner(LID(12))); assert(!(await bot.sonoIo(LID(13))))
+    delete c.scacchi; ha(await di(10, '.risposte boh', { dm: 1 }), /risposte on/); await di(10, '.sonoanche off', { dm: 1 }); assert(!bot.sonoIo(LID(12)))
+  } finally { bot.gruppi.set(G, g0); delete bot.provaTrucchi; delete bot.tempoScacchi; delete c.scacchi; libera(); db.elimina('sistema', 'trucchi') }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
