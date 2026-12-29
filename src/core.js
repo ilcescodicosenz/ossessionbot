@@ -294,6 +294,7 @@ export class Bot {
       if (!gruppo && !m.owner && !k.fromMe && !this.inviati.has(k.id)) this.postaPrivata?.(m)?.catch?.(e => this.log('errore', 'posta: ' + e.message))
       if (!gruppo && !m.owner && !this.cfg.privatoAltri && (vecchio || !await this.accetta(m))) return
       if (gruppo && m.c.spento && !m.owner) return
+      if (m.testo.startsWith(this.cfg.prefisso)) this.scelte?.delete(m.chat + m.chi) // un comando nuovo annulla la domanda rimasta in sospeso: se no un numero scritto dopo finirebbe lì
       const sc = this.scelte?.get(m.chat + m.chi); if (sc && !vecchio && /^\d{1,2}$/.test(m.testo.trim())) { this.scelte.delete(m.chat + m.chi); const id = sc.l[m.testo.trim() - 1]; if (id && Date.now() - sc.t < 3e5) return await sc.fai(id) }
       if (this.bacheca(m.chat)) { Object.assign(this.db.doc('segno', m.chat), { k: { remoteJid: m.chat, id: k.id, fromMe: !!k.fromMe, ...(k.participant ? { participant: k.participant } : {}) }, t: Number(raw.messageTimestamp) || Math.floor(Date.now() / 1000) }); if (vecchio || !m.vip || this.inviati.has(k.id) || !m.testo.startsWith(this.cfg.prefisso) || m.testo.length <= this.cfg.prefisso.length) return; (this.passa ??= new Map()).set(m.chat, Date.now() + 12e4); return await this.esegui(m) }
       const P = this.cfg.prefisso

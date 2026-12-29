@@ -1,4 +1,4 @@
-// Il maestro di scacchi: insegna i trucchi un passo alla volta, dà problemi sempre nuovi e gioca commentando ogni mossa. In privato, così ci si allena senza farsi vedere.
+// Il maestro di scacchi: insegna i trucchi un passo alla volta, dà problemi sempre nuovi e gioca commentando ogni mossa. Solo per il proprietario e solo in privato.
 import { stop } from '../core.js'
 import { pulisci, scegli } from '../util.js'
 import { migliore, nuova, mosse, muovi, scacco, attaccata, nomeCasella, casella, leggiMossa, PEZZI, ARTICOLO } from '../scacchi.js'
@@ -17,7 +17,7 @@ export const perche = (s, [da, a]) => {
 /** un problema mai visto: si gioca una partita finta finché salta fuori un matto in una mossa con una sola soluzione */
 export const problema = (fine = Date.now() + 2500) => { while (Date.now() < fine) { let s = nuova(); for (let k = 0; k < 90; k++) { const l = mosse(s); if (!l.length) break; if (k > 8) { const m = l.filter(x => matto(muovi(s, ...x))); if (m.length === 1) return { s, m: m[0] }; if (m.length) break } const x = Math.random() < .55 ? scegli(l) : (z => [z.da, z.a])(migliore(s, 4)); s = muovi(s, ...x) } } return null }
 export default bot => {
-  const P = () => bot.cfg.prefisso, d = '💎', K = m => m.chat + '|' + m.chi, leggi = m => { const x = bot.db.leggi('maestro', K(m)); return x && Date.now() - x.t < 3 * 864e5 ? x : null }, salva = (m, x) => { x.t = Date.now(); const D = bot.db.doc('maestro', K(m), {}); for (const k of Object.keys(D)) delete D[k]; Object.assign(D, x); bot.db.tocca('maestro', K(m)) }, chiudi = m => bot.db.elimina('maestro', K(m)), scuola = m => (m.u.scuola ??= { fatte: [], problemi: 0, vinte: 0 })
+  const P = () => bot.cfg.prefisso, d = '💎', K = () => 'capo', leggi = m => { const x = bot.db.leggi('maestro', K(m)); return x && Date.now() - x.t < 3 * 864e5 ? x : null }, salva = (m, x) => { x.t = Date.now(); const D = bot.db.doc('maestro', K(m), {}); for (const k of Object.keys(D)) delete D[k]; Object.assign(D, x); bot.db.tocca('maestro', K(m)) }, chiudi = m => bot.db.elimina('maestro', K(m)), scuola = m => (m.u.scuola ??= { fatte: [], problemi: 0, vinte: 0 })
   const mostra = async (m, s, t, { io = true, ult, accesi = [] } = {}) => { const gira = !io, r = [...Array(8).keys()], testo = `${t}\n\n${(gira ? r.reverse() : r).map(y => 8 - y + ' ' + (gira ? [...s.b.slice(y * 8, y * 8 + 8)].reverse() : [...s.b.slice(y * 8, y * 8 + 8)]).map(p => SIM[p] || '·').join(' ')).join('\n')}\n   ${gira ? 'h g f e d c b a' : 'a b c d e f g h'}`, tu = m.nome, img = await bot.carta?.scacchi(s.b, ult, gira, { nomi: io ? [tu, 'Maestro'] : ['Maestro', tu], scacco: scacco(s) ? s.b.indexOf(s.w ? 'R' : 'r') : -1, mete: [], scelto: -1, accesi }).catch(e => { bot.log('errore', 'maestro: ' + e.message); return null }); return m.rispondi(img ? { image: img, caption: t, riserva: testo, svelta: 20000 } : testo) }
   const mossa = t => [casella(t.slice(0, 2)), casella(t.slice(2))]
 
@@ -65,14 +65,17 @@ export default bot => {
     x.s = muovi(x.s, ...y); x.ult = y; x.k++; await avanti(m, x, `✅ *${scritta(y)}* ${spiega}`); return true
   }
   const DOVE = { trucchi: 't', trucco: 't', lezioni: 't', lezione: 't', problemi: 'p', problema: 'p', gioca: 'g', partita: 'g', regole: 'r', consigli: 'r' }
-  bot.cmd(['maestro', 'maestroscacchi', 'scuolascacchi', 'imparascacchi', 'trucchiscacchi'], { cat: 'giochi', pausa: 2, desc: 'Impari gli scacchi: trucchi, problemi e partite spiegate. Meglio in privato', uso: 'trucchi' }, m => {
+  bot.cmd(['maestro', 'maestroscacchi', 'scuolascacchi', 'imparascacchi', 'trucchiscacchi'], { cat: 'proprietario', owner: 1, desc: 'Impari gli scacchi, solo tu e solo in privato: trucchi, problemi, partite spiegate', uso: 'trucchi' }, async m => {
+    /* scritto in un gruppo: il messaggio sparisce e si continua in privato, così non se ne accorge nessuno */
+    if (m.gruppo) { if (bot.ioAdmin(m.chat)) await bot.cancella(m); return m.rispondi(`🎓 Il maestro ti insegna solo qui, in privato. Scrivi qui *${P()}maestro*.`) }
+
     const a = pulisci(m.arg[0] || (/^trucchi/.test(m.usato || '') ? 'trucchi' : '')), liv = Object.keys(LIV).find(x => pulisci(m.resto).split(' ').includes(x)); if (/^\d{1,2}$/.test(a)) { if (!LEZIONI[a - 1]) stop(`I trucchi sono da 1 a ${LEZIONI.length}.`); return lezione(m, a - 1) } const q = DOVE[a] || (liv ? 'g' : '')
     if (q === 't') return lista(m); if (q === 'p') return nuovoProblema(m); if (q === 'g') return partita(m, liv || 'facile'); if (q === 'r') return m.rispondi(`🎓 *DIECI REGOLE PER BATTERE CHIUNQUE*\n\n${REGOLE.map((x, i) => `*${i + 1}.* ${x}`).join('\n')}`)
-    const S = scuola(m), x = leggi(m); return m.rispondi(`🎓 *IL MAESTRO DI SCACCHI*\n\n▸ *${P()}maestro trucchi*: ${LEZIONI.length} trappole e colpi, passo per passo\n▸ *${P()}maestro problemi*: trova il matto, sempre diversi\n▸ *${P()}maestro gioca*: giochi contro di me e ti spiego ogni mossa. Anche *medio* e *difficile*\n▸ *${P()}maestro regole*: dieci regole da tenere a mente\n\n📊 Trucchi ${S.fatte.length}/${LEZIONI.length} · Problemi ${S.problemi} · Partite vinte ${S.vinte}${x && x.tipo !== 'scelta' ? '\n\n⏸️ Hai una cosa a metà: scrivi la mossa e continui.' : ''}${m.gruppo ? '\n\n🤫 Scrivimi in privato, così ti alleni senza farti vedere.' : ''}`)
+    const S = scuola(m), x = leggi(m); return m.rispondi(`🎓 *IL MAESTRO DI SCACCHI*\n\n▸ *${P()}maestro trucchi*: ${LEZIONI.length} trappole e colpi, passo per passo\n▸ *${P()}maestro problemi*: trova il matto, sempre diversi\n▸ *${P()}maestro gioca*: giochi contro di me e ti spiego ogni mossa. Anche *medio* e *difficile*\n▸ *${P()}maestro regole*: dieci regole da tenere a mente\n\n📊 Trucchi ${S.fatte.length}/${LEZIONI.length} · Problemi ${S.problemi} · Partite vinte ${S.vinte}${x && x.tipo !== 'scelta' ? '\n\n⏸️ Hai una cosa a metà: scrivi la mossa e continui.' : ''}`)
   })
   const fatti = new Set()
   bot.ogniMessaggio(async m => {
-    if (!m.testo || m.testo.length > 30 || m.testo.startsWith(P()) || m.tipo || m.raw.key.fromMe || m.gruppo && (bot.partite.has(m.chat) || m.c.scacchi || m.c.on.modoadmin && !m.vip)) return; const x = leggi(m); if (!x?.tipo) return; const id = m.raw.key.id; if (fatti.has(id)) return false
+    if (m.gruppo || !m.owner || !m.testo || m.testo.length > 30 || m.testo.startsWith(P()) || m.tipo || m.raw.key.fromMe) return; const x = leggi(m); if (!x?.tipo) return; const id = m.raw.key.id; if (fatti.has(id)) return false
     const v = await (async () => { fatti.add(id); if (fatti.size > 500) fatti.delete(fatti.values().next().value); return passo(m, structuredClone(x), pulisci(m.testo).trim()) })(); if (v) return false; fatti.delete(id)
   }, true)
 }
