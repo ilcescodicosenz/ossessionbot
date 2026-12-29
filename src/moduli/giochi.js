@@ -22,7 +22,7 @@ export default bot => {
   const quiz = async (m, q) => {
     const r = mescola([q.g, ...q.s]), provato = new Set(), g = apri(m, {}, 60), fatto = () => bot.partite.get(m.chat) === g
     g.scaduto = () => bot.manda(m.chat, `⌛ Tempo! Era *${q.g}*`)
-    g.testo = async (x, t) => { const n = /^[1-4]$/.test(t) ? r[+t - 1] : r.find(y => (pulisci(y) === t || senza(y) === senza(t)) && !/^\d+$/.test(t)); if (!n || provato.has(x.chi) || !fatto()) return; provato.add(x.chi); if (n !== q.g) return x.reagisci('❌'); chiudi(m.chat); x.u.quiz = (x.u.quiz || 0) + 1; await premia(x, 150); await x.rispondi(`✅ Giusto ${x.nome}! Era *${q.g}*\n+150 ${d}`); if (x.u.quiz >= 25) await bot.emetti('traguardo', x, 'cervellone') }
+    g.testo = async (x, t) => { const n = /^[1-4]$/.test(t) ? r[+t - 1] : r.find(y => (pulisci(y) === t || senza(y) === senza(t)) && !/^\d+$/.test(t)); if (!n || provato.has(x.chi) || !fatto()) return; provato.add(x.chi); if (n !== q.g) return x.reagisci('❌'); chiudi(m.chat); x.u.quiz = (x.u.quiz || 0) + 1; x.eraQuiz = true; await premia(x, 150); await x.rispondi(`✅ Giusto ${x.nome}! Era *${q.g}*\n+150 ${d}`); if (x.u.quiz >= 25) await bot.emetti('traguardo', x, 'cervellone') }
     bot.dritta(m.chat, 'Quiz', `Scrivi *${r.indexOf(q.g) + 1}* (${q.g})`); await m.scrivi(`🧠 *QUIZ*\n\n${q.d}\n\n${r.map((x, i) => `${CIFRE[i]} ${x}`).join('\n')}\n\n⏱️ 60 secondi, un tentativo a testa: scrivi il numero`)
   }
   bot.quiz = quiz

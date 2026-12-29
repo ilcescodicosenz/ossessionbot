@@ -1669,7 +1669,7 @@ await T('dritte: solo dal numero del proprietario', async () => {
     ha(await di(10, '.risposte boh', { dm: 1 }), /risposte on/)
   } finally { bot.sock.groupMetadata = sg; bot.gruppi.set(G, g0); delete bot.provaTrucchi; delete bot.tempoScacchi; delete c.scacchi; libera(); db.elimina('sistema', 'trucchi') }
 })
-await T('scacchi: si muove scrivendo la casella', async () => {
+await T('scacchi: si muove scrivendo la casella', async () => { const mz = bot.missione; bot.missione = async () => { }; try {
   const S = await import('../src/scacchi.js'), n = S.nuova(), L = t => S.leggiMossa(n, t), k = x => x && S.nomeCasella(x[0]) + S.nomeCasella(x[1]), c = bot.chat(G), testo = () => out.filter(o => o.c === G).map(o => o.text || o.caption || '').join('\n'), g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } delete c.scacchi; bot.tempoScacchi = 40
   try {
     for (const [t, m] of [['e4', 'e2e4'], ['e2e4', 'e2e4'], ['e2 e4', 'e2e4'], ['E2-E4', 'e2e4'], ['e2 in e4', 'e2e4'], ['da e2 a e4', 'e2e4'], ['cavallo f3', 'g1f3'], ['cavallo in f3', 'g1f3'], ['Cf3', 'g1f3'], ['pedone d3', 'd2d3'], ['pedone e2 e4', 'e2e4']]) assert.equal(k(L(t)?.mossa), m, t)
@@ -1687,6 +1687,7 @@ await T('scacchi: si muove scrivendo la casella', async () => {
     /* matto in una, tocca a chi muove */
     c.scacchi = { s: { b: '......r.' + '.....ppp' + '........'.repeat(4) + '.....PPP' + 'T.....R.', w: true, arr: '', ep: -1 }, g: [LID(12), 'bot'], liv: 'difficile', t: Date.now() }; const s1 = bot.utente(LID(12)).soldi; await di(12, 'torre a8'); ha(testo(), /SCACCO MATTO[\s\S]*Vince[\s\S]*1\.000/); assert(bot.utente(LID(12)).soldi >= s1 + 1000)
   } finally { delete bot.tempoScacchi; delete c.scacchi }
+  } finally { bot.missione = mz }
 })
 await T('IA: l’ultima viva resta per chi parla', async () => {
   const { Ai } = await import('../src/ai.js'), D = new Map(), finto = { cfg: { ia: { groq: 'a', gemini: 'b' } }, log() { }, oraLocale: () => ({ giorno: 'x' }), db: { doc: (a, b, c) => { const k = a + b; if (!D.has(k)) D.set(k, c); return D.get(k) }, tocca() { } }, contesto: { getStore: () => ({ cmd: 'spiega' }) } }, ai = new Ai(finto), f = globalThis.fetch
@@ -1886,6 +1887,17 @@ await T('scherzi sul capo: decide lui, o il caso', async () => {
     /* coi tasti */
     db.doc('sistema', 'tasti', {}).visti = 1; await P('.scherzi chiedi'); await su(14, C); const b = out.find(o => o.replyButtons); assert(b && b.c !== G); await D(10, '', { dm: 1, m: { templateButtonReplyMessage: { selectedId: b.replyButtons.buttons[1].id } } }); await U.attendi(30); ha(gr(), /🪞/)
   } finally { Math.random = rn; Object.assign(bot, { carta: ca, missione: mi, pausaScherzi: ps, attesaScherzo: as }); SCM(); db.elimina('sistema', 'tasti'); if (vt) Object.assign(db.doc('sistema', 'tasti', {}), vt) }
+})
+await T('i più intelligenti', async () => {
+  const ca = bot.carta, mi = bot.missione, u = n => bot.utente(LID(n)), V = {}, D = async (n, t, e) => { bot.cd.clear(); bot.flood.clear(); return di(n, t, e) }, libera = () => { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } }; bot.carta = null; bot.missione = async () => { }; libera()
+  for (const n of [10, 11, 12, 13, 14, 15]) { V[n] = [u(n).quiz, u(n).quizAltri, u(n).quizSett]; Object.assign(u(n), { quiz: 0, quizAltri: 0, gradoP: 1e9 }); delete u(n).quizSett }
+  try {
+    ha(await D(12, '.intelligenti'), /primo posto è libero/); u(13).quiz = 30; u(14).quiz = 7; let t = await D(14, '.intelligenti'); ha(t, /🥇 \*[^*]+\* · 30 · _Secchione_\n🥈 \*[^*]+\* · 7[\s\S]*mancano \*24\*/); assert(!/undefined|NaN/.test(t)); ha(await D(12, '.topquiz settimana'), /ancora indovinato nessuno/)
+    /* un quiz vero vale una volta sola, e anche le bandiere; i giochi di fortuna no */
+    let vista = ''; const dr = bot.dritta; bot.dritta = (c, g, x) => { vista = x }; await D(11, '.quiz'); await D(12, /\*(\d)\*/.exec(vista)[1]); assert.equal(u(12).quiz, 1); assert.equal(u(12).quizSett.n, 1); assert(!u(12).quizAltri); await D(11, '.bandiera'); await D(12, /\*(.+)\*/.exec(vista)[1]); assert.equal(u(12).quizAltri, 1); assert.equal(u(12).quizSett.n, 2); await D(11, '.numero'); await D(12, /\*(.+)\*/.exec(vista)[1]); bot.dritta = dr; assert.equal(u(12).quizAltri, 1); assert.equal(u(12).quizSett.n, 2)
+    ha(await D(12, '.intelligenti settimana'), /🥇 \*[^*]+\* · 2/); ha(await D(12, '.intelligenti ' + tag(13)[0], tag(13)[1]), /30 quiz indovinati · \*Secchione\*[\s\S]*1° posto/); ha(await D(12, '.intelligenti boh'), /Scrivi/)
+    if (ca) { bot.carta = ca; await D(12, '.intelligenti'); assert(out[0].image?.length > 9000); if (process.env.DUMP) (await import('node:fs')).writeFileSync('/tmp/int.jpg', out[0].image) }
+  } finally { libera(); bot.carta = ca; bot.missione = mi; for (const n in V) { [u(n).quiz, u(n).quizAltri, u(n).quizSett] = V[n]; for (const k of ['quiz', 'quizAltri', 'quizSett']) if (u(n)[k] === undefined) delete u(n)[k] } }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
