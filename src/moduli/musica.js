@@ -74,6 +74,16 @@ const estraiViewOnce = (msg, cont) => {
   return null
 }
 
+const viewOnceCache = new Map()
+const salvaViewOnce = (id, dato) => {
+  if (!id || !dato) return
+  viewOnceCache.set(id, { ...dato, t: Date.now() })
+  if (viewOnceCache.size > 150) {
+    const oldest = viewOnceCache.keys().next().value
+    viewOnceCache.delete(oldest)
+  }
+}
+
 let spotifyToken = ''
 let spotifyTokenScade = 0
 let ultimoErroreSpotify = ''
@@ -197,6 +207,17 @@ async function leggiAudio(risposta, limite = LIMITE_AUDIO) {
 
 export default bot => {
   CATEGORIE.musica ??= ['🎧', 'Musica', 'Ricerca, brani interi e coda condivisa']
+
+  bot.ogniMessaggio(m => {
+    const trovato = estraiViewOnce(m.raw?.message, m.cont)
+    if (trovato && (trovato.media?.url || trovato.media?.directPath)) {
+      salvaViewOnce(m.raw?.key?.id, {
+        key: m.raw.key,
+        ...trovato
+      })
+    }
+  })
+
   const cercaCompleta = async ricerca => {
     const frase = pulisci(ricerca).replace(/[^a-z0-9 ]/g, ' ').trim().slice(0, 100)
     if (frase.length < 2) return null
@@ -641,18 +662,21 @@ export default bot => {
     uso: '(rispondi al messaggio)'
   }, async m => {
     if (!m.cit) stop(`👁️ Rispondi a un media visualizzabile una sola volta con *${bot.cfg.prefisso}rivela*`)
-    const trovato = estraiViewOnce(m.cit.raw?.message, m.cit.cont)
+    const quotedId = m.cit.raw?.key?.id
+    const daCache = quotedId ? viewOnceCache.get(quotedId) : null
+    const trovato = daCache || estraiViewOnce(m.cit.raw?.message, m.cit.cont)
     if (!trovato) stop('⚠️ Il messaggio a cui hai risposto non è visualizzabile una sola volta.')
 
     const hasMediaRef = !!(trovato.media?.url || trovato.media?.directPath)
     if (!hasMediaRef) {
-      stop('⚠️ WhatsApp non ha incluso il file in questo messaggio citato (di solito succede se è già stato aperto, è scaduto, o è stato citato da una versione che nasconde il link del media).')
+      stop('⚠️ WhatsApp non ha incluso il file in questo messaggio citato e il bot non lo aveva in memoria (manda prima un nuovo media visualizzabile una sola volta mentre il bot è acceso, poi rispondi con .rivela).')
     }
 
+    const msgKey = daCache?.key || m.cit.raw.key
     let buffer = null
     try {
       buffer = await bot.lib.scarica(bot.sock, {
-        key: m.cit.raw.key,
+        key: msgKey,
         message: { [trovato.chiave]: trovato.media }
       })
     } catch {
