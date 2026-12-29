@@ -133,7 +133,7 @@ export class Bot {
     return m.rispondi(`${domanda}\n\n${l.map((g, i) => `*${i + 1}.* ${g.subject || 'senza nome'}${g.isCommunityAnnounce ? ' · annunci community' : g.isCommunity ? ' · community' : ''}`).join('\n')}\n\nRispondi solo col numero.`)
   }
   /** il proprietario dà in privato un comando di gruppo: vale per il gruppo scelto, le risposte restano in privato */
-  async daLontano(m, id) { let detto, perso; const raw = { ...m.raw, key: { ...m.raw.key, remoteJid: id, participant: m.raw.key.fromMe ? undefined : m.chi } }, x = this.prepara(raw); Object.assign(x, { arg: m.arg, resto: m.resto, usato: m.usato, rispondi: (...z) => { detto = true; return m.rispondi(...z) }, reagisci: m.reagisci, media: m.media }); x.scrivi = async (t, o) => { const r = await this.manda(id, t, o); if (!r) perso = true; return r }; x.lontano = true; if (this.bacheca(id)) (this.passa ??= new Map()).set(id, Date.now() + 12e4); await this.esegui(x); const n = this.gruppi.get(id)?.subject || 'gruppo'; if (perso) await m.rispondi(`⚠️ In *${n}* il messaggio non è partito. Riprova tra un minuto.`); else if (!detto) await m.rispondi(`✅ Fatto in *${n}*.`) }
+  async daLontano(m, id, testo) { let detto, perso; const raw = { ...m.raw, key: { ...m.raw.key, remoteJid: id, participant: m.raw.key.fromMe ? undefined : m.chi } }, x = this.prepara(raw); Object.assign(x, { arg: m.arg, resto: m.resto, usato: m.usato, rispondi: (...z) => { detto = true; return m.rispondi(...z) }, reagisci: m.reagisci, media: m.media }); x.scrivi = async (t, o) => { const r = await this.manda(id, t, o); if (!r) perso = true; return r }; x.lontano = true; if (testo) x.testo = testo; if (this.bacheca(id)) (this.passa ??= new Map()).set(id, Date.now() + 12e4); const raccolti = []; await this.contesto.run({ ...this.contesto.getStore(), chat: id, raccolti }, () => this.esegui(x)); { const k = raccolti.filter(y => y.chat === id).map(y => y.key); this.ultimoInvio = k.length ? { chat: id, k, t: Date.now() } : null } const n = this.gruppi.get(id)?.subject || 'gruppo'; if (perso) await m.rispondi(`⚠️ In *${n}* il messaggio non è partito. Riprova tra un minuto.`); else if (!detto) await m.rispondi(`✅ Fatto in *${n}*.${this.ultimoInvio ? '\nHai sbagliato? Scrivi *annulla* e lo tolgo.' : ''}`) }
   /** in privato il bot scrive solo al proprietario: i messaggi a chi non lo conosce sono la prima causa di blocco del numero */
   /** ma può rispondere a chi gli ha appena scritto lui: mai per primo, solo a chi sta in un suo gruppo, con un tetto contro lo spam */
   apertoOra(chat) { return !!this.cfg.privatoRisposte && (this.aperte?.get(chat)?.t || 0) > Date.now() - 6e5 }
@@ -172,7 +172,7 @@ export class Bot {
     if (cont.text && cont.linkPreview === undefined && !cont.edit && /chat\.whatsapp\.com\//i.test(cont.text)) { const r = await (this.anteprima ??= new Anteprima(this)).per(cont.text); if (r) cont = { ...cont, linkPreview: r } }
     return this.accoda(async () => {
       const m = await this.spedisci(chat, cont, rispondi ? { quoted: rispondi } : undefined)
-      if (m?.key?.id) { this.inviati.set(m.key.id, m.message); if (this.inviati.size > 500) this.inviati.delete(this.inviati.keys().next().value) }
+      if (m?.key?.id) { if (!cont.react && !cont.delete) this.contesto.getStore()?.raccolti?.push({ chat, key: m.key }); this.inviati.set(m.key.id, m.message); if (this.inviati.size > 500) this.inviati.delete(this.inviati.keys().next().value) }
       return m
     }, urgente, chat, this.isOwner(chat) || !!(rispondi?.key && !rispondi.key.fromMe && this.isOwner(rispondi.key.participant || rispondi.key.remoteJid)))
   }
@@ -353,6 +353,7 @@ export class Bot {
     if (c.gruppo && !m.gruppo && m.owner && this.regia) { const r = this.regia(m, c); if (r) return await r }
     if (c.gruppo && !m.gruppo && m.owner) {
       if (![...this.gruppi.values()].some(g => this.bacheca(g.id))) await this.rileggi()
+      { const q = m.resto && await this.destinazione?.(m.resto); if (q?.chat && q.forte && !q.link) return this.daLontano(m, q.chat, `${this.cfg.prefisso}${nome} ${q.resto}`.trim()) }
       const l = this.chatPossibili().sort((x, y) => this.bacheca(x.id) - this.bacheca(y.id)); if (!l.length) return m.rispondi('👥 Non sono ancora in nessun gruppo.')
       return l.length === 1 ? this.daLontano(m, l[0].id) : this.scegliChat(m, l, `👥 *${this.cfg.prefisso}${c.nome}*: dove lo faccio?`, id => this.daLontano(m, id))
     }
