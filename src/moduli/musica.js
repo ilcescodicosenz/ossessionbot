@@ -58,40 +58,6 @@ const creaCard = ({ titolo, artista, durata, url, spotifyUrl }) => {
   ].filter(Boolean).join('\n')
 }
 
-const estraiViewOnce = (msg, cont) => {
-  let cur = msg
-  let haWrapper = false
-  for (let i = 0; i < 6 && cur; i++) {
-    if (cur.ephemeralMessage?.message) { cur = cur.ephemeralMessage.message; continue }
-    if (cur.deviceSentMessage?.message) { cur = cur.deviceSentMessage.message; continue }
-    if (cur.viewOnceMessageV2Extension?.message) { cur = cur.viewOnceMessageV2Extension.message; haWrapper = true; continue }
-    if (cur.viewOnceMessageV2?.message) { cur = cur.viewOnceMessageV2.message; haWrapper = true; continue }
-    if (cur.viewOnceMessage?.message) { cur = cur.viewOnceMessage.message; haWrapper = true; continue }
-    break
-  }
-  const inner = cur || cont || msg
-  if (!inner) return null
-  for (const [chiave, tipo] of [['imageMessage', 'image'], ['videoMessage', 'video'], ['audioMessage', 'audio']]) {
-    const media = inner[chiave]
-    if (media && (haWrapper || media.viewOnce)) return { tipo, chiave, media, inner }
-  }
-  return null
-}
-
-const viewOnceCache = new Map()
-let viewOnceVisti = 0
-let msgVisti = 0
-let imgViste = 0
-const ultimiTipi = []
-const salvaViewOnce = (id, dato) => {
-  if (!id || !dato) return
-  viewOnceCache.set(id, { ...dato, t: Date.now() })
-  if (viewOnceCache.size > 150) {
-    const oldest = viewOnceCache.keys().next().value
-    viewOnceCache.delete(oldest)
-  }
-}
-
 let spotifyToken = ''
 let spotifyTokenScade = 0
 let ultimoErroreSpotify = ''
@@ -215,21 +181,6 @@ async function leggiAudio(risposta, limite = LIMITE_AUDIO) {
 
 export default bot => {
   CATEGORIE.musica ??= ['🎧', 'Musica', 'Ricerca, brani interi e coda condivisa']
-
-  bot.ogniMessaggio(m => {
-    msgVisti++
-    ultimiTipi.push(Object.keys(m.raw?.message || {}).join('+') || 'vuoto')
-    if (ultimiTipi.length > 5) ultimiTipi.shift()
-    if (m.tipo === 'imageMessage' || m.tipo === 'videoMessage' || m.tipo === 'audioMessage') imgViste++
-    const trovato = estraiViewOnce(m.raw?.message, m.cont)
-    if (!trovato) return
-    viewOnceVisti++
-    salvaViewOnce(m.raw?.key?.id, {
-      key: m.raw.key,
-      ...trovato
-    })
-  }, true)
-
   const cercaCompleta = async ricerca => {
     const frase = pulisci(ricerca).replace(/[^a-z0-9 ]/g, ' ').trim().slice(0, 100)
     if (frase.length < 2) return null
@@ -665,50 +616,5 @@ export default bot => {
     const rimossi = coda.length
     coda.length = 0
     return m.rispondi(rimossi ? `🧹 Rimossi *${rimossi}* brani in attesa. Il brano attuale non cambia.` : '🎶 La coda era già vuota.')
-  })
-
-  bot.cmd(['rivela', 'rv', 'readviewonce'], {
-    cat: 'musica',
-    pausa: 5,
-    desc: 'Rivela una foto, video o audio visualizzabile una sola volta (rispondi al messaggio)',
-    uso: '(rispondi al messaggio)'
-  }, async m => {
-    if (!m.cit) stop(`👁️ Rispondi a un media visualizzabile una sola volta con *${bot.cfg.prefisso}rivela*`)
-    const quotedId = m.cit.raw?.key?.id
-    const daCache = quotedId ? viewOnceCache.get(quotedId) : null
-    const trovato = daCache || estraiViewOnce(m.cit.raw?.message, m.cit.cont)
-    if (!trovato) stop('⚠️ Il messaggio a cui hai risposto non è visualizzabile una sola volta.')
-
-    const hasMediaRef = !!(trovato.media?.url || trovato.media?.directPath)
-    if (!hasMediaRef) {
-      const chiavi = Object.keys(m.cit.raw?.message || {}).join(',') || 'vuoto'
-      stop(`⚠️ File non disponibile.\n_Debug:_ inCache=${daCache ? 'sì' : 'no'} | cache=${viewOnceCache.size} | vo=${viewOnceVisti} | img=${imgViste} | msg=${msgVisti} | url=${!!trovato.media?.url} | path=${!!trovato.media?.directPath} | keys=${chiavi} | tipi=${ultimiTipi.join(',')}`)
-    }
-
-    const msgKey = daCache?.key || m.cit.raw.key
-    let buffer = null
-    try {
-      buffer = await bot.lib.scarica(bot.sock, {
-        key: msgKey,
-        message: { [trovato.chiave]: trovato.media }
-      })
-    } catch {
-      try {
-        const { downloadContentFromMessage } = await import('@whiskeysockets/baileys')
-        const stream = await downloadContentFromMessage(trovato.media, trovato.tipo)
-        const pezzi = []
-        for await (const chunk of stream) pezzi.push(chunk)
-        buffer = Buffer.concat(pezzi)
-      } catch (e) {
-        stop(`⚠️ Impossibile scaricare il media: ${String(e?.message || e).slice(0, 120)}`)
-      }
-    }
-
-    if (!buffer?.length) stop('⚠️ Impossibile scaricare il media (scaduto o già aperto).')
-
-    const caption = trovato.media.caption || '◈ 𝗥𝗜𝗩𝗘𝗟𝗔𝗧𝗢 ◈'
-    if (trovato.tipo === 'image') await m.scrivi({ image: buffer, caption })
-    else if (trovato.tipo === 'video') await m.scrivi({ video: buffer, caption })
-    else await m.scrivi({ audio: buffer, mimetype: trovato.media.mimetype || 'audio/mp4', ptt: false })
   })
 }
