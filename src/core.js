@@ -247,6 +247,8 @@ export class Bot {
     }
     m.owner = !!k.fromMe || this.isOwner(chi); if (m.owner && !k.fromMe) this.capoFino = Date.now() + 9e4; m.admin = gruppo && (m.owner || this.isAdmin(chat, chi)); m.vip = m.owner || m.admin
     if (gruppo) { m.c = this.chat(chat); m.mb = this.membro(chat, chi) }
+    /* il proprietario è appena entrato e WhatsApp non l'ha ancora detto: se scrive da lì, c'è */
+    if (gruppo && m.owner && !k.fromMe && this.gruppi.get(chat)?.participants && !this.parte(chat, chi)) { this.gruppi.get(chat).participants.push({ id: chi, admin: null }); void this.gruppo(chat, true).catch(() => { }) }
     m.u = this.utente(chi); if (raw.pushName && !k.fromMe) m.u.nome = raw.pushName.slice(0, 40)
     m.nome = this.nome(chi)
     m.rispondi = (t, o = {}) => this.manda(chat, t, { rispondi: raw, ...o })
