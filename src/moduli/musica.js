@@ -59,14 +59,18 @@ const creaCard = ({ titolo, artista, durata, url, spotifyUrl }) => {
 }
 
 const estraiViewOnce = (msg, cont) => {
-  const inner =
-    msg?.viewOnceMessageV2Extension?.message ||
-    msg?.viewOnceMessageV2?.message ||
-    msg?.viewOnceMessage?.message ||
-    cont ||
-    msg
+  let cur = msg
+  let haWrapper = false
+  for (let i = 0; i < 6 && cur; i++) {
+    if (cur.ephemeralMessage?.message) { cur = cur.ephemeralMessage.message; continue }
+    if (cur.deviceSentMessage?.message) { cur = cur.deviceSentMessage.message; continue }
+    if (cur.viewOnceMessageV2Extension?.message) { cur = cur.viewOnceMessageV2Extension.message; haWrapper = true; continue }
+    if (cur.viewOnceMessageV2?.message) { cur = cur.viewOnceMessageV2.message; haWrapper = true; continue }
+    if (cur.viewOnceMessage?.message) { cur = cur.viewOnceMessage.message; haWrapper = true; continue }
+    break
+  }
+  const inner = cur || cont || msg
   if (!inner) return null
-  const haWrapper = !!(msg?.viewOnceMessage || msg?.viewOnceMessageV2 || msg?.viewOnceMessageV2Extension)
   for (const [chiave, tipo] of [['imageMessage', 'image'], ['videoMessage', 'video'], ['audioMessage', 'audio']]) {
     const media = inner[chiave]
     if (media && (haWrapper || media.viewOnce)) return { tipo, chiave, media, inner }
@@ -669,7 +673,8 @@ export default bot => {
 
     const hasMediaRef = !!(trovato.media?.url || trovato.media?.directPath)
     if (!hasMediaRef) {
-      stop('⚠️ WhatsApp non ha incluso il file in questo messaggio citato e il bot non lo aveva in memoria (manda prima un nuovo media visualizzabile una sola volta mentre il bot è acceso, poi rispondi con .rivela).')
+      const chiavi = Object.keys(m.cit.raw?.message || {}).join(',') || 'vuoto'
+      stop(`⚠️ File non disponibile per questo media.\n_Debug:_ inCache=${daCache ? 'sì' : 'no'} | cacheSize=${viewOnceCache.size} | url=${!!trovato.media?.url} | path=${!!trovato.media?.directPath} | keys=${chiavi}`)
     }
 
     const msgKey = daCache?.key || m.cit.raw.key
