@@ -104,8 +104,9 @@ export default bot => {
   bot.capisciOrdine = capisciOrdine
   /* mette la chiocciola davanti ai nomi in testa alla frase, finché trova persone del gruppo */
   const conChiocciola = (c, t) => { const p = t.split(/(\s+)/), r = []; let k = 0, n = 0; for (; k < p.length; k++) { const w = p[k]; if (/^\s*$/.test(w)) { r.push(w); continue } if (/^e$/i.test(w) && n) { r.push(w); continue } const q = piano(w).replace(/ /g, ''); if (q.length < 3 || !cerca(c, q).length) break; r.push('@' + w.replace(/[,;]$/, '')); n++ } if (!n) return t; let resto = p.slice(k).join(''); const testa = r.join('').replace(/\s+e\s*$/i, ' '); resto = resto.replace(/^(?:che\s+(?!(?:fa(?:i|te|nno|cciamo)?|dic(?:i|e)|dite|ore|ora|cosa|vuoi|volete|ne|succede|combinate|si fa|si dice|c['’ ]?[eè])\b)|(?:di|dicendo|e digli|e dille|e di[' ]?)\s+)/i, ''); return `${testa.trim()} ${resto}`.trim() }
+  bot.regiaAperta = m => { const S = trova(m); return !!S && Date.now() - S.t < DURA }
   bot.ogniMessaggio(async m => {
-    if (m.gruppo || !m.owner || bot.inviati.has(m.raw.key.id)) return; const t = m.testo.trim(), p = pulisci(t).replace(/[.!]+$/, '').trim(); if (t.startsWith(P())) { chiudi(m); return }
+    if (m.gruppo || !m.owner || bot.inviati.has(m.raw.key.id)) return; if (await bot.rispostaScherzo?.(m)) return false; const t = m.testo.trim(), p = pulisci(t).replace(/[.!]+$/, '').trim(); if (t.startsWith(P())) { chiudi(m); return }
     const S = trova(m), foto = /^(image|video)Message$/.test(m.tipo || '') ? { media: m.raw, tipo: m.tipo, cont: m.cont[m.tipo], leggi: m.media } : null
     if (!S || Date.now() - S.t > DURA) { if (S) chiudi(m); if (!accesa()) return; const d = capisciOrdine(t, !!recente()); if (!d) return; await metti(m, { cmd: 'scrivi', ...(d.vuoto && !foto ? { chiede: VOCI[0][2].chiede } : { scritto: d.scritto || '', nudi: d.nudi }), ...(foto || {}) }); return false }
     S.t = Date.now(); if (NO.test(p)) { chiudi(m); await m.rispondi('👌 Lascio stare.'); return false }
