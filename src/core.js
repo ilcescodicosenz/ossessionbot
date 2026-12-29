@@ -233,8 +233,10 @@ export class Bot {
   testoDi(c) {
     if (!c) return ''
     return c.conversation ?? c.extendedTextMessage?.text ?? c.imageMessage?.caption ?? c.videoMessage?.caption ?? c.documentMessage?.caption
-      ?? c.pollCreationMessage?.name ?? c.pollCreationMessageV3?.name ?? c.eventMessage?.name ?? ''
+      ?? c.pollCreationMessage?.name ?? c.pollCreationMessageV3?.name ?? c.eventMessage?.name ?? this.toccato(c) ?? ''
   }
+  /** chi tocca un tasto del bot è come se avesse scritto quel comando */
+  toccato(c) { let id = c.templateButtonReplyMessage?.selectedId ?? c.buttonsResponseMessage?.selectedButtonId ?? c.listResponseMessage?.singleSelectReply?.selectedRowId; if (!id) try { id = JSON.parse(c.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson || '{}').id } catch { /* risposta di altro tipo */ } return typeof id === 'string' && /^oss:[a-z0-9 ]{2,40}$/.test(id) ? this.cfg.prefisso + id.slice(4) : null }
   tipoDi(c) { for (const t of ['imageMessage', 'videoMessage', 'audioMessage', 'stickerMessage', 'documentMessage']) if (c?.[t]) return t; return null }
   prepara(raw) {
     const k = raw.key, chat = k.remoteJid, gruppo = chat.endsWith('@g.us'), cont = this.lib.normalizeMessageContent(raw.message)
@@ -243,7 +245,7 @@ export class Bot {
     const testo = this.testoDi(cont) || '', tipo = this.tipoDi(cont)
     const ctx = Object.values(cont || {}).find(v => v && typeof v === 'object' && v.contextInfo)?.contextInfo
     const m = { bot: this, raw, chat, gruppo, chi, testo, cont, tipo, tag: tag(chi), citati: (ctx?.mentionedJid || []).map(j => this.id(j)), tuttiTaggati: !!ctx?.nonJidMentions }
-    if (ctx?.quotedMessage) {
+    if (ctx?.quotedMessage && !(cont && this.toccato(cont))) {
       const qc = this.lib.normalizeMessageContent(ctx.quotedMessage), qchi = this.id(ctx.participant)
       m.cit = { chi: qchi, testo: this.testoDi(qc) || '', tipo: this.tipoDi(qc), cont: qc, io: this.isIo(qchi), raw: { key: { remoteJid: chat, id: ctx.stanzaId, participant: gruppo ? ctx.participant : undefined, fromMe: this.isIo(qchi) }, message: ctx.quotedMessage } }
     }
