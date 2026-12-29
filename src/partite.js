@@ -24,7 +24,7 @@ export class Partite extends Map {
     this.ferma(s.chat, g); return true
   }
   /** passa una mossa al gioco, ricordandosi di quale partita si tratta */
-  mossa(m, g, t) { return this.bot.contesto.run({ ...this.bot.contesto.getStore(), chat: m.chat, partita: g }, async () => { try { return await g.testo(m, t) } catch (e) { if (e?.perUtente) throw e; this.bot.guasto('mossa', e) } }) }
+  mossa(m, g, t) { return this.bot.contesto.run({ ...this.bot.contesto.getStore(), chat: m.chat, partita: g }, async () => { this.bot.giocoMuto?.(m.chat, g); try { return await g.testo(m, t) } catch (e) { if (e?.perUtente) throw e; this.bot.guasto('mossa', e) } }) }
   /** dice nel gruppo che il gioco si è rotto e rende le puntate, se non erano già state pagate */
   ferma(chat, g, perche = 'rotto') {
     if (g.rotta) return; g.rotta = true; const viva = this.get(chat) === g, rendi = viva || g.appenaTolta; let l = []; if (rendi) try { l = g.puntate ? [...g.puntate()].filter(x => x[1] > 0) : []; for (const [i, q] of l) this.bot.utente(i).soldi += q } catch { l = [] }

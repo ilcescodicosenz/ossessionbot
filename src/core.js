@@ -102,7 +102,7 @@ export class Bot {
   accoda(f, urgente, chat = '', primo = false) {
     if (urgente) return f()
     const Q = this.code ??= new Map(); let q = Q.get(chat); if (!q) Q.set(chat, q = { l: [], corre: false })
-    if (q.l.length > 45 || this.inCoda > 400) return Promise.resolve() // meglio perdere una risposta che farsi bannare
+    if (q.l.length > 45 || this.inCoda > 400) { this.segnala?.appunta?.('coda: troppi messaggi insieme, qualcuno saltato', this.contesto.getStore()); return Promise.resolve() } // meglio perdere una risposta che farsi bannare
     this.inCoda++; return new Promise((ok, ko) => { const v = { f: AsyncResource.bind(f), ok, ko, primo }; /* chi comanda passa avanti */ if (primo) { const k = q.l.findIndex(x => !x.primo); q.l.splice(k < 0 ? q.l.length : k, 0, v) } else q.l.push(v); if (!q.corre) this._svuota(chat, q) })
   }
   async _svuota(chat, q) {
@@ -154,6 +154,7 @@ export class Bot {
   async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca, auto } = {}) {
     if (this.muto(chat)) throw Object.assign(new ErroreUtente('🤫 In privato non scrivo a nessuno.'), { muto: true })
     if (typeof cont === 'string') cont = { text: cont }
+    { const s = this.contesto.getStore(), g = this.partite.get(chat); if (s) s.uscite = (s.uscite || 0) + 1; if (g && !cont.react && !cont.delete) { g.ultimaVoce = Date.now(); g.tentate = 0 } }
     if (this.bacheca(chat) && !bacheca && !cont.delete && !((this.passa ??= new Map()).get(chat) > Date.now())) return null
     const t = cont.text ?? cont.caption; if (t && chat.endsWith('@g.us')) (this.ultimaUscita ??= new Map()).set(chat, { t: Date.now(), x: String(t).slice(0, 600) })
     if (t !== undefined && !cont.mentions) {
@@ -361,6 +362,7 @@ export class Bot {
     if (!m.owner && m.gruppo && ['giochi', 'soldi', 'unici', 'serate'].includes(c.cat) && !m.c.on.giochi) return m.rispondi('🎮 I giochi sono spenti in questo gruppo.')
     if (!m.owner && m.gruppo && c.cat === 'divertimento' && !m.c.on.divertimento) return m.rispondi('🎭 I comandi scherzosi sono spenti in questo gruppo.')
     if (c.ioAdmin && !this.ioAdmin(m.chat)) { await this.gruppo(m.chat, true); if (!this.ioAdmin(m.chat)) return m.rispondi('⚙️ Per farlo devo essere *admin* del gruppo.') }
+    if (this.troppoSvelto?.(m, c.nome)) return
     if (c.pausa && !m.owner) {
       const q = c.nome + m.chi, fine = this.cd.get(q) || 0
       if (fine > ora) return fine - ora < 6e4 && m.gruppo ? m.reagisci('⏳') : m.rispondi(`⏳ Riprova tra ${durata(fine - ora)}.`)
@@ -368,7 +370,7 @@ export class Bot {
     }
     this.conta.comandi++
     { const s = this.contesto.getStore(); if (s) Object.assign(s, { cmd: c.nome, chi: m.chi, resto: m.resto }) }
-    try { await c.fai(m); await this.emetti(m.nascosto ? 'comandoNascosto' : 'comando', m, c) } catch (e) { if (c.pausa) this.cd.delete(c.nome + m.chi); await this.rispondiErrore(m, e, c.nome) }
+    try { await c.fai(m); this.controllaMuto?.(m, c, this.contesto.getStore()); await this.emetti(m.nascosto ? 'comandoNascosto' : 'comando', m, c) } catch (e) { if (c.pausa) this.cd.delete(c.nome + m.chi); await this.rispondiErrore(m, e, c.nome) }
   }
   oraLocale(t) { return adesso(this.cfg.fuso, t) }
   pulizia() {
