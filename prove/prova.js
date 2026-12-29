@@ -1921,6 +1921,13 @@ await T('mandare dal privato: nome del gruppo, link, un tocco, annulla', async (
     assert(!/undefined|NaN/.test(pv()))
   } finally { bot.gruppi.delete(due); bot.chatPossibili = cp; bot.missione = mi; S.groupGetInviteInfo = gi; S.sendMessage = sm; for (const k of ['mano', 'nomigruppi', 'tasti']) db.elimina('sistema', k); if (vt) Object.assign(db.doc('sistema', 'tasti', {}), vt); bot.ultimoInvio = null }
 })
+await T('chiave IA che vuole soldi: lo dice chiaro e non la salva', async () => {
+  const v = globalThis.fetch, ia = structuredClone(cfg.ia), sv = bot.salvaCfg, D = t => { bot.cd.clear(); bot.flood.clear(); return di(10, t, { dm: 1 }) }; bot.salvaCfg = () => { }; cfg.ia = { groq: 'a' }
+  try {
+    globalThis.fetch = async u => String(u).endsWith('/models') ? Response.json({ data: [{ id: 'gpt-oss:120b' }] }) : new Response('', { status: 402 }); await D('.chiaveia ollama ' + 'a'.repeat(32) + '.' + 'Bc3'.repeat(8)); const t = out.map(o => o.text || '').join('\n'); ha(t, /vuole essere pagato[\s\S]*402[\s\S]*tolto[\s\S]*chiaveia/); assert(!/riprova tra un minuto/.test(t)); assert(!cfg.ia.ollama)
+    for (let i = 0; i < 12; i++) assert(!/AGGIUNGIAMO OLLAMA/.test(await D('.chiaveia salta'))); ha(await D('.chiaveia ollama'), /non è più gratis[\s\S]*AGGIUNGIAMO/)
+  } finally { globalThis.fetch = v; cfg.ia = ia; bot.salvaCfg = sv }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']

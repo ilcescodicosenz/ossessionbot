@@ -42,7 +42,7 @@ export class Ai {
   /** un servizio è finito quando è fermo per un pezzo, o lo sono tutti i suoi modelli. Restituisce quando torna, o 0 se va */
   finito(s) { const ora = Date.now(), f = this.fermo[s]; if (f > ora + LUNGA) return f; const l = this.modelli[s]?.l; if (!l?.length) return 0; const t = l.map(x => this.fermo[s + '|' + x] || 0); return t.every(x => x > ora + LUNGA) ? Math.min(...t) : 0 }
   /** com'è messa la scorta: i servizi con la chiave, quali vanno ancora, quali mancano */
-  scorta() { const miei = this.chiavi().filter(k => !SERVIZI[k].libero), vivi = miei.filter(k => !this.finito(k) && !(this.guasti?.[k] > Date.now())); return { miei, vivi, rete: this.chiavi().filter(k => SERVIZI[k].libero && !this.finito(k)), mancano: Object.keys(CHIAVI).filter(k => !this.bot.cfg.ia?.[k]) } }
+  scorta() { const miei = this.chiavi().filter(k => !SERVIZI[k].libero), vivi = miei.filter(k => !this.finito(k) && !(this.guasti?.[k] > Date.now())); return { miei, vivi, rete: this.chiavi().filter(k => SERVIZI[k].libero && !this.finito(k)), mancano: Object.keys(CHIAVI).filter(k => k !== 'ollama' && !this.bot.cfg.ia?.[k]) } }
   segnaUso(s) { const D = this.bot.db.doc('sistema', 'iauso', { g: '', n: {} }), g = this.bot.oraLocale().giorno; if (D.g !== g) { D.g = g; D.n = {} } D.n[s] = (D.n[s] || 0) + 1; this.bot.db.tocca('sistema', 'iauso') }
   /** chi le consuma: comando, chiacchiere o cose fatte da solo. Solo i numeri, mai quello che c'è scritto */
   segnaPerche(messaggi, t, extra) { const D = this.bot.db.doc('sistema', 'iaperche', { g: '', n: {} }), g = this.bot.oraLocale().giorno, c = this.bot.contesto?.getStore()?.cmd, k = extra ? 'da solo' : c ? '.' + c : 'chi gli parla', x = (() => { if (D.g !== g) { D.g = g; D.n = {} } return D.n[k] ??= [0, 0] })(); x[0]++; x[1] += Math.round((messaggi.reduce((a, y) => a + String(y.content).length, 0) + t.length) / 4); this.bot.db.tocca('sistema', 'iaperche') }
@@ -128,7 +128,8 @@ export default bot => {
   const quando = t => new Date(t).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' }), nomi = l => l.map(k => SERVIZI[k].nome).join(', ')
   /** un servizio alla volta, tre passi: dove si va, cosa si preme, cosa si manda */
   const passi = s => { inCorso = { s, t: Date.now() }; const [dove, , inizio] = CHIAVI[s]; return `🧠 *AGGIUNGIAMO ${SERVIZI[s].nome.toUpperCase()}* (gratis)\n\n*1.* Apri https://${dove} ed entra, va bene anche con Google\n*2.* ${s === 'cloudflare' ? 'Crea un token col modello *Workers AI*. Copia anche l’*Account ID*, che trovi nella pagina principale' : 'Premi il tasto per creare una chiave (*Create API Key*) e copiala'}${inizio ? `: inizia con ${inizio}` : ''}\n*3.* Torna qui, *in privato*, e ${s === 'cloudflare' ? `scrivi: *${P()}chiaveia cloudflare accountid:token*` : 'incollamela *da sola*, senza scrivere altro'}\n\nNon ti va questo? *${P()}chiaveia salta*` }
-  const ORDINE = ['groq', 'gemini', 'zai', 'openrouter', 'ollama', 'nvidia', 'sambanova', 'cohere', 'llm7', 'cloudflare']; let salto = 0
+  /* Ollama non c'è: da fine ottobre 2026 si paga ogni risposta. Chi ha già messo la chiave e ha dei crediti può usarla lo stesso */
+  const ORDINE = ['groq', 'gemini', 'zai', 'openrouter', 'nvidia', 'sambanova', 'cohere', 'llm7', 'cloudflare']; let salto = 0
   const prossimo = () => { const l = ORDINE.filter(k => !bot.cfg.ia?.[k]); return l.length ? l[salto % l.length] : null }
   const guida = () => { const s = prossimo(), { miei } = ai.scorta(), k = miei.filter(x => x !== 'locale').length; return s ? `${k ? `Ne hai *${k}* su ${ORDINE.length}: ${nomi(miei)}.\n\n` : ''}${passi(s)}` : `🧠 Le hai messe tutte e *${ORDINE.length}*. Come stanno: *${P()}statoia*` }
   /* avvisa prima che finiscano: quando ne resta una, e quando si va avanti solo con la rete di sicurezza */
@@ -140,7 +141,7 @@ export default bot => {
   }
   bot.cmd(['chiaveia', 'attivaia', 'aggiungiia'], { cat: 'proprietario', owner: 1, desc: 'Aggiunge un’altra IA gratuita: ti guido io, una alla volta', uso: 'codice' }, async m => {
     const a = (m.arg[0] || '').toLowerCase(); if (m.gruppo && m.arg.some(x => x.length > 15)) { await bot.sock.sendMessage(m.chat, { delete: m.raw.key }).catch(() => { }); return m.scrivi('🔐 Non nel gruppo! La chiave la può aver letta qualcuno: annullala sul sito, creane un’altra e mandamela in privato.') }
-    if (/^salta$/i.test(a)) { salto++; return m.rispondi(guida()) } if (!a) return m.rispondi(guida()); if (CHIAVI[a] && m.arg.length === 1) return m.rispondi(passi(a)); return aggiungi(m, m.resto)
+    if (/^salta$/i.test(a)) { salto++; return m.rispondi(guida()) } if (!a) return m.rispondi(guida()); if (a === 'ollama' && m.arg.length === 1) { salto = 0; return m.rispondi(`💳 *Ollama* non è più gratis: adesso fa pagare ogni risposta.\n\n${guida()}`) } if (CHIAVI[a] && m.arg.length === 1) return m.rispondi(passi(a)); return aggiungi(m, m.resto)
   })
   /* la chiave si riconosce comunque arrivi: con «codice» rimasto davanti, tra asterischi, spezzata a capo, con «Bearer» o «=» */
   const leggiChiave = testo => {
@@ -161,7 +162,7 @@ export default bot => {
     const prima = bot.cfg.ia[s] || ''; bot.cfg.ia[s] = k; ai.riparti(s); let nota = ''
     try { await ai.modello(s); if (!['groq', 'gemini'].includes(s)) await ai.solo(s, [{ role: 'user', content: 'Rispondi solo: ok' }]) } catch (e) {
       const c = e.stato || +/\b([45]\d\d)\b/.exec(e.message)?.[1] || 0; if (c === 429) nota = '\n\n⏳ La chiave è giusta, ma adesso il sito dice che è occupato: la uso appena si libera.'
-      else { bot.cfg.ia[s] = prima; ai.riparti(s); return m.rispondi([400, 401, 403].includes(c) ? `❌ *${SERVIZI[s].nome}* rifiuta questa chiave (errore ${c}).\n\nL’ho letta tutta: *${k.length}* lettere, finisce con *${k.slice(-4)}*. Se sul sito finisce uguale, creane una nuova e incollamela qui da sola.` : `😮‍💨 *${SERVIZI[s].nome}* non risponde${c ? ` (errore ${c})` : ''}. La chiave può essere giusta: riprova tra un minuto.`) }
+      else { bot.cfg.ia[s] = prima; ai.riparti(s); if (c === 402) { if (inCorso.s === s) inCorso = { s: '', t: 0 }; return m.rispondi(`💳 La chiave di *${SERVIZI[s].nome}* è giusta, ma il sito *vuole essere pagato* (errore 402)${s === 'ollama' ? ': l’uso gratis lo hanno tolto' : ' o hai finito i crediti gratis'}.\n\nNon l’ho salvata: rifarla non serve.${s !== 'ollama' && prossimo() === s ? `\nPassa alla prossima: *${P()}chiaveia salta*` : prossimo() ? `\nProviamo con un’altra? *${P()}chiaveia*` : ''}`) } return m.rispondi([400, 401, 403].includes(c) ? `❌ *${SERVIZI[s].nome}* rifiuta questa chiave (errore ${c}).\n\nL’ho letta tutta: *${k.length}* lettere, finisce con *${k.slice(-4)}*. Se sul sito finisce uguale, creane una nuova e incollamela qui da sola.` : `😮‍💨 *${SERVIZI[s].nome}* non risponde${c ? ` (errore ${c})` : ''}. La chiave può essere giusta: riprova tra un minuto.`) }
     } finally { inProva = null }
     ultimaChiave = { s, t: Date.now() }; inCorso = { s: '', t: 0 }; bot.salvaCfg(); const q = prossimo(), n = ORDINE.filter(x => bot.cfg.ia[x]).length; return m.rispondi(`🧠 *IA ACCESA* con ${SERVIZI[s].nome}! Adesso ne hai *${n}* su ${ORDINE.length}: quando una finisce passo da solo alla prossima.${nota}\n\n🔐 Ora cancella il messaggio con la chiave.${q ? `\n\nNe aggiungiamo un’altra? *${P()}chiaveia*` : ''}`)
   }
