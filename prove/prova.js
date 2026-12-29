@@ -134,7 +134,7 @@ await T('scacchi: regole esatte', async () => {
   const S = await import('../src/scacchi.js'), conta = (s, n) => n ? S.mosse(s).reduce((a, [x, y]) => a + conta(S.muovi(s, x, y), n - 1), 0) : 1; assert.equal(conta(S.nuova(), 3), 8902)
   const fen = f => { const [b, w, a, e] = f.split(' '), K = { k: 'r', q: 'd', r: 't', b: 'a', n: 'c', p: 'p' }, t = c => K[c.toLowerCase()] ? (c === c.toUpperCase() ? K[c.toLowerCase()].toUpperCase() : K[c]) : '.'.repeat(+c); return { b: [...b.replaceAll('/', '')].map(t).join(''), w: w === 'w', arr: a.replace('K', 'R').replace('Q', 'D').replace('k', 'r').replace('q', 'd'), ep: e === '-' ? -1 : S.casella(e) } }
   assert.equal(conta(fen('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -'), 2), 2039); assert.equal(conta(fen('8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -'), 4), 43238)
-  await di(12, '.scacchi ' + tag(13)[0], tag(13)[1]); ha(await di(13, '.mossa e7e5'), /turno/); ha(await di(12, '.mossa e2e5'), /non valida/); for (const [i, x] of [[12, 'f2f3'], [13, 'e7e5'], [12, 'g2g4']]) await di(i, '.mossa ' + x); ha(await di(13, '.mossa d8h4'), /MATTO/); assert(!bot.chat(G).scacchi)
+  await di(12, '.scacchi ' + tag(13)[0], tag(13)[1]); ha(await di(13, '.mossa e7e5'), /turno/); ha(await di(12, '.mossa e2e5'), /non puoi andare in e5/); for (const [i, x] of [[12, 'f2f3'], [13, 'e7e5'], [12, 'g2g4']]) await di(i, '.mossa ' + x); ha(await di(13, '.mossa d8h4'), /MATTO/); assert(!bot.chat(G).scacchi)
 })
 await T('album, torneo, luoghi, storia', async () => {
   const u = bot.utente(LID(12)); u.soldi = 1000; delete u.pacco; ha(await di(12, '.pacchetto'), /PACCHETTO/); assert.equal(u.soldi, 1000); await di(12, '.pacchetto'); assert.equal(u.soldi, 500); u.album = { 0: 3 }; ha(await di(12, '.regalacarta peperino ' + tag(13)[0], tag(13)[1]), /Peperino/); assert.equal(u.album[0], 2); ha(await di(12, '.vendicarte'), /1 doppioni/); ha(await di(12, '.torneo'), /TORNEO/)
@@ -1627,9 +1627,9 @@ await T('dritte: scacchi, dama, othello', async () => {
   try {
     { const x = S.migliore({ b: '......r......ppp........................................PPP'.slice(0, 0) + '......r.' + '.....ppp' + '........'.repeat(4) + '.....PPP' + 'T.....R.', w: true, arr: '', ep: -1 }, 300); assert(x.matto && S.nomeCasella(x.a) === 'a8') }
     { const { scacchiera, mangiati } = await import('../src/scacchiera.js'), n = S.nuova(), v = scacchiera(n.b.replace('d', '.'), { ult: [52, 36], gira: true, nomi: ['Ada', 'Bo'], scacco: 4, stringi: x => x, T: (x, y, f, t) => `<text>${t}</text>` }); assert.deepEqual(mangiati(n.b.replace('d', '.')), { bianchi: '', neri: 'd' }); ha(v.svg, /<text>\+9</); assert(!/undefined|NaN/.test(v.svg)); assert.equal(v.svg.split('<ellipse').length - 1, 32) }
-    const r1 = /\.mossa ([a-h][1-8][a-h][1-8])/; let t = await corta(10, '.scacchi ' + tag(12)[0], tag(12)[1]); ha(t, /Scacchi[\s\S]*Tocca a te/); assert(!/🤫/.test(gr())); const q = r1.exec(t)[1]
+    const r1 = /scrivi \*([a-h][1-8][a-h][1-8])/; let t = await corta(10, '.scacchi ' + tag(12)[0], tag(12)[1]); ha(t, /Scacchi[\s\S]*Tocca a te/); assert(!/🤫/.test(gr())); const q = r1.exec(t)[1]
     t = await corta(10, '.mossa ' + q); ha(gr(), /Tocca a/); assert.equal(t, '', 'quando tocca all’altro non arriva niente'); ha(await corta(12, '.mossa e7e5'), /Tocca a te/)
-    await di(10, '.risposte', { dm: 1 }); out.length = 0; await corta(10, '.risposte on', { dm: 1 }); ha(pv(), /accese[\s\S]*Scacchi[\s\S]*mossa/) /* accese a partita iniziata */
+    await di(10, '.risposte', { dm: 1 }); out.length = 0; await corta(10, '.risposte on', { dm: 1 }); ha(pv(), /accese[\s\S]*Scacchi[\s\S]*Tocca a te/) /* accese a partita iniziata */
     delete c.scacchi; ha(await corta(11, '.scacchi ' + tag(12)[0], tag(12)[1]), /Tocca a (?!te)/); delete c.scacchi
     for (const k of ['dama', 'othello']) { libera(); let t = await corta(10, '.' + k); ha(t, /Tocca a te: scrivi \*\d+\*/); const n = /scrivi \*(\d+)\*/.exec(t)[1]; t = await corta(10, n); ha(gr(), /Io:/); ha(t, /Tocca a te/) }
     await di(10, '.risposte off', { dm: 1 }); libera(); assert.equal(await corta(10, '.dama'), '')
@@ -1658,6 +1658,24 @@ await T('dritte: solo dal numero del proprietario', async () => {
     await di(10, 'ciao'); assert(bot.membri(G).some(i => bot.isOwner(i)), 'scrive dal gruppo: c’è'); ha(await corta(12, '.quiz'), /Scrivi \*/); libera(); ha(await corta(10, '.scacchi ' + tag(13)[0], tag(13)[1]), /Tocca a te/)
     ha(await di(10, '.risposte boh', { dm: 1 }), /risposte on/)
   } finally { bot.sock.groupMetadata = sg; bot.gruppi.set(G, g0); delete bot.provaTrucchi; delete bot.tempoScacchi; delete c.scacchi; libera(); db.elimina('sistema', 'trucchi') }
+})
+await T('scacchi: si muove scrivendo la casella', async () => {
+  const S = await import('../src/scacchi.js'), n = S.nuova(), L = t => S.leggiMossa(n, t), k = x => x && S.nomeCasella(x[0]) + S.nomeCasella(x[1]), c = bot.chat(G), testo = () => out.filter(o => o.c === G).map(o => o.text || o.caption || '').join('\n'), g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } delete c.scacchi; bot.tempoScacchi = 40
+  try {
+    for (const [t, m] of [['e4', 'e2e4'], ['e2e4', 'e2e4'], ['e2 e4', 'e2e4'], ['E2-E4', 'e2e4'], ['e2 in e4', 'e2e4'], ['da e2 a e4', 'e2e4'], ['cavallo f3', 'g1f3'], ['cavallo in f3', 'g1f3'], ['Cf3', 'g1f3'], ['pedone d3', 'd2d3'], ['pedone e2 e4', 'e2e4']]) assert.equal(k(L(t)?.mossa), m, t)
+    assert.equal(L('e2').scelte.length, 2); assert.equal(L('cavallo').scelte.length, 4); assert.equal(L('mosse').muovibili.length, 10); ha(L('e5').no, /nessun tuo pezzo/); ha(L('d1').no, /donna in d1 adesso/); ha(L('mangio').no, /mangiare/); ha(L('arrocco').no, /arrocco/); for (const t of ['ciao', 'che bella mossa', 'ok', '12', 'a che ora', 'e', 'donna mia', 'il re']) assert.equal(L(t), null, t)
+    const a = { b: 't...r..tppp..ppp................................PPP..PPPT...R..T', w: true, arr: 'RDrd', ep: -1 }; assert.equal(S.leggiMossa(a, 'arrocco').scelte.length, 2); assert.equal(k(S.leggiMossa(a, 'arrocco lungo').mossa), 'e1c1'); assert.equal(k(S.leggiMossa(a, 'O-O').mossa), 'e1g1')
+    /* contro qualcuno, senza comandi */
+    await di(12, '.scacchi ' + tag(13)[0], tag(13)[1]); await di(13, 'e7'); assert.equal(testo(), '', 'non tocca a lui'); await di(12, 'stasera e4 non ci sono'); assert.equal(testo(), ''); await di(12, 'e2'); ha(testo(), /Pedone in \*e2\*[\s\S]*\*1\* · e4|\*2\* · e4/); const i = /\*(\d)\* · e4/.exec(testo())[1]; await di(12, i); ha(testo(), /e2 → e4[\s\S]*Tocca a/); await di(13, 'd5'); ha(testo(), /d7 → d5/); await di(12, 'mangio'); ha(testo(), /d5 💥 pedone/); await di(12, '1'); ha(testo(), /mangia il pedone/); await di(12, '1'); assert.equal(testo(), ''); await di(11, 'd8'); assert.equal(testo(), '')
+    await di(13, 'mi arrendo'); ha(testo(), /Partita finita/); assert(!c.scacchi)
+    /* contro il bot */
+    await di(12, '.scacchi facile'); ha(testo(), /Ossession\* \(facile\)/); await di(12, 'e4'); ha(testo(), /e2 → e4[\s\S]*Ossession\*: [\s\S]*Tocca a/); assert(c.scacchi.s.w); await di(12, 'annulla'); ha(testo(), /annullata/); assert.equal(c.scacchi.s.b, n.b); ha(await di(12, 'e5') || testo(), /mosse\* e ti accendo/); await di(12, 'mosse'); ha(testo(), /pezzi accesi/)
+    ha(await di(11, '.scacchi') || testo(), /C’è una partita/); c.scacchi.t -= 7e5; await di(11, '.scacchi'); ha(testo(), /\(medio\)/); assert.equal(c.scacchi.g[0], LID(11))
+    /* una partita intera col motore al posto della persona: arriva in fondo e paga */
+    bot.tempoScacchi = 8; await di(11, '.scacchi facile'); const s0 = bot.utente(LID(11)).soldi; let giri = 0; for (; giri < 130 && c.scacchi; giri++) { const x = S.migliore(c.scacchi.s, 25); await di(11, S.nomeCasella(x.da) + S.nomeCasella(x.a)) } assert(!c.scacchi, 'non finisce mai'); ha(testo(), /MATTO|Patta/); if (/Vince/.test(testo())) assert.equal(bot.utente(LID(11)).soldi - s0 >= 150, true)
+    /* matto in una, tocca a chi muove */
+    c.scacchi = { s: { b: '......r.' + '.....ppp' + '........'.repeat(4) + '.....PPP' + 'T.....R.', w: true, arr: '', ep: -1 }, g: [LID(12), 'bot'], liv: 'difficile', t: Date.now() }; const s1 = bot.utente(LID(12)).soldi; await di(12, 'torre a8'); ha(testo(), /SCACCO MATTO[\s\S]*Vince[\s\S]*1\.000/); assert(bot.utente(LID(12)).soldi >= s1 + 1000)
+  } finally { delete bot.tempoScacchi; delete c.scacchi }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)

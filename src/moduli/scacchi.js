@@ -1,0 +1,76 @@
+// Scacchi: si gioca scrivendo solo la casella. Contro qualcuno o contro il bot; la partita resta salvata anche se il bot si riavvia
+import { stop } from '../core.js'
+import { tag, pulisci, scegli, num } from '../util.js'
+import { migliore, nuova, mosse, muovi, scacco, nomeCasella, leggiMossa, PEZZI, ARTICOLO } from '../scacchi.js'
+const BOT = 'bot', SIM = { R: '♔', D: '♕', T: '♖', A: '♗', C: '♘', P: '♙', r: '♚', d: '♛', t: '♜', a: '♝', c: '♞', p: '♟' }
+/* quanto ci pensa, quante volte su cento muove a caso, quanto vale batterlo */
+const LIVELLI = { facile: [60, 40, 150], medio: [160, 12, 400], difficile: [900, 0, 1000] }
+export default bot => {
+  const P = () => bot.cfg.prefisso, d = '💎', G = { cat: 'giochi', gruppo: 1 }, N = i => i === BOT ? 'Ossession' : bot.nome(i), chi = i => i === BOT ? '*Ossession*' : tag(i), persone = l => l.filter(i => i !== BOT), turno = g => g.g[g.s.w ? 0 : 1], solo = g => g.g.includes(BOT), viva = g => g && Date.now() - g.t < 2 * 864e5, occupati = new Set()
+  const COME = '*Come si muove*\n▸ Scrivi la casella del pezzo, per esempio *e2*: ti mostro dove può andare\n▸ Poi scrivi il *numero*\n\nSe sai già dove andare: *e4*, *e2 e4*, *cavallo f3*, *arrocco*.\nAnche *mosse*, *mangio*, *mi arrendo*.'
+  const mostra = async (m, g, t, { mete = [], scelto = -1, accesi = [], men } = {}) => {
+    /* contro il bot si guarda sempre dalla parte di chi gioca */
+    const gira = solo(g) ? g.g[0] === BOT : !g.s.w, l = men || persone([turno(g)]), img = await bot.carta?.scacchi(g.s.b, g.ult, gira, { nomi: g.g.map(N), scacco: scacco(g.s) ? g.s.b.indexOf(g.s.w ? 'R' : 'r') : -1, mete, scelto, accesi }).catch(e => { bot.log('errore', 'scacchiera: ' + e.message); return null })
+    const r = [...Array(8).keys()], txt = img ? t : `${t}\n\n${(gira ? r.reverse() : r).map(y => 8 - y + ' ' + (gira ? [...g.s.b.slice(y * 8, y * 8 + 8)].reverse() : [...g.s.b.slice(y * 8, y * 8 + 8)]).map(p => SIM[p] || '·').join(' ')).join('\n')}\n   ${gira ? 'h g f e d c b a' : 'a b c d e f g h'}`
+    return m.scrivi(img ? { image: img, caption: txt, mentions: l.map(i => bot.jidMenzione(m.chat, i)) } : txt, { menziona: l })
+  }
+  /* la mossa migliore, solo in privato al proprietario */
+  const consiglia = (c, g) => { const s = g.s; bot.drittaTurno?.(c, 'Scacchi', turno(g), g.g, () => { if (bot.db.leggi('chat', c)?.scacchi !== g || g.s !== s) return ''; const x = migliore(s, bot.tempoScacchi ?? 700); return x && `scrivi *${nomeCasella(x.da)}${nomeCasella(x.a)}* (${PEZZI[s.b[x.da].toLowerCase()]})${x.matto ? '\n🏆 È scacco matto!' : x.scacco ? '\n⚠️ È scacco.' : x.mangia ? '\n💥 Mangi un pezzo.' : ''}` }) }
+  bot.drittaScacchi = () => { for (const [c, x] of bot.db.tutti('chat')) if (viva(x.scacchi)) consiglia(c, x.scacchi) }
+
+  /* sposta il pezzo e lo racconta */
+  const sposta = (g, [da, a]) => { const p = g.s.b[da], t = p.toLowerCase(), preso = g.s.b[a] !== '.' ? g.s.b[a].toLowerCase() : t === 'p' && a === g.s.ep ? 'p' : '', arr = t === 'r' && Math.abs(a - da) === 2; g.s = muovi(g.s, da, a); g.ult = [da, a]; g.t = Date.now(); g.n = (g.n || 0) + 1; g.quiete = preso || t === 'p' ? 0 : (g.quiete || 0) + 1; delete g.sel; return `${SIM[p]} ${arr ? '*arrocco*' : `${PEZZI[t]} *${nomeCasella(da)} → ${nomeCasella(a)}*`}${preso ? ` 💥 mangia ${ARTICOLO[preso]}${PEZZI[preso]}` : ''}${t === 'p' && (a < 8 || a > 55) ? ' 👑 diventa donna' : ''}` }
+  const finita = async (m, g, r) => {
+    const l = mosse(g.s).length, sc = scacco(g.s), patta = !l && !sc ? 'Stallo: chi deve muovere non può' : !/[^rR.]/.test(g.s.b) ? 'Restano solo i re' : (g.quiete || 0) >= 100 ? 'Cinquanta mosse a testa senza mangiare niente' : ''; if (l && !patta) return false
+    delete m.c.scacchi; bot.db.tocca('chat', m.chat); if (patta) { await mostra(m, g, `${r}\n\n🤝 *Patta.* ${patta}.`, { men: persone(g.g) }); return true }
+    const v = g.g[g.s.w ? 1 : 0], pr = solo(g) ? LIVELLI[g.liv][2] : 1000; if (v !== BOT) { bot.utente(v).soldi += pr; bot.utente(v).xp += 30; bot.db.tocca('utente', v) }
+    await mostra(m, g, `${r}\n\n🏆 *SCACCO MATTO!* ${v === BOT ? 'Vinco io 😎' : `Vince ${chi(v)}: *+${num(pr)}* ${d}`}\nRivincita: *${P()}scacchi${solo(g) ? ' ' + g.liv : ''}*`, { men: persone([v]) }); if (v !== BOT) await bot.emetti('vittoria', { ...m, chi: v, u: bot.utente(v) }); return true
+  }
+  const gioca = async (m, g, x) => {
+    if (solo(g)) g.prima = { s: g.s, ult: g.ult, quiete: g.quiete, n: g.n }; let r = `*${m.nome}*: ${sposta(g, x)}`; if (await finita(m, g, r)) return
+    if (turno(g) === BOT) { const [ms, caso, ] = LIVELLI[g.liv], y = Math.random() * 100 < caso ? scegli(mosse(g.s)) : (z => [z.da, z.a])(migliore(g.s, bot.tempoScacchi ?? ms)); r += `\n*Ossession*: ${sposta(g, y)}`; if (await finita(m, g, r)) return }
+    bot.db.tocca('chat', m.chat); consiglia(m.chat, g); return mostra(m, g, `${r}${scacco(g.s) ? '\n⚠️ *Scacco!*' : ''}\n\n👉 Tocca a ${chi(turno(g))}`)
+  }
+  /* più mosse possibili: numeri sulla scacchiera e la stessa lista scritta */
+  const chiedi = (m, g, l, testa, pezzo = -1) => {
+    const uno = new Set(l.map(x => x[0])).size === 1; g.sel = { l, t: Date.now() }; bot.db.tocca('chat', m.chat); const viste = new Set(), mete = l.map(([, a], k) => ({ a, n: k + 1, mangia: g.s.b[a] !== '.' || a === g.s.ep })).filter(x => !viste.has(x.a) && viste.add(x.a))
+    return mostra(m, g, `${testa}\n\nScrivi il numero:\n${l.map(([da, a], k) => `*${k + 1}* · ${uno ? '' : `${PEZZI[g.s.b[da].toLowerCase()]} ${nomeCasella(da)} → `}${nomeCasella(a)}${g.s.b[a] !== '.' ? ` 💥 ${PEZZI[g.s.b[a].toLowerCase()]}` : ''}`).join('\n')}${uno ? '\n\n_Vuoi un altro pezzo? Scrivi la sua casella._' : ''}`, { mete: uno || viste.size === l.length ? mete : [], scelto: pezzo >= 0 ? pezzo : uno ? l[0][0] : -1 })
+  }
+  const maiuscola = t => t[0].toUpperCase() + t.slice(1)
+  const prova = async (m, g, r) => {
+    if (r.mossa) return gioca(m, g, r.mossa); if (r.muovibili) return mostra(m, g, `♟️ Puoi muovere i pezzi accesi. Scrivi la casella di uno, per esempio *${nomeCasella(r.muovibili[0])}*.`, { accesi: r.muovibili })
+    if (r.scelte) { const q = r.pezzo ?? -1, t = r.no ? `🚫 ${maiuscola(r.no)}.` : q >= 0 ? `${SIM[g.s.b[q]]} ${maiuscola(PEZZI[g.s.b[q].toLowerCase()])} in *${nomeCasella(q)}*: ecco dove può andare.` : '🤔 Ci sono più mosse così.'; return chiedi(m, g, r.scelte, t, q) }
+    if (scacco(g.s) && r.tutte.length <= 14) return chiedi(m, g, r.tutte, '♚ Sei *sotto scacco*: così il re non si salva. Puoi fare solo queste.'); return m.rispondi(`🚫 ${maiuscola(r.no)}.\nScrivi *mosse* e ti accendo i pezzi che puoi muovere.`)
+  }
+  /* legge: la mossa detta a parole. Vero se era roba sua */
+  const leggi = async (m, g, t, forte) => {
+    if (occupati.has(m.chat)) return false; occupati.add(m.chat); try {
+      if (/^\d{1,2}$/.test(t)) { if (!g.sel || Date.now() - g.sel.t > 9e5 || !forte && bot.partite.has(m.chat)) return false; const x = g.sel.l[t - 1]; if (!x) { await m.reagisci('🚫'); return true } await gioca(m, g, x); return true }
+      const r = leggiMossa(g.s, t); if (!r) return false; await prova(m, g, r); return true
+    } finally { occupati.delete(m.chat) }
+  }
+  const resa = async m => { const g = m.c.scacchi; if (!g || !g.g.includes(m.chi) && !m.vip) stop('Non stai giocando.'); delete m.c.scacchi; bot.db.tocca('chat', m.chat); const dentro = g.g.includes(m.chi), v = g.g.find(i => i !== m.chi), pr = dentro && !solo(g) && g.n > 5; if (pr) bot.utente(v).soldi += 400; return m.scrivi(`🏳️ Partita finita.${dentro ? ` ${v === BOT ? 'Vinco io 😎' : `Vince ${chi(v)}`}${pr ? ` · +400 ${d}` : ''}` : ''}`, { menziona: dentro ? persone([v]) : [] }) }
+
+  bot.cmd(['scacchi', 'chess'], { ...G, desc: 'Scacchi contro qualcuno o contro di me: si muove scrivendo la casella', uso: '@persona' }, async m => {
+    const av = m.persona(false), liv = Object.keys(LIVELLI).find(x => pulisci(m.resto).split(' ').includes(x)); let g = m.c.scacchi
+    /* una partita contro il bot lasciata lì non blocca gli altri */
+    if (viva(g) && !(solo(g) && (g.g.includes(m.chi) ? av || liv : Date.now() - g.t > 6e5))) { if (g.g.includes(m.chi)) consiglia(m.chat, g); return mostra(m, g, `♟️ C’è una partita in corso.\n👉 Tocca a ${chi(turno(g))}\n\n${COME}`) }
+    if (av && av === m.chi) stop('Non puoi giocare contro di te.'); const io = !av || bot.isIo(av)
+    g = m.c.scacchi = { s: nuova(), g: [m.chi, io ? BOT : av], t: Date.now(), ...(io ? { liv: liv || 'medio' } : {}) }; bot.db.tocca('chat', m.chat); consiglia(m.chat, g)
+    return mostra(m, g, `♟️ *SCACCHI*\n⚪ ${m.tag}\n⚫ ${chi(g.g[1])}${io ? ` (${g.liv})` : ''}\n\n👉 Inizia il bianco.\n\n${COME}${io ? `\n*annulla* · torni indietro di una mossa\n\nLivelli: *${P()}scacchi facile*, *medio*, *difficile*\nContro un amico: *${P()}scacchi @persona*` : ''}`, { men: persone(g.g) })
+  })
+  bot.cmd(['mossa'], { ...G, desc: 'Muovi a scacchi (basta anche solo la casella, senza comando)', uso: 'e4' }, async m => {
+    const g = m.c.scacchi; if (!viva(g)) stop(`Nessuna partita. Inizia con *${P()}scacchi*`); if (m.chi !== turno(g)) stop(g.g.includes(m.chi) ? '⏳ Non è il tuo turno.' : 'Non giochi tu.')
+    if (!await leggi(m, g, pulisci(m.resto).trim(), true)) stop(COME)
+  })
+  bot.cmd(['arrendi'], { ...G, desc: 'Ti arrendi a scacchi' }, resa)
+  /* durante la partita basta scrivere la casella: legge solo chi gioca, e solo quello che è davvero una mossa */
+  bot.ogniMessaggio(async m => {
+    if (!m.gruppo || !m.testo || m.testo.length > 30 || m.testo.startsWith(P()) || m.tipo) return; const g = m.c.scacchi; if (!viva(g) || !g.g.includes(m.chi) || m.c.on.modoadmin && !m.vip) return; const t = pulisci(m.testo).trim()
+    if (/^(?:mi arrendo|arrendo|resa)$/.test(t) && !bot.partite.has(m.chat)) { await resa(m); return false }
+    if (t === 'annulla' && solo(g) && !bot.partite.has(m.chat)) { if (!g.prima) await m.rispondi('Non c’è niente da annullare.'); else { Object.assign(g, g.prima, { t: Date.now() }); delete g.prima; delete g.sel; bot.db.tocca('chat', m.chat); consiglia(m.chat, g); await mostra(m, g, `↩️ Mossa annullata.\n👉 Tocca a ${chi(turno(g))}`) } return false }
+    if (m.chi !== turno(g)) { if (/^[a-h][1-8]\s*-?\s*[a-h][1-8]$/.test(t)) { await m.reagisci('⏳'); return false } return }
+    /* con un altro gioco aperto valgono solo le mosse scritte per intero */
+    if (bot.partite.has(m.chat) && !/^[a-h][1-8]\s*-?\s*[a-h][1-8]$/.test(t)) return; if (await leggi(m, g, t)) return false
+  }, true)
+}

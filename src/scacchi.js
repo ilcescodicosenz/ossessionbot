@@ -45,3 +45,21 @@ export function migliore(s, ms = 700) {
   try { for (let d = 0; d < 5; d++) { let al = -1e9; const r = []; for (const x of l) { const v = -cerca(muovi(s, ...x), d, -1e9, -al, 1); r.push([v, x]); if (v > al) al = v } r.sort((x, y) => y[0] - x[0]); l = r.map(x => x[1]); top = l[0]; if (r[0][0] > 9e4) break } } catch (e) { if (e !== BASTA) throw e }
   const n = muovi(s, ...top), sc = scacco(n); return { da: top[0], a: top[1], scacco: sc, matto: sc && !mosse(n).length, mangia: s.b[top[1]] !== '.' || top[1] === s.ep && s.b[top[0]].toLowerCase() === 'p' }
 }
+
+/* ---------- le mosse dette a parole: «e4», «e2 e4», «cavallo f3», «arrocco», oppure solo il pezzo ---------- */
+export const PEZZI = { p: 'pedone', t: 'torre', c: 'cavallo', a: 'alfiere', d: 'donna', r: 're' }, ARTICOLO = { p: 'il ', t: 'la ', c: 'il ', a: 'l’', d: 'la ', r: 'il ' }
+const DETTI = { pedone: 'p', pedina: 'p', pedoni: 'p', torre: 't', cavallo: 'c', alfiere: 'a', donna: 'd', regina: 'd', re: 'r' }, NOME = Object.keys(DETTI).join('|')
+/** null: non è una mossa. mossa: si fa. scelte: ce n'è più d'una. pezzo: ha scelto un pezzo. no: spiega perché non si può */
+export function leggiMossa(s, testo) {
+  const t = String(testo).toLowerCase().replace(/[→>–—]/g, ' ').replace(/[.!+#]+$/, '').replace(/\s+/g, ' ').trim(), L = mosse(s), tipo = q => s.b[q].toLowerCase(), mia = q => s.b[q] !== '.' && bianco(s.b[q]) === s.w; let r
+  const uscite = q => { const l = L.filter(x => x[0] === q); return l.length ? { pezzo: q, scelte: l } : { no: `${ARTICOLO[tipo(q)]}${PEZZI[tipo(q)]} in ${nomeCasella(q)} adesso non si può muovere`, tutte: L } }, una = (l, no) => l.length === 1 ? { mossa: l[0] } : l.length ? { scelte: l } : { no, tutte: L }
+  if (r = new RegExp(`^(?:(?:${NOME}) )?(?:da )?([a-h][1-8])\\s*-?\\s*(?:(?:a|in|su|x|mangia|prende) ?)?([a-h][1-8])$`).exec(t)) { const da = casella(r[1]), a = casella(r[2]); if (!mia(da)) return { no: `in ${r[1]} non c’è un tuo pezzo`, tutte: L }; if (L.some(x => x[0] === da && x[1] === a)) return { mossa: [da, a] }; const u = uscite(da); return u.no ? u : { ...u, no: `da ${r[1]} non puoi andare in ${r[2]}` } }
+  if (/^(?:arrocco|o-o(?:-o)?|0-0(?:-0)?)(?: (?:corto|lungo))?$/.test(t)) { const l = L.filter(([da, a]) => tipo(da) === 'r' && Math.abs(a - da) === 2), lungo = /lungo|o-o-o|0-0-0/.test(t), corto = /corto|^o-o$|^0-0$/.test(t); return una(l.filter(([da, a]) => lungo ? a < da : corto ? a > da : true), 'l’arrocco adesso non si può fare') }
+  if (r = new RegExp(`^(?:(${NOME}) ?(?:(?:a|in|su|x|mangia|prende) )?|([tcadr])x?)([a-h][1-8])$`).exec(t)) { const k = r[1] ? DETTI[r[1]] : r[2], a = casella(r[3]); return una(L.filter(x => x[1] === a && tipo(x[0]) === k), `${ARTICOLO[k]}${PEZZI[k]} non arriva in ${r[3]}`) }
+  if (r = /^([a-h])x([a-h][1-8])$/.exec(t)) return una(L.filter(x => x[1] === casella(r[2]) && tipo(x[0]) === 'p' && x[0] % 8 === 'abcdefgh'.indexOf(r[1])), `nessun pedone mangia in ${r[2]}`)
+  if (r = /^(?:in |su )?([a-h][1-8])$/.exec(t)) { const q = casella(r[1]); return mia(q) ? uscite(q) : una(L.filter(x => x[1] === q), `nessun tuo pezzo arriva in ${r[1]}`) }
+  if (r = new RegExp(`^(${NOME})$`).exec(t)) { const k = DETTI[r[1]], l = L.filter(x => tipo(x[0]) === k); return l.length ? { scelte: l } : { no: `${ARTICOLO[k]}${PEZZI[k]} adesso non si può muovere`, tutte: L } }
+  if (/^(?:mangio|mangia|prendo|cosa mangio|cosa posso mangiare)$/.test(t)) { const l = L.filter(x => s.b[x[1]] !== '.' || x[1] === s.ep && tipo(x[0]) === 'p'); return l.length ? { scelte: l } : { no: 'adesso non puoi mangiare niente', tutte: L } }
+  if (/^(?:mosse|le mosse|che mosse ho|dove posso andare|cosa posso muovere)$/.test(t)) return { muovibili: [...new Set(L.map(x => x[0]))] }
+  return null
+}

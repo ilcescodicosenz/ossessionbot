@@ -1,7 +1,6 @@
 // Versione 3.7: scacchi, carte colorate, album da collezione, torneo, luoghi di Cosenza, storia, patente, labirinto, voce.
 import { stop } from '../core.js'
 import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, durata, vuole } from '../util.js'
-import { migliore, nuova, mosse, muovi, scacco, casella, nomeCasella } from '../scacchi.js'
 import { ffmpeg } from './strumenti.js'
 import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -14,22 +13,6 @@ const RAR = { C: ['⚪', 'Comune', 50], R: ['🔵', 'Raro', 200], E: ['🟣', 'E
 const CARTE = [['🌶️', 'Peperino', 'C'], ['🐐', 'Capra Ribelle', 'C'], ['🍄', 'Funghetto Silano', 'C'], ['🐟', 'Sarda Volante', 'C'], ['🧅', 'Lacrima Rossa', 'C'], ['🐔', 'Gallina del Vicolo', 'C'], ['🥔', 'Patata Eterna', 'C'], ['🐈', 'Gatto di Corso', 'C'], ['🧀', 'Caciocavaliere', 'C'], ['🌰', 'Castagnaccio', 'C'], ['🐗', 'Cinghialotto', 'R'], ['🦉', 'Gufo dell’Unical', 'R'], ['🚂', 'Vaporino', 'R'], ['🌊', 'Onda di Paola', 'R'], ['🧙', 'Mago del Crati', 'R'], ['🗿', 'Statua che Fissa', 'R'], ['🦅', 'Aquila di Botte Donato', 'E'], ['🐺', 'Lupo Bianco', 'E'], ['🥷', 'Ombra di Portapiana', 'E'], ['🔥', 'Regina Nduja', 'E'], ['👑', 'Re Alarico Fantasma', 'L'], ['🐉', 'Drago del Busento', 'L'], ['🤖', 'Ossession Prime', 'L']]
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', G = { cat: 'giochi', gruppo: 1 }, U = { cat: 'unici', gruppo: 1 }
-  /* ---------- scacchi: la partita resta salvata anche se il bot si riavvia ---------- */
-  const SIM = { R: '♔', D: '♕', T: '♖', A: '♗', C: '♘', P: '♙', r: '♚', d: '♛', t: '♜', a: '♝', c: '♞', p: '♟' }
-  const mostra = async (m, g, t) => { const chi = g.g[g.s.w ? 0 : 1], img = await bot.carta?.scacchi(g.s.b, g.ult, !g.s.w, { nomi: g.g.map(i => bot.nome(i)), scacco: scacco(g.s) ? g.s.b.indexOf(g.s.w ? 'R' : 'r') : -1 }).catch(() => null), txt = img ? t : `${t}\n\n${Array.from({ length: 8 }, (_, r) => 8 - r + ' ' + [...g.s.b.slice(r * 8, r * 8 + 8)].map(p => SIM[p] || '·').join(' ')).join('\n')}\n   a b c d e f g h`; return m.scrivi(img ? { image: img, caption: txt, mentions: g.g.map(i => bot.jidMenzione(m.chat, i)) } : txt, { menziona: [chi] }) }
-  /* la mossa migliore, solo in privato al proprietario */
-  const consiglia = (c, g) => bot.drittaTurno?.(c, 'Scacchi', g.g[g.s.w ? 0 : 1], g.g, () => { if (bot.db.leggi('chat', c)?.scacchi !== g) return ''; const x = migliore(g.s, bot.tempoScacchi ?? 700); return x && `*${P()}mossa ${nomeCasella(x.da)}${nomeCasella(x.a)}*${x.matto ? '\n🏆 È scacco matto!' : x.scacco ? '\n⚠️ È scacco.' : x.mangia ? '\n💥 Mangi un pezzo.' : ''}` })
-  bot.drittaScacchi = () => { for (const [c, x] of bot.db.tutti('chat')) if (x.scacchi && Date.now() - x.scacchi.t < 2 * 864e5) consiglia(c, x.scacchi) }
-  bot.cmd(['scacchi', 'chess'], { ...G, desc: 'Partita a scacchi contro qualcuno', uso: '@persona' }, async m => { const g = m.c.scacchi; if (g && Date.now() - g.t < 2 * 864e5) { consiglia(m.chat, g); return mostra(m, g, `♟️ Partita in corso. Tocca a ${tag(g.g[g.s.w ? 0 : 1])}: *${P()}mossa e2e4*\nPer finirla: *${P()}arrendi*`) } const i = m.persona(); if (i === m.chi || bot.isIo(i)) stop('Scegli un avversario.'); m.c.scacchi = { s: nuova(), g: [m.chi, i], t: Date.now() }; consiglia(m.chat, m.c.scacchi); return mostra(m, m.c.scacchi, `♟️ *SCACCHI*\n⚪ ${m.tag}\n⚫ ${tag(i)}\n\nInizia il bianco: *${P()}mossa e2e4*`) })
-  bot.cmd(['mossa'], { ...G, desc: 'Muovi a scacchi: casella di partenza e di arrivo', uso: 'e2e4' }, async m => {
-    const g = m.c.scacchi; if (!g) stop(`Nessuna partita. Inizia con *${P()}scacchi @persona*`); if (m.chi !== g.g[g.s.w ? 0 : 1]) stop(g.g.includes(m.chi) ? '⏳ Non è il tuo turno.' : 'Non giochi tu.')
-    const x = /^([a-h][1-8])\s*[-x]?\s*([a-h][1-8])$/.exec(pulisci(m.resto)); if (!x) stop(`Esempio: *${P()}mossa e2e4*`); const da = casella(x[1]), a = casella(x[2]), ok = mosse(g.s); if (!ok.some(y => y[0] === da && y[1] === a)) stop(scacco(g.s) ? '♚ Sei sotto scacco: questa mossa non ti salva.' : '🚫 Mossa non valida.')
-    g.s = muovi(g.s, da, a); g.ult = [da, a]; g.t = Date.now(); g.n = (g.n || 0) + 1; const r = mosse(g.s).length, sc = scacco(g.s), riga = `${m.nome}: *${nomeCasella(da)} → ${nomeCasella(a)}*`
-    if (!r) { delete m.c.scacchi; if (sc) { m.u.soldi += 1000; await mostra(m, g, `${riga}\n\n🏆 *SCACCO MATTO!* Vince ${m.tag}: +1.000 ${d}`); return bot.emetti('vittoria', m) } return mostra(m, g, `${riga}\n\n🤝 *Stallo:* partita patta.`) }
-    if (!/[^rR.]/.test(g.s.b)) { delete m.c.scacchi; return mostra(m, g, `${riga}\n\n🤝 Restano solo i re: patta.`) } consiglia(m.chat, g); return mostra(m, g, `${riga}${sc ? '\n⚠️ *Scacco!*' : ''}\nTocca a ${tag(g.g[g.s.w ? 0 : 1])}`)
-  })
-  bot.cmd(['arrendi'], { ...G, desc: 'Ti arrendi a scacchi' }, m => { const g = m.c.scacchi; if (!g || !g.g.includes(m.chi) && !m.vip) stop('Non stai giocando.'); delete m.c.scacchi; const v = g.g.find(i => i !== m.chi); if (g.g.includes(m.chi) && g.n > 5) bot.utente(v).soldi += 400; return m.scrivi(`🏳️ Partita finita.${g.g.includes(m.chi) ? ` Vince ${tag(v)}${g.n > 5 ? ` · +400 ${d}` : ''}` : ''}`, { menziona: [v] }) })
-
   /* ---------- carte colorate ---------- */
   const COL = ['🔴', '🟡', '🟢', '🔵'], NC = { rosso: '🔴', giallo: '🟡', verde: '🟢', blu: '🔵' }, nc = c => (c.c || '🌈') + ' ' + c.v
   const mazzo = () => mescola([...COL.flatMap(c => [...'0123456789', ...'123456789', '⛔', '⛔', '🔄', '🔄', '+2', '+2'].map(v => ({ c, v }))), ...Array.from({ length: 8 }, (_, i) => ({ c: null, v: i < 4 ? 'jolly' : '+4' }))])
