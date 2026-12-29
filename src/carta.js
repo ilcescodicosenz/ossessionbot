@@ -22,6 +22,7 @@ import bestie from './carta18.js'
 import { manifesto } from './carta19.js'
 import { insegne } from './carta20.js'
 import { testata } from './occhio.js'
+import { scacchiera } from './scacchiera.js'
 import { cerca } from './ffmpeg.js'
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif"
 /* tiene solo caratteri che ogni computer sa disegnare (i nomi pieni di simboli diventerebbero quadratini) */
@@ -104,11 +105,9 @@ export function Carta(bot) {
       const t = s.at(-1) >= s[0] ? '#5fe3a1' : '#ff6a5a', n = taglia(puro(bot.nome(id)), 22), a = Math.min(...s) * .99, b = Math.max(...s) * 1.01, X = i => 70 + i * 1060 / Math.max(1, s.length - 1), Y = v => 500 - (v - a) / (b - a || 1) * 270, p = s.length > 1 ? s : [s[0], s[0]], l = p.map((v, i) => `${i ? 'L' : 'M'}${(s.length > 1 ? X(i) : 70 + i * 1060).toFixed(1)} ${Y(v).toFixed(1)}`).join('')
       return fai(1200, 600, `${sfondo(1200, 600, t)}<rect width="1200" height="600" fill="#050b10" fill-opacity=".45"/><text x="70" y="110" font-size="${adatta(n, 640, 66)}" font-weight="800" fill="#fff">${esc(n)}</text><text x="72" y="156" font-size="27" fill="#93abb7">ultime ${s.length} ore</text><text x="1130" y="115" font-size="84" font-weight="800" fill="${t}" text-anchor="end">${s.at(-1).toFixed(1)}</text><g stroke="#223642" stroke-width="2">${[0, 1, 2, 3].map(i => `<path d="M70 ${230 + i * 90}h1060"/>`).join('')}</g><path d="${l}L1130 500L70 500z" fill="${t}" fill-opacity=".16"/><path d="${l}" fill="none" stroke="${t}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="1130" cy="${Y(s.at(-1))}" r="12" fill="${t}"/><g font-size="24" fill="#93abb7"><text x="70" y="550">min ${Math.min(...s).toFixed(1)}</text><text x="1130" y="550" text-anchor="end">max ${Math.max(...s).toFixed(1)}</text></g>`, [])
     },
-    async scacchi(b, ult, gira) {
-      const N = { r: 'R', d: 'D', t: 'T', a: 'A', c: 'C', p: 'P' }, q = 110, o = 50, s = [`<rect width="980" height="980" fill="#101c24"/>`]
-      for (let i = 0; i < 64; i++) { const k = gira ? 63 - i : i, x = o + i % 8 * q, y = o + (i >> 3) * q, sc = (i % 8 + (i >> 3)) % 2; s.push(`<rect x="${x}" y="${y}" width="${q}" height="${q}" fill="${ult?.includes(k) ? '#35e0f2' : sc ? '#4a6b7c' : '#c9dbe3'}"/>`); const p = b[k]; if (p !== '.') { const w = p === p.toUpperCase(), t = p.toLowerCase(), r = t === 'p' ? 30 : 43; s.push(`<circle cx="${x + 55}" cy="${y + 55}" r="${r}" fill="${w ? '#ffffff' : '#0a1218'}" stroke="${w ? '#0a1218' : '#ffffff'}" stroke-width="4"/><text x="${x + 55}" y="${y + 55 + (t === 'p' ? 13 : 19)}" font-size="${t === 'p' ? 36 : 54}" font-weight="800" text-anchor="middle" fill="${w ? '#0a1218' : '#ffffff'}">${N[t]}</text>`) } }
-      for (let i = 0; i < 8; i++) { const c = 'abcdefgh'[gira ? 7 - i : i], n = gira ? i + 1 : 8 - i; s.push(`<g font-size="28" fill="#a9c0cb" text-anchor="middle"><text x="${o + i * q + 55}" y="965">${c}</text><text x="25" y="${o + i * q + 65}">${n}</text></g>`) }
-      return fai(980, 980, s.join(''), [])
+    async scacchi(b, ult, gira, altro = {}) {
+      const { w, h, svg, defs } = scacchiera(b, { ult, gira, ...altro, stringi: (n, k) => taglia(puro(n), k), T: (x, y, f, t, a) => `<text x="${x}" y="${y}" font-size="${f}" ${a}>${esc(t)}</text>` })
+      return fai(w, h, `<defs>${defs}</defs>${svg}`, [])
     },
     async wrapped(id, tipo, dati, ore) {
       const t = tinta(id), n = taglia(puro(bot.nome(id)), 20), mx = Math.max(1, ...ore)
