@@ -1635,6 +1635,21 @@ await T('dritte: scacchi, dama, othello', async () => {
     await di(10, '.risposte off', { dm: 1 }); libera(); assert.equal(await corta(10, '.dama'), '')
   } finally { delete bot.provaTrucchi; delete bot.tempoScacchi; delete c.scacchi; libera(); db.elimina('sistema', 'trucchi') }
 })
+await T('dritte: carte, memory, tavoli', async () => {
+  const pv = () => out.filter(o => bot.isOwner(o.c)).map(o => o.text || '').filter(t => /^🤫 \*(Scopa|Ruba|Domino|Sei|Congiura|Poker|Carte|Briscola|Memory|Alto|2048)/.test(t)).join('\n'), libera = () => { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); g.via?.(); bot.partite.delete(G) } }, p0 = bot.cfg.privatoAltri; bot.provaTrucchi = true; bot.cfg.privatoAltri = true; db.elimina('sistema', 'trucchi'); libera()
+  const { votoScopa } = await import('../src/moduli/cortile.js'), { votoSei } = await import('../src/moduli/congiura.js'), { probabilita } = await import('../src/moduli/tavoloverde.js')
+  try {
+    assert(votoScopa({ s: 'c', n: 7 }, [{ s: 'd', n: 7 }]) > votoScopa({ s: 'c', n: 2 }, [{ s: 'd', n: 7 }])); assert(votoSei([[10], [20], [30], [40]], 41, 4) < votoSei([[10], [20], [30], [31, 32, 33, 34, 35]], 41, 4))
+    await di(12, '.memory'); await U.attendi(40); const cop = [...pv().matchAll(/\*([A-D]\d) ([A-D]\d)\*/g)]; assert.equal(cop.length, 8); for (const [, a, b] of cop) await di(10, `${a} ${b}`); assert(!bot.partite.has(G), 'memory finito'); libera()
+    await di(12, '.2048'); await U.attendi(40); ha(pv(), /angolo/); libera()
+    { const { anello } = await import('../src/anelli.js'); assert(anello('tavolo', new Set()).every(w => w.startsWith('lo') && w.length > 3)); await di(12, '.catena'); await U.attendi(30); const w = /Dopo \*\w+\*: \*(\w+)\*/.exec(out.filter(o => bot.isOwner(o.c)).map(o => o.text || '').join('\n'))[1]; await di(10, w); assert(out.some(o => o.react?.text === '⛓️'), 'catena: parola non accettata ' + w); assert(!out.some(o => bot.isOwner(o.c) && /Dopo/.test(o.text || ''))); libera() }
+    let provati = 0; for (const [n, re] of [['scopetta', /Tocca a te: scrivi \*(\d)\*/], ['rubamazzo', /Tocca a te: scrivi \*(\d)\*/], ['domino', /Tocca a te: scrivi \*(\d+)\*/], ['briscola', /Tocca a te: scrivi \*(\d)\*/], ['uno', /Tocca a te: scrivi \*(pesca|\d+(?: \w+)?)\*/], ['seiprende', /scrivi \*(\d)\*/], ['congiura', /Tocca a te: \*([a-z]+(?: \d)?)\*/], ['poker', /Tocca a te: \*([a-z]+(?: 50)?)\*/], ['altobasso', /Scrivi \*(alto|basso)\*/]]) {
+      const carte = bot.attesaCarte; let fatto = false; for (let giro = 0; giro < 14 && !fatto; giro++) { libera(); await di(10, '.' + n); await di(12, 'io'); const g = bot.partite.get(G); assert(g, n + ': non parte'); if (['briscola', 'poker'].includes(n)) bot.attesaCarte = .01; out.length = 0; await g.timer._onTimeout(); await U.attendi(120); const r = re.exec(pv()); assert(!/🤫/.test(out.filter(o => o.c === G).map(o => o.text || '').join())); if (!r) continue; const nov = out.length; await di(10, r[1]); await U.attendi(40); assert(out.length || nov, n); assert(!out.some(o => o.react?.text === '🚫' || o.react?.text === '💸'), `${n}: consiglio non valido ${r[1]}`); fatto = true; provati++ } bot.attesaCarte = carte; assert(fatto, n + ': mai arrivata')
+    } assert.equal(provati, 9)
+    /* con le carte segrete, se lui non gioca non arriva niente */
+    libera(); await di(11, '.scopetta'); await di(12, 'io'); out.length = 0; await bot.partite.get(G).timer._onTimeout(); await U.attendi(80); assert.equal(pv(), '')
+  } finally { delete bot.provaTrucchi; bot.cfg.privatoAltri = p0; libera(); db.elimina('sistema', 'trucchi') }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']

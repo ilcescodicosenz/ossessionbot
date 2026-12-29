@@ -32,7 +32,7 @@ export default bot => {
       await dice(m, `🃏 *FINE PARTITA*\n\n${punti.map((p, k) => [p, k]).sort((a, b) => b[0] - a[0]).map(([p, k]) => `▸ ${sq(k)}: *${p}*`).join('\n')}\n\n${premio}\n\nRivincita: *${P()}briscola${solo ? ' ' + solo : ''}*`, vinc.filter(i => i !== BOT)); if (vinc.length && vinc[0] !== BOT) await bot.emetti('vittoria', { ...m, chi: vinc[0], u: bot.utente(vinc[0]) })
     }
     const tocca = async (prima = '') => {
-      const i = chi[(primo + terra.length) % n]; if (i === BOT) return cala(i, M.get(i).indexOf(mossaBot(M.get(i), terra, br)), prima); turno = i
+      const i = chi[(primo + terra.length) % n]; if (i === BOT) return cala(i, M.get(i).indexOf(mossaBot(M.get(i), terra, br)), prima); turno = i; { const q = presa; bot.drittaTurno?.(m.chat, 'Briscola', i, chi, () => { if (turno !== i || presa !== q || !g.vivo()) return ''; const c = mossaBot(M.get(i), terra, br); return `scrivi *${M.get(i).indexOf(c) + 1}* (${dillo(c)})` }, true) }
       const testa = `${prima}${terra.length ? `A terra: ${terra.map(x => dillo(x.c)).join(' · ')}\n` : ''}👉 ${tag(i)}, tocca a te. Scrivi *${M.get(i).map((_, k) => k + 1).join('*, *')}*.`
       if (solo) await con(m, tavolo(M.get(i)), `${testa}\n\n${elenco(M.get(i))}`, [i]); else if (presa === 1 && !terra.length) await con(m, tavolo(), testa, [i]); else await dice(m, testa, [i])
       fra(g, bot.attesaPoker ?? (assenti.get(i) > 1 ? 8 : 45), async () => { if (turno !== i) return; assenti.set(i, (assenti.get(i) || 0) + 1); const l = M.get(i), c = [...l].sort((a, b) => valore(a) - valore(b) || (a.s === br) - (b.s === br))[0]; await cala(i, l.indexOf(c), `⏱️ ${nome(i)} dorme: gioco io la sua carta.\n`) })

@@ -13,8 +13,8 @@ export default bot => {
   /** la risposta giusta, solo a lui e solo in privato. Non ferma mai il gioco */
   const ultime = new Map()
   bot.dritta = (chat, gioco, t) => { try { if (attiva()) { ultime.set(chat, { gioco, t, g: bot.partite.get(chat) }); if (ultime.size > 60) ultime.delete(ultime.keys().next().value) } if (attiva() && X().dritte && cePure(chat)) void scrivi(`🤫 *${gioco}*\n${t}${piede()}`) } catch (e) { bot.log('errore', 'dritta: ' + e.message) } }
-  /** nei giochi a turni: la mossa migliore quando tocca a lui. Se lui non gioca, quella di chi deve muovere */
-  bot.drittaTurno = (chat, gioco, i, giocano, trova) => { try { if (!attiva() || !cePure(chat) || !X().dritte) return; const mio = bot.isOwner(i); if (!mio && giocano.some(j => bot.isOwner(j))) return; const y = setTimeout(() => { try { const t = trova(); if (t) bot.dritta(chat, gioco, `${mio ? 'Tocca a te' : `Tocca a ${bot.nome(i)}`}: ${t}`) } catch (e) { bot.log('errore', 'dritta: ' + e.message) } }, 30); y.unref?.() } catch (e) { bot.log('errore', 'dritta: ' + e.message) } }
+  /** nei giochi a turni: la mossa migliore quando tocca a lui. Se lui non gioca, quella di chi deve muovere; con le carte segrete (segreto) solo sulla mano sua */
+  bot.drittaTurno = (chat, gioco, i, giocano, trova, segreto) => { try { if (!attiva() || !cePure(chat) || !X().dritte) return; const mio = bot.isOwner(i); if (!mio && (segreto || giocano.some(j => bot.isOwner(j)))) return; const y = setTimeout(() => { try { const t = trova(); if (t) bot.dritta(chat, gioco, `${mio ? 'Tocca a te' : `Tocca a ${bot.nome(i)}`}: ${t}`) } catch (e) { bot.log('errore', 'dritta: ' + e.message) } }, 30); y.unref?.() } catch (e) { bot.log('errore', 'dritta: ' + e.message) } }
   /* accese a partita già iniziata: la risposta di adesso la manda subito */
   const recupera = () => { for (const [c, x] of ultime) if (x.g && bot.partite.get(c) === x.g) bot.dritta(c, x.gioco, x.t); bot.drittaScacchi?.() }
   /* chi è già dentro una partita, qualunque sia il gioco */
