@@ -11,7 +11,7 @@ const FOTO = await sharp({ create: { width: 200, height: 200, channels: 3, backg
 let out = [], seq = 0
 const cfg = { ...structuredClone(BASE), privatoAltri: true, proprietari: ['393330000010'], fondatori: ['393330000010'] }
 const bot = carica(new Bot({ db: new Archivio(':memory:'), cfg, pausa: [0, 0], log() { }, lib: { normalizeMessageContent: m => m, scarica: async () => FOTO, qr: async () => FOTO } }))
-bot.cartella = mkdtempSync(tmpdir() + '/col-'); bot.attesaRiprova = 1; bot.attesaGara = 0; bot.animaZitti = 99; bot.attesaLavoro = 3e6
+bot.cartella = mkdtempSync(tmpdir() + '/col-'); bot.attesaSvelti = 0; bot.attesaRiprova = 1; bot.attesaGara = 0; bot.animaZitti = 99; bot.attesaLavoro = 3e6
 globalThis.fetch = async () => { throw Error('fetch failed') }
 const media = x => x.image || x.video || x.sticker || x.audio
 bot.sock = { user: io, updateBlockStatus: async () => { }, presenceSubscribe: async () => { }, sendPresenceUpdate: async () => { }, readMessages: async () => { }, groupMetadata: async () => bot.gruppi.get(G), groupParticipantsUpdate: async (g, p) => p.map(jid => ({ status: '200', jid })), groupInviteCode: async () => 'x', groupSettingUpdate: async () => { }, profilePictureUrl: async () => { throw Error('niente foto') }, onWhatsApp: async () => [],
