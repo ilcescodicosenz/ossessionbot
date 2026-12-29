@@ -3,22 +3,24 @@ import { stop } from '../core.js'
 import { attendi, distanza, durata, pulisci, tag } from '../util.js'
 /* questi parlano al gruppo: escono nel gruppo, a nome del bot, anche se il proprietario li scrive in privato */
 export const PARLA = new Set('scrivi admins tagall hidetag regole link linkqr staff bio sondaggio usciamo kick ban warn promuovi retrocedi tempadmin muta smuta elimina clear aperto chiuso fissa defissa nomegruppo fotogruppo nuovolink regoleadmin candidature ruolireazione programmagioco statogruppo coinvolgi missionegruppo countdown auguri eventowa appello chiama nota'.split(' '))
-/* questi sono impostazioni: la risposta va al proprietario in privato, nel gruppo non si vede niente */
+/* scritti nel gruppo, spariscono solo questi: chiamano la gente o agiscono su una persona. Tutti gli altri restano lì, con la risposta sotto, come per chiunque */
+const SPARISCE = new Set('scrivi admins tagall hidetag chiama appello coinvolgi usciamo sondaggio auguri missionegruppo kick ban warn promuovi retrocedi tempadmin muta smuta elimina'.split(' '))
+/* impostazioni date dal privato: la risposta resta in privato */
 const IMPOSTA = c => ['admin', 'protezioni'].includes(c.cat) && !PARLA.has(c.nome)
 export default bot => {
   const P = () => bot.cfg.prefisso, accesa = () => bot.db.leggi('sistema', 'mano')?.off !== true
   /** prepara il messaggio: 'parla' esce nel gruppo a nome del bot, 'imposta' risponde solo in privato */
   bot.nascondi = async (m, c) => {
-    if (!m.gruppo || !m.owner || !accesa() || bot.bacheca(m.chat) || m.nascosto) return; const tipo = PARLA.has(c.nome) ? 'parla' : IMPOSTA(c) ? 'imposta' : ''; if (!tipo) return
+    if (!m.gruppo || !m.owner || !accesa() || bot.bacheca(m.chat) || m.nascosto || !m.lontano && !SPARISCE.has(c.nome)) return; const tipo = PARLA.has(c.nome) ? 'parla' : IMPOSTA(c) ? 'imposta' : ''; if (!tipo) return
     const n = bot.cfg.proprietari[0], lui = m.raw.key.fromMe ? n && n + '@s.whatsapp.net' : m.chi, prima = m.rispondi, privato = m.lontano ? prima : lui ? t => bot.manda(lui, t) : prima; m.nascosto = tipo; m.nome = bot.cfg.nome; m.errore = privato; m.reagisci = async () => { }
     if (tipo === 'parla') m.rispondi = (t, o = {}) => bot.manda(m.chat, t, { ...(m.cit?.raw ? { rispondi: m.cit.raw } : {}), ...o }); else if (!m.lontano) m.rispondi = privato
     /* il suo messaggio si toglie. Da lontano non c'è niente da togliere: è il modo più pulito */
     if (m.lontano) return; if (m.raw.key.fromMe || bot.ioAdmin(m.chat)) { await bot.cancella(m); return }
     const D = bot.db.doc('sistema', 'mano', {}), g = bot.oraLocale().giorno; if (D.g !== g) { D.g = g; bot.db.tocca('sistema', 'mano'); await privato(`🫥 Il comando l’ho fatto, ma in *${bot.gruppi.get(m.chat)?.subject || 'quel gruppo'}* non sono admin e il tuo messaggio non posso cancellarlo.\nPer non farlo vedere, scrivilo qui in privato.`)?.catch?.(() => { }) }
   }
-  bot.cmd(['invisibile', 'manonascosta'], { cat: 'proprietario', owner: 1, desc: 'I tuoi comandi li fa il bot a nome suo: il tuo messaggio sparisce', uso: 'off' }, m => {
+  bot.cmd(['invisibile', 'manonascosta'], { cat: 'proprietario', owner: 1, desc: 'Tag e provvedimenti li fa il bot a nome suo: il tuo messaggio sparisce', uso: 'off' }, m => {
     const a = pulisci(m.arg[0]); if (a && !['on', 'off'].includes(a)) stop(`*${P()}invisibile on* oppure *off*`); if (a) { bot.db.doc('sistema', 'mano', {}).off = a === 'off'; bot.db.tocca('sistema', 'mano') }
-    return m.rispondi(accesa() ? `🫥 *Acceso.* I comandi del gruppo li faccio a nome mio: il tuo messaggio lo cancello e il tuo nome non esce.\n\n▸ *Nel gruppo:* resta la scritta «messaggio eliminato»\n▸ *Da qui in privato:* non resta nessuna traccia\n\nLe impostazioni ti rispondono qui. Giochi e menu restano normali.\nPer spegnere: *${P()}invisibile off*` : `👁️ *Spento.* Rispondo sotto al tuo messaggio, come a tutti.\nPer riaccendere: *${P()}invisibile on*`)
+    return m.rispondi(accesa() ? `🫥 *Acceso.* I comandi che *taggano* o agiscono su *una persona* li faccio a nome mio: il tuo messaggio lo cancello e il tuo nome non esce.\nPer esempio: *hidetag*, *tagall*, *admins*, *scrivi*, *sondaggio*, *kick*, *ban*, *muta*.\n\n▸ *Nel gruppo:* resta la scritta «messaggio eliminato»\n▸ *Da qui in privato:* non resta nessuna traccia\n\nTutti gli altri, come *antilink*, *regole*, *menu* e i giochi, restano nel gruppo e rispondo lì.\nPer spegnere: *${P()}invisibile off*` : `👁️ *Spento.* Rispondo sotto al tuo messaggio, come a tutti.\nPer riaccendere: *${P()}invisibile on*`)
   })
 
   /* ---------- la regia: dal privato si decide cosa scrive il bot nel gruppo, si vede prima, e parte solo col sì ---------- */
