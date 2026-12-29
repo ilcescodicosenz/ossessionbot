@@ -1636,7 +1636,7 @@ await T('dritte: scacchi, dama, othello', async () => {
     await di(10, '.risposte', { dm: 1 }); out.length = 0; await corta(10, '.risposte on', { dm: 1 }); ha(pv(), /accese[\s\S]*Scacchi[\s\S]*Tocca a te/) /* accese a partita iniziata */
     delete c.scacchi; ha(await corta(11, '.scacchi ' + tag(12)[0], tag(12)[1]), /Tocca a (?!te)/); delete c.scacchi
     for (const k of ['dama', 'othello']) { libera(); let t = await corta(10, '.' + k); ha(t, /Tocca a te: scrivi \*\d+\*/); const n = /scrivi \*(\d+)\*/.exec(t)[1]; t = await corta(10, n); ha(gr(), /Io:/); ha(t, /Tocca a te/) }
-    await di(10, '.risposte off', { dm: 1 }); libera(); assert.equal(await corta(10, '.dama'), '')
+    await di(10, '.risposte off', { dm: 1 }); libera(); assert(!/Tocca a te/.test(await corta(10, '.dama')))
   } finally { delete bot.provaTrucchi; delete bot.tempoScacchi; delete c.scacchi; libera(); db.elimina('sistema', 'trucchi') }
 })
 await T('dritte: carte, memory, tavoli', async () => {
@@ -1744,6 +1744,21 @@ await T('capocchia, idea di Carola', async () => {
   const ps = bot.passoCarica, u = bot.utente(LID(12)), gp = u.gradoP, mis = bot.missione; bot.passoCarica = 0; u.gradoP = 1e9; bot.missione = async () => { }; const D = async (n, t, e) => { bot.cd.clear(); bot.flood.clear(); await di(n, t, e); return out.filter(o => o.c === G).map(o => o.text || '').join('\n') }
   try { const a = await D(12, '.capocchia ' + tag(13)[0], tag(13)[1]); ha(a, /Misuro la capocchia/); const f = out.at(-1).text; ha(f, /@990000000013 oggi sei una \*CAPOCCHIA\* al \*\d+%\*[\s\S]*Idea di Carola/); assert(!/undefined|NaN/.test(a)); const p = /al \*(\d+)%/.exec(f)[1]; await D(12, '.capocchia ' + tag(13)[0], tag(13)[1]); assert.equal(/al \*(\d+)%/.exec(out.at(-1).text)[1], p, 'per oggi la misura non cambia'); assert.notEqual(out.at(-1).text, f, 'la frase sì'); await D(12, '.capocchia'); ha(out.at(-1).text, /@990000000012/); ha(await D(12, '.capocchie'), /CAPOCCHIE DI OGGI[\s\S]*🥇/); ha(await D(12, '.crediti') + out.map(o => o.caption || '').join(), /Carola\*: il comando \.capocchia/); assert.equal(bot.elencoCrediti().filter(x => x.nome === 'Carola').length, 1)
   } finally { bot.passoCarica = ps; u.gradoP = gp; bot.missione = mis }
+})
+await T('scacchi: mai in silenzio', async () => {
+  const c = bot.chat(G), gr = () => out.filter(o => o.c === G).map(o => o.text || o.caption || '').join('\n'), pv = () => out.filter(o => o.c !== G).map(o => o.text || '').join('\n'), foto = 't.r....t.p..d.a.p..p.......Dpcpp.A.P.p.......P..PPP.......R.T...', nuovaP = g => { c.scacchi = { s: { b: foto, w: false, arr: '', ep: -1 }, ult: [43, 35], g, t: Date.now() } }, corta = async (...a) => { await di(...a); await U.attendi(120); return gr() }, S = bot.sock, sm = S.sendMessage; bot.provaTrucchi = true; bot.tempoScacchi = 40; db.elimina('sistema', 'trucchi'); bot.partite.delete(G)
+  try {
+    /* la posizione della foto: la mossa si fa e il consiglio arriva */
+    nuovaP([LID(12), LID(10)]); ha(await corta(10, '.scacchi'), /partita in corso/); ha(pv(), /Tocca a te: scrivi/); ha(await corta(10, 'e7c7'), /e7 → c7/)
+    /* WhatsApp ha cambiato il codice delle persone a partita iniziata */
+    nuovaP([PN(12), PN(10)]); ha(await corta(10, 'e7c7'), /e7 → c7/); assert.deepEqual(c.scacchi.g, [LID(12), LID(10)]); ha(await corta(12, 'd5e6'), /Tocca a/)
+    /* iniziata con un altro numero: lo dice, e può subentrare */
+    nuovaP([LID(12), LID(14)]); ha(await corta(10, 'e7c7'), /da questo numero non giochi[\s\S]*subentro/); ha(await corta(10, 'subentro'), /continua al posto di[\s\S]*e7 → c7/); assert.equal(c.scacchi.g[1], LID(10)); nuovaP([LID(12), LID(14)]); const f = await corta(13, 'e7c7'); ha(f, /non giochi/); assert(!/subentro/.test(f)); await corta(13, 'subentro'); assert.equal(c.scacchi.g[1], LID(14))
+    /* la foto non parte mai: la mossa dopo viene letta lo stesso */
+    nuovaP([LID(12), LID(10)]); let sblocca; S.sendMessage = async (q, x, o) => x.image ? new Promise((_, no) => { sblocca = no }) : sm.call(S, q, x, o); const ap = di(10, 'e7c7'); await U.attendi(60); assert.equal(c.scacchi.s.b[10], 'd'); const DN = Date.now; Date.now = () => DN() + 9000; void di(12, 'd5e6'); await U.attendi(60); Date.now = DN; assert.equal(c.scacchi.s.b[20], 'D', 'la seconda mossa si era persa'); S.sendMessage = sm; sblocca?.(Error('x')); void ap
+    /* spente: lo ricorda anche a scacchi */
+    db.elimina('sistema', 'trucchi'); await di(10, 'risposte off', { dm: 1 }); nuovaP([LID(12), LID(10)]); await corta(10, '.scacchi'); ha(pv(), /risposte sono spente/)
+  } finally { S.sendMessage = sm; delete bot.provaTrucchi; delete bot.tempoScacchi; delete c.scacchi; db.elimina('sistema', 'trucchi') }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)

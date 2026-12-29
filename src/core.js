@@ -176,15 +176,15 @@ export class Bot {
     }, urgente, chat, this.isOwner(chat) || !!(rispondi?.key && !rispondi.key.fromMe && this.isOwner(rispondi.key.participant || rispondi.key.remoteJid)))
   }
   /** una foto che non parte non deve fermare niente: si riprova una volta, poi va almeno il testo. E nessun invio può bloccare la fila */
-  async spedisci(chat, { riserva, ...cont }, o) { // riserva: il testo da mandare al posto della figura, se quella non parte
-    const pesante = !!(cont.image || cont.video || cont.sticker || cont.audio || cont.document), prova = (ms, x = cont) => { let t; return Promise.race([this.sock.sendMessage(chat, x, o), new Promise((_, no) => { t = setTimeout(() => no(Object.assign(Error('invio troppo lento'), { lento: true })), ms) })]).finally(() => clearTimeout(t)) }, S = this.saluteMedia ??= { ok: 0, ko: 0, ultimo: '' }
+  async spedisci(chat, { riserva, svelta, ...cont }, o) { // svelta: quanto aspettare la figura prima di mandare la riserva // riserva: il testo da mandare al posto della figura, se quella non parte
+    const pesante = !!(cont.image || cont.video || cont.sticker || cont.audio || cont.document), prova = (ms, x = cont) => { let t; return Promise.race([this.sock.sendMessage(chat, x, o), new Promise((_, no) => { t = setTimeout(() => no(Object.assign(Error('invio troppo lento'), { lento: true })), ms) })]).finally(() => clearTimeout(t)) }, S = this.saluteMedia ??= { ok: 0, ko: 0, ultimo: '' }, LF = this.attesaInvioFoto ?? svelta ?? 60000
     /* se la linea è caduta proprio mentre partiva, si aspetta che torni e si riprova una volta */
     const caduta = async e => { if (!this.aspettaRete || cont.delete || cont.react) return false; if (!this.giuDa && /connection closed|connection lost|timed out/i.test(e?.message || '') || [408, 428].includes(e?.output?.statusCode)) await new Promise(r => setTimeout(r, this.attesaCaduta ?? 3000)); if (!this.giuDa) return false; await this.aspettaRete(); return true }
     if (!pesante) try { return await prova(this.attesaInvio ?? 45000) } catch (e) { if (await caduta(e)) return prova(this.attesaInvio ?? 45000); throw e }
-    try { const r = await prova(this.attesaInvioFoto ?? 60000); S.ok++; return r } catch (e) {
-      if (this.giuDa && await caduta(e)) return prova(this.attesaInvioFoto ?? 60000)
+    try { const r = await prova(LF); S.ok++; return r } catch (e) {
+      if (this.giuDa && await caduta(e)) return prova(LF)
       const tipo = cont.image ? 'foto' : cont.video ? 'video' : 'file'; S.ko++; S.ultimo = `${tipo}: ${e.message}`; this.log('errore', `invio ${tipo}: ${e.message}`); if (/forbidden|not-authorized/i.test(e.message || '') ) throw e
-      if (!e.lento) try { await new Promise(r => setTimeout(r, this.attesaRiprova ?? 1500)); const r = await prova(this.attesaInvioFoto ?? 60000); S.ok++; return r } catch { /* sotto va il testo */ }
+      if (!e.lento) try { await new Promise(r => setTimeout(r, this.attesaRiprova ?? 1500)); const r = await prova(LF); S.ok++; return r } catch { /* sotto va il testo */ }
       const testo = riserva || cont.caption; if (!testo) { if (this.contesto.getStore()?.partita) return null; throw Object.assign(e, { media: tipo }) } // dentro un gioco si va avanti anche senza figura
       return prova(this.attesaInvio ?? 45000, { text: testo, ...(cont.mentions ? { mentions: cont.mentions } : {}) })
     }
