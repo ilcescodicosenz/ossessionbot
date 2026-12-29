@@ -3,8 +3,10 @@ import { stop } from '../core.js'
 import { tag, pulisci, taglia } from '../util.js'
 export default bot => {
   const P = () => bot.cfg.prefisso, A = { cat: 'admin', gruppo: 1 }, D = c => c.patto ??= { ogni: 2, ora: '21:00', g: '' }, chiuso = chat => !!bot.gruppi.get(chat)?.joinApprovalMode
-  /** vale dove il proprietario l'ha acceso, o da solo nei gruppi in cui il bot partecipa */
-  bot.pattoAttivo = chat => { if (bot.bacheca(chat)) return false; const c = bot.chat(chat); return !c.spento && (c.patto?.on ?? !!c.on.animatore) }
+  /** il gruppo è del proprietario? L'ha creato lui, o è quello di Cosenza e Rende. Negli altri comanda chi ci comanda già */
+  bot.suo = chat => { const g = bot.gruppi.get(chat); return !!g && !bot.bacheca(chat) && ([g.owner, g.ownerPn, g.ownerLid].some(x => x && bot.isOwner(bot.id(x))) || bot.membri(chat).some(i => bot.isOwner(i) && !bot.isIo(i) && bot.parte(chat, i)?.admin === 'superadmin') || /cosenza rende/.test(pulisci(String(g.subject || '').normalize('NFKC')).replace(/[^a-z0-9]+/g, ' '))) }
+  /** le regole valgono dove il proprietario le ha accese a mano, o da sole solo nei gruppi suoi. Mai per il fatto che il bot ci parla */
+  bot.pattoAttivo = chat => { if (bot.bacheca(chat)) return false; const c = bot.chat(chat); return !c.spento && (c.patto?.on ?? bot.suo(chat)) }
   const capo = chat => bot.membri(chat).filter(i => bot.isOwner(i) && !bot.isIo(i)).sort((a, b) => bot.cfg.proprietari.indexOf(bot.numero(a)) - bot.cfg.proprietari.indexOf(bot.numero(b)))[0], nomeCapo = chat => { const i = capo(chat); return i ? tag(i) : `*${bot.cfg.creatore || 'il proprietario'}*` }
   const staff = chat => bot.admin(chat).filter(i => !bot.isIo(i) && !bot.isOwner(i))
   const testo = chat => `🛡️ *REGOLE PER GLI ADMIN*\n\n*1. Di notte non si accetta nessuno.*\nDi giorno si entra liberamente. La sera, quando il bot si spegne, per entrare serve l’approvazione: *le richieste non si toccano*. Se entra qualcuno che spamma, a bot spento nessuno lo ferma. Le guarda ${nomeCapo(chat)} il giorno dopo.\n\n*2. Nessuno toglie nessuno senza il permesso di ${nomeCapo(chat)}.*\nPrima lo si tagga qui e si spiega il perché. Decide lui.\n\n*3. Chi spamma link lo toglie il bot.*\nNon serve che lo faccia un admin.\n\n*4. Il gruppo non si chiude mai.*\nNiente «solo gli amministratori possono scrivere», nemmeno di notte: devono poter scrivere tutti. Se qualcuno lo chiude, il bot lo riapre.\n\nValgono per tutti gli admin, vecchi e nuovi.`
@@ -60,8 +62,8 @@ export default bot => {
     if (action === 'promote') { const n = v.filter(i => !bot.isIo(i) && !bot.isOwner(i)); if (n.length) nota('promote', id, 'x', n, l => ricorda(id, l)); return }
     if (action === 'remove' && a && !v.includes(a) && !bot.isIo(a) && !bot.isOwner(a)) { const n = v.filter(i => !(Date.now() - (concessi.get(K(id, i)) || 0) < 864e5) && !bot.isIo(i)); if (n.length) nota('remove', id, a, n, async l => { await bot.manda(id, `⚠️ ${tag(a)} ha tolto ${l.slice(0, 8).map(i => `*${bot.nome(i)}*`).join(', ')} senza il permesso di ${nomeCapo(id)}.\n\nLa regola è una: prima si tagga lui, poi decide lui.`, { menziona: men, auto: true }); }); return }
     if (action !== 'add' || !chiuso(id)) return
-    if (a && !v.includes(a) && !bot.isIo(a) && !bot.isOwner(a) && bot.isAdmin(id, a)) nota('add', id, a, v, l => bot.manda(id, `🌙 ${tag(a)}, con l’approvazione accesa non si accetta nessuno: ${l.length > 1 ? `sono entrati in ${l.length}` : 'è entrata una persona'} e se spammano a bot spento non c’è chi li ferma.\nLe richieste le guarda ${nomeCapo(id)}.`, { menziona: men, auto: true }))
-    else if (!a) nota('add', id, '', v, l => bot.avvisaOwner(`🌙 In *${bot.gruppi.get(id)?.subject}* l’approvazione era accesa, ma sono entrati lo stesso: ${l.slice(0, 15).map(i => bot.nome(i)).join(', ')}.\nQualcuno li ha accettati mentre non vedevo.`))
+    /* chi accetta qualcuno a mano non viene più ripreso davanti a tutti */
+    if (!a) nota('add', id, '', v, l => bot.avvisaOwner(`🌙 In *${bot.gruppi.get(id)?.subject}* l’approvazione era accesa, ma sono entrati lo stesso: ${l.slice(0, 15).map(i => bot.nome(i)).join(', ')}.\nQualcuno li ha accettati mentre non vedevo.`))
   })
 
   /* ---------- spengo la sera, riapro la mattina ---------- */

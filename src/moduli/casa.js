@@ -1,6 +1,6 @@
 // Il gruppo del proprietario: chi chiede del bot riceve anche il link, alla luce del sole. Da solo ne parla soltanto nei gruppi dove un admin ha detto sì.
 import { stop } from '../core.js'
-import { pulisci, taglia, scegli, durata } from '../util.js'
+import { pulisci, taglia, scegli, tag } from '../util.js'
 import { sensata } from '../giudizio.js'
 import { DELICATO } from './animatore.js'
 const FUORI = [/cosangeles/, /cosenza\s+rende/, /\bcugins\b/], CODICE = /https?:\/\/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{15,30})/i
@@ -16,22 +16,42 @@ export default bot => {
     if (k) { let i; try { i = await bot.sock.groupGetInviteInfo(k) } catch { stop('🔗 WhatsApp dice che questo link non vale più. Controllalo e rimandamelo.') } Object.assign(d, { link: 'https://chat.whatsapp.com/' + k, nome: i.subject || '', id: i.id || '' }); bot.db.tocca('sistema', 'casa') }
     if (!d.link) return m.rispondi(`🏠 Non ho ancora il link del tuo gruppo.\nMandamelo così: *${P()}miogruppo link*`)
     const l = [...bot.gruppi.keys()].filter(c => !bot.bacheca(c)), si = l.filter(c => !bot.casaVietata(c) && bot.chat(c).ospita?.t), ok = l.filter(c => !bot.casaVietata(c) && !bot.chat(c).ospita?.t), no = l.filter(c => bot.casaVietata(c)), righe = x => x.slice(0, 25).map(c => `▸ ${nome(c)}`).join('\n')
-    return m.rispondi(`🏠 *${d.nome || 'Il tuo gruppo'}*\n${d.link}\n\n${si.length ? `🗣️ *Lo nomino anche da solo* (un admin ha detto sì)\n${righe(si)}\n\n` : ''}${ok.length ? `💬 *Lo do a chi chiede di me o di te*\n${righe(ok)}\n\n` : ''}${no.length ? `🚫 *Qui mai*\n${righe(no)}\n\n` : ''}Dove sei admin puoi farmelo nominare da solo: *${P()}ospita on*\nPer toglierlo: *${P()}miogruppo via*`)
+    return m.rispondi(`🏠 *${d.nome || 'Il tuo gruppo'}*\n${d.link}\n\n${si.length ? `🗣️ *Mi presento due volte al giorno*\n${righe(si)}\n\n` : ''}${ok.length ? `💬 *Lo do a chi chiede di me o di te*\n${righe(ok)}\n\n` : ''}${no.length ? `🚫 *Qui mai*\n${righe(no)}\n\n` : ''}Dove sei admin, tutti insieme: *${P()}ospitatutti*\nDove non lo sei, chiedo io a loro: *${P()}ospitachiedi*\nPer toglierlo: *${P()}miogruppo via*`)
   })
-  bot.cmd(['ospita', 'ospitalink'], { cat: 'admin', gruppo: 1, desc: 'Un admin decide se il bot può nominare ogni tanto il gruppo di chi l’ha fatto', uso: 'on' }, async m => {
-    const a = pulisci(m.arg[0] || ''), c = m.c, vero = !!bot.parte(m.chat, m.chi)?.admin; if (!['on', 'off'].includes(a)) return m.rispondi(`🏠 ${c.ospita?.t ? 'Qui ogni tanto nomino il gruppo di chi mi ha fatto.' : 'Qui non lo nomino da solo.'}\nDecide un admin: *${P()}ospita on* oppure *off*`)
+  /* i gruppi dove il proprietario è admin davvero, e quindi può dire sì lui */
+  const mieiAdmin = () => [...bot.gruppi.keys()].filter(c => !bot.casaVietata(c) && bot.membri(c).some(i => bot.isOwner(i) && !bot.isIo(i) && bot.parte(c, i)?.admin)), accendi = (c, da) => { bot.chat(c).ospita = { t: Date.now(), da, g: '', fatte: [], n: 0 }; bot.db.tocca('chat', c) }
+  bot.cmd(['ospitatutti'], { cat: 'proprietario', owner: 1, desc: 'Accende la presentazione col tuo link in tutti i gruppi dove sei admin' }, m => {
+    if (!D().link) stop(`Prima mandami il link: *${P()}miogruppo link*`); const l = mieiAdmin(), altri = [...bot.gruppi.keys()].filter(c => !bot.casaVietata(c) && !l.includes(c) && !bot.chat(c).ospita?.t), nuovi = l.filter(c => !bot.chat(c).ospita?.t); nuovi.forEach(c => accendi(c, m.chi)); const righe = x => x.slice(0, 25).map(c => `▸ ${nome(c)}`).join('\n')
+    return m.rispondi(`${l.length ? `🏠 *Mi presento due volte al giorno col tuo link in:*\n${righe(l)}` : '🏠 Non sei admin in nessuno dei gruppi dove posso mettere il link.'}${altri.length ? `\n\n🙋 *Qui decide un loro admin:*\n${righe(altri)}\n\nPer chiederglielo: *${P()}ospitachiedi*` : ''}`)
+  })
+  bot.cmd(['ospitachiedi'], { cat: 'proprietario', owner: 1, gruppo: 1, desc: 'Il bot chiede agli admin di quel gruppo se può presentarsi col tuo link' }, async m => {
+    if (!D().link) stop(`Prima mandami il link: *${P()}miogruppo link*`); if (bot.casaVietata(m.chat)) stop('🏠 In questo gruppo il link non va messo, oppure un admin ha già detto no.'); const c = m.c; if (c.ospita?.t) stop('🏠 Qui hanno già detto sì.'); if (Date.now() - (c.ospitaChiesto || 0) < 30 * 864e5) stop('🏠 Gliel’ho già chiesto da poco. Se insisto si scocciano.'); c.ospitaChiesto = Date.now()
+    await bot.manda(m.chat, `🙋 Una domanda per gli *admin*.\n\nPosso presentarmi qui due volte al giorno, col link del gruppo di *${bot.cfg.creatore}*, quello che mi ha fatto?\n\n▸ *sì*: un admin scriva *${P()}ospita on*\n▸ *no*: *${P()}ospita off*, e non ne parlo più`, { auto: true }); return m.lontano ? m.rispondi(`🙋 Chiesto in *${nome(m.chat)}*.`) : undefined
+  })
+  bot.cmd(['ospita', 'ospitalink'], { cat: 'admin', gruppo: 1, desc: 'Un admin decide se il bot può presentarsi col link del gruppo di chi l’ha fatto', uso: 'on' }, async m => {
+    const a = pulisci(m.arg[0] || ''), c = m.c, vero = !!bot.parte(m.chat, m.chi)?.admin; if (!['on', 'off'].includes(a)) return m.rispondi(`🏠 ${c.ospita?.t ? 'Qui mi presento due volte al giorno, col link del gruppo di chi mi ha fatto.' : 'Qui non mi presento da solo col link.'}\nDecide un admin: *${P()}ospita on* oppure *off*`)
     if (a === 'off') { if (!m.vip) stop('🛡️ Lo decide un admin.'); c.ospita = 'no'; return m.rispondi('🏠 Va bene: qui quel link non lo metto più, nemmeno se me lo chiedono.') }
-    if (!vero) stop(m.owner ? '🛡️ In questo gruppo non sei admin: il sì lo deve scrivere uno di loro, con lo stesso comando. Se no mi buttano fuori.' : '🛡️ Lo decide un admin.'); if (!D().link) stop(m.owner ? `Prima mandami il link: *${P()}miogruppo link*` : 'Per ora non c’è nessun gruppo da nominare.')
-    c.ospita = { t: Date.now(), da: m.chi, ult: Date.now() - 2 * 864e5 }; if (bot.casaVietata(m.chat)) { delete c.ospita; stop('🏠 In questo gruppo il link non va messo.') } return m.rispondi(`🏠 Grazie! Ogni tanto, al massimo una volta ogni tre giorni, nominerò il gruppo di *${bot.cfg.creatore}*. Per smettere: *${P()}ospita off*`)
+    if (!vero) stop(m.owner ? `🛡️ In questo gruppo non sei admin: il sì lo deve scrivere uno di loro. Se vuoi glielo chiedo io: *${P()}ospitachiedi*` : '🛡️ Lo decide un admin.'); if (!D().link) stop(m.owner ? `Prima mandami il link: *${P()}miogruppo link*` : 'Per ora non c’è nessun gruppo da nominare.')
+    const no = c.ospita === 'no'; if (no) delete c.ospita; if (bot.casaVietata(m.chat)) { if (no) c.ospita = 'no'; stop('🏠 In questo gruppo il link non va messo.') } accendi(m.chat, m.chi); return m.rispondi(`🏠 Grazie! Mi presenterò qui *due volte al giorno*, col link del gruppo di *${bot.cfg.creatore}*. Per smettere: *${P()}ospita off*`)
   })
-  /** ogni tanto, dove hanno detto sì: aggancia il discorso e dice chiaro di chi è il gruppo */
+  /** la presentazione: parole sempre nuove, chi l'ha fatto, il link col suo riquadro */
+  const FRASI = ['Per chi è arrivato da poco: io sono il bot, quello che non dorme mai.', 'Mi presento, che la buona educazione è rimasta solo a me.', 'Pausa pubblicitaria, dichiarata e senza vergogna.', 'Qualcuno chiedeva chi comanda qui: non io, ma ci provo.', 'Io sono il bot. Voi siete il motivo per cui ho bisogno di ferie.', 'Due parole su di me, poi vi restituisco la chat.']
+  bot.presentaCasa = async id => {
+    const d = D(); if (!d.link || bot.casaVietata(id)) return false; let t = ''
+    if (bot.ai?.attiva) try { t = await bot.pensa(id, `Presentati al gruppo in una o due frasi, massimo 25 parole: sei ${bot.cfg.nome}, un bot, e sai fare giochi, quiz, scherzi e chiacchiere. Fallo in un modo mai visto, ironico su di te, agganciandoti all’aria che tira in chat se si può. Non dire chi ti ha fatto e non mettere link: li aggiungo io sotto.`) } catch { /* sotto c'è la riserva */ }
+    if (!t || !sensata(t) || bot.unico !== false && bot.giaUsata?.(t)) t = scegli(FRASI.filter(f => bot.unico === false || !bot.giaUsata?.(f))) || ''; if (!t) return false; bot.segnaUsata?.(t)
+    const io = bot.membri(id).find(i => bot.isOwner(i) && !bot.isIo(i)), { instagram: ig, tiktok: tk } = bot.cfg
+    await bot.manda(id, `🤖 ${t}\n\n👑 Mi ha fatto *${bot.cfg.creatore}*${io ? ' ' + tag(io) : ''}, e questo è il suo gruppo${d.nome ? `, *${taglia(d.nome.replace(/[*_~]/g, ''), 40)}*` : ''}:\n${d.link}${ig ? `\n\n📸 instagram.com/${ig}` : ''}${tk ? `\n🎵 tiktok.com/@${tk}` : ''}\n\nCosa so fare: *${P()}menu*`, { menziona: io ? [io] : [], auto: true }); return true
+  }
+  bot.ogniMessaggio(m => { const o = m.gruppo && !m.raw.key.fromMe && m.c.ospita; if (o?.t) o.n = (o.n || 0) + 1 })
+  /* due momenti al giorno, diversi in ogni gruppo e ogni giorno: tra le undici e mezza e le due e mezza, e tra le sei e mezza e le nove e mezza di sera */
+  const sorte = s => { let h = 7; for (const x of s) h = (h * 31 + x.charCodeAt(0)) >>> 0; return h % 180 }
   bot.giroCasa = async () => {
-    const d = D(), l = bot.oraLocale(); if (!d.link || !bot.ai?.attiva || l.h < 11 || l.h >= 22) return 0
+    const l = bot.oraLocale(), min = l.h * 60 + l.min; if (!D().link) return 0
     for (const id of bot.gruppi.keys()) {
-      const c = bot.db.leggi('chat', id), o = c?.ospita; if (!o?.t || bot.casaVietata(id) || !bot.daSolo(id, 'animatore') || bot.partite.has(id) || bot.zittoFino?.(id) > Date.now() || Date.now() - o.ult < (o.passo || 3 * 864e5)) continue
-      const s = (bot.storico.get(id) || []).slice(-15); if (s.length < 8 || Date.now() - (bot.vivace?.(id) || 0) > 8 * 6e4 || s.some(x => DELICATO.test(x))) continue; o.ult = Date.now(); o.passo = (3 + Math.random() * 3) * 864e5; bot.db.tocca('chat', id)
-      let t = ''; try { t = await bot.pensa(id, `Aggancia quello di cui stanno parlando e, con ironia su di te, di’ che ${bot.cfg.creatore}, quello che ti ha fatto, ha un gruppo suo${d.nome ? ` («${taglia(d.nome, 40)}»)` : ''} e che chi vuole può passare. Dillo chiaro che è il suo gruppo, senza insistere, massimo 25 parole. Il link lo aggiungo io: non scriverlo.`) } catch { /* sarà per un'altra volta */ }
-      if (!t || !sensata(t) || !pulisci(t).includes(pulisci(bot.cfg.creatore).split(' ')[0])) { o.ult = Date.now() - (o.passo - 36e5); continue } await bot.dice(id, `${t}\n${d.link}`); return 1
+      const o = bot.db.leggi('chat', id)?.ospita; if (!o?.t || bot.casaVietata(id) || !bot.daSolo(id, 'ia')) continue; if (o.g !== l.giorno) { o.g = l.giorno; o.fatte = []; bot.db.tocca('chat', id) }
+      const k = [690, 1110].findIndex((da, i) => { const q = da + sorte(l.giorno + id + i); return !o.fatte.includes(i) && min >= q && min < q + 150 }); if (k < 0 || bot.partite.has(id) || bot.zittoFino?.(id) > Date.now() || (o.n || 0) < 10 || Date.now() - (o.ult || 0) < 4 * 36e5 || (bot.storico.get(id) || []).slice(-12).some(x => DELICATO.test(x))) continue
+      o.fatte.push(k); o.ult = Date.now(); o.n = 0; bot.db.tocca('chat', id); if (await bot.presentaCasa(id)) return 1
     } return 0
   }
   bot.ogniMinuto(() => bot.giroCasa())
