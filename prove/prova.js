@@ -173,9 +173,9 @@ await T('chiave IA da WhatsApp', async () => {
   ha(await di(10, '.chiaveia', { dm: 1 }), /console\.groq/); ha(await di(10, '.chiaveia ciao', { dm: 1 }), /non trovo la chiave/); await di(10, '.chiaveia ' + k); assert.equal(bot.cfg.ia.groq, '')
   bot.ai.modello = async () => { throw Object.assign(Error('x'), { stato: 401 }) }; ha(await di(10, '.chiaveia ' + k, { dm: 1 }), /rifiuta questa chiave/); assert.equal(bot.cfg.ia.groq, ''); bot.ai.modello = async () => 'x'; const t = await di(10, '.chiaveia ' + k, { dm: 1 }); ha(t, /IA ACCESA/); assert(!t.includes(k)); assert.equal(bot.cfg.ia.groq, k); assert(!bot.registro.some(r => r.testo.includes(k))); bot.ai.modello = v; bot.cfg.ia.groq = vk
 })
-await T('da solo solo dove lo vuoi', async () => {
-  const A = '77@g.us', v = { on: { animatore: true, serate: true } }; Object.assign(db.doc('chat', A, { on: {} }), v); bot.mettiGruppo({ id: A, subject: 'Altro', participants: [{ id: LID(12) }, { id: io.lid }] }); assert.equal(bot.chat(A).on.animatore, false); assert.equal(bot.chat(A).on.serate, false)
-  bot.chat(A).on.animatore = true; assert(bot.daSolo(A, 'animatore')); for (const k of ['isCommunity', 'isCommunityAnnounce', 'announce']) { bot.gruppi.get(A)[k] = true; assert(!bot.daSolo(A, 'animatore')); delete bot.gruppi.get(A)[k] } ha(await di(10, '.zitto'), /era acceso in/); assert(!bot.daSolo(A, 'animatore')); ha(await di(11, '.animatore medio'), /medio/); assert(bot.daSolo(G, 'serate')); await di(11, '.animatore off'); assert(!bot.daSolo(G, 'serate')); bot.gruppi.delete(A)
+await T('da solo in tutti i gruppi, ma mai in bacheca, e si spegne', async () => {
+  const A = '77@g.us', v = { on: { animatore: true, serate: true } }; Object.assign(db.doc('chat', A, { on: {} }), v); bot.mettiGruppo({ id: A, subject: 'Altro', participants: [{ id: LID(12) }, { id: io.lid }] }); assert.equal(bot.chat(A).on.animatore, true); assert.equal(bot.chat(A).on.serate, false)
+  assert(bot.daSolo(A, 'animatore')); for (const k of ['isCommunity', 'isCommunityAnnounce', 'announce']) { bot.gruppi.get(A)[k] = true; assert(!bot.daSolo(A, 'animatore')); delete bot.gruppi.get(A)[k] } ha(await di(10, '.zitto'), /era acceso in/); assert(!bot.daSolo(A, 'animatore')); ha(await di(11, '.animatore medio'), /medio/); assert(bot.daSolo(G, 'serate')); await di(11, '.animatore off'); assert(!bot.daSolo(G, 'serate')); bot.gruppi.delete(A)
 })
 await T('community: zitto e pulito', async () => {
   const C = '88@g.us', g = { id: C, subject: 'Community', isCommunityAnnounce: true, participants: [{ id: LID(10) }, { id: io.lid }] }; bot.mettiGruppo(g); out.length = 0; const p = { id: LID(17), phoneNumber: PN(17) }; g.participants.push(p)
@@ -1311,6 +1311,7 @@ await T('tutta italia: città, preparazione, derby fra gruppi', async () => {
   bot.partite.delete(G); await di(12, '.derby annulla') /* i giochi provati a caso prima possono averlo lasciato aperto */
   const H = '1203999@g.us', dett = c => out.filter(o => o.c === c).map(o => o.text || o.caption || '').join('\n'), ai = bot.ai, ca = bot.carta, D = async (n, t, e) => { bot.cd.clear(); bot.flood.clear(); return di(n, t, e) }, libera = () => { for (const c of [G, H]) { const g = bot.partite.get(c); if (g) { clearTimeout(g.timer); bot.partite.delete(c) } } }, prima = structuredClone(bot.chat(G)); bot.ai = { attiva: false }; bot.carta = null; libera()
   bot.mettiGruppo({ id: H, subject: 'Milano by night | ✨', creation: 1.7e9, participants: [20, 21, 22].map(n => ({ id: LID(n), phoneNumber: PN(n), admin: n === 21 ? 'admin' : null })).concat({ id: io.lid, phoneNumber: '391110000000@s.whatsapp.net', admin: 'admin' }) })
+  bot.chat(H).on.animatore = false
   const la = async (n, t) => { bot.cd.clear(); bot.flood.clear(); const r = msg(n, t); r.key.remoteJid = H; await bot.ricevi(r); await U.attendi(1) }
   try {
     /* quattro domande, solo a chi ha cominciato */
