@@ -1,4 +1,5 @@
 // Giochi da comitiva: si gioca parlando. Io non ho mai, nomi cose e città, fazioni, la bottiglia. Niente iscrizione: chi arriva dopo entra comunque.
+import { parolePronte } from '../ncc.js'
 import { stop } from '../core.js'
 import { tag, caso, scegli, mescola, num, pulisci, taglia, barra, vuole } from '../util.js'
 import { VERITA, OBBLIGHI } from '../dati.js'
@@ -46,7 +47,7 @@ const CAT = `una cosa che si mangia
 un nome di donna
 un nome di uomo
 una città, dove vuoi
-un paese della Calabria
+uno Stato o una regione
 un animale
 un mestiere
 una cosa che trovi in una borsa
@@ -56,7 +57,7 @@ un motivo per lasciare qualcuno
 una scusa per non uscire
 una cosa che non presteresti mai
 un soprannome da paese
-una cosa da portare in Sila
+una cosa da portare in montagna
 una cosa che trovi in macchina
 un cantante o un gruppo
 un film o una serie
@@ -132,17 +133,19 @@ export default bot => {
     /* due persone che giocano e reagiscono con ❌ o 👎 fanno saltare la parola */
     g.contesta = async (x, id) => { const y = perId.get(id); if (!y || y.no || y.chi === x.chi || !ult.has(x.chi) || !/❌|👎|🚫|⛔/u.test(x.cont.reactionMessage.text)) return; y.contro.add(x.chi); if (y.contro.size < 2) return; y.no = 1; await dice(m, `⚖️ *${y.w}* di ${bot.nome(y.chi)}: il gruppo dice no. Parola annullata.`) }
     const buone = l => l.filter(y => !y.no), punti = () => { const p = new Map([...ult.keys()].map(i => [i, 0])); for (const l of giri) buone(l).forEach((y, i, b) => p.set(y.chi, p.get(y.chi) + (b.length === 1 ? 20 : i ? 10 : 15))); return [...p].sort((a, b) => b[1] - a[1]) }
+    /* tre parole pronte in privato, a ogni lettera */
+    const suggerisci = () => { const l = parolePronte(lettere[k], cat[k]); if (l.length) bot.dritta(m.chat, 'Nomi, cose, città', `Con la *${lettere[k].toUpperCase()}*, ${cat[k]}:\n${l.map(w => `*${w}*`).join(', ')}`) }
     const giro = () => `✍️ *${k + 1} di ${GIRI}* · con la *${lettere[k].toUpperCase()}*\n👉 *${cat[k]}*`
     const vedi = async () => {
       const x = r; giri.push(x); r = []; k++; vuoti = x.length ? 0 : vuoti + 1; if (vuoti === 2 || k >= GIRI) return fine()
-      const b = buone(x), e = b.length ? b.slice(0, 15).map(y => `▸ ${bot.nome(y.chi)}: ${y.w}`).join('\n') : `🦗 Nessuno con la ${lettere[k - 1].toUpperCase()}. A scuola che facevate?`; fra(g, 40, vedi); await dice(m, `${e}\n\n${giro()}`)
+      const b = buone(x), e = b.length ? b.slice(0, 15).map(y => `▸ ${bot.nome(y.chi)}: ${y.w}`).join('\n') : `🦗 Nessuno con la ${lettere[k - 1].toUpperCase()}. A scuola che facevate?`; fra(g, 40, vedi); suggerisci(); await dice(m, `${e}\n\n${giro()}`)
     }
     const fine = async () => {
       g.via(); if (ult.size < 2) return dice(m, `✍️ Da soli non vale. Riprovate in compagnia: *${P()}nomicosecitta*`); const u = giri.at(-1), b = buone(u), l = punti(), top = l.slice(0, 8), tot = buone(giri.flat()).length
       for (const [i, n] of l) { const z = bot.utente(i); z.soldi += n * 6; z.xp += 20 } const primi = l.filter(z => z[1] === l[0][1] && z[1] > 0)
       await dice(m, `${b.length ? b.slice(0, 15).map(y => `▸ ${bot.nome(y.chi)}: ${y.w}`).join('\n') + '\n\n' : ''}🏁 *PENNE GIÙ*\n${top.map(([i, n], j) => `${['🥇', '🥈', '🥉'][j] || '▸'} ${tag(i)} *${n}* punti · +${num(n * 6)} ${d}`).join('\n')}\n\n${tot} parole in ${giri.length} giri.${primi.length === 1 ? '' : ' Pari in testa: serve lo spareggio.'} Rivincita? *${P()}nomicosecitta*`, top.map(z => z[0])); if (primi.length === 1) await bot.emetti('vittoria', ult.get(primi[0][0]))
     }
-    await m.scrivi(`✍️ *NOMI, COSE, CITTÀ*\nVi do una lettera e un argomento. Una parola a testa, *mai due uguali*: chi arriva prima se la prende.\nParola inventata? Reagite con ❌: in due la fate saltare.\n\n${giro()}`)
+    suggerisci(); await m.scrivi(`✍️ *NOMI, COSE, CITTÀ*\nVi do una lettera e un argomento. Una parola a testa, *mai due uguali*: chi arriva prima se la prende.\nParola inventata? Reagite con ❌: in due la fate saltare.\n\n${giro()}`)
   })
   bot.su('reazione', async (m, id) => { if (id) await bot.partite.get(m.chat)?.contesta?.(m, id) })
 
