@@ -35,7 +35,7 @@ export default bot => {
       const n = [], vinti = []
       for (let i = 0; i < 5 && sacco.length && fase < PREMI.length; i++) {
         const x = sacco.pop(); usciti.add(x); n.push(x)
-        for (; fase < PREMI.length;) { const [nome, q, quota] = PREMI[fase], v = [...gio].filter(([, c]) => q === 15 ? c.flat().every(z => !z || usciti.has(z)) : c.some(r => r.filter(z => z && usciti.has(z)).length >= q)).map(z => z[0]); if (!v.length) break; const p = Math.floor(piatto * quota / v.length); v.forEach(z => { bot.utente(z).soldi += p }); vinti.push([nome, v, p]); fase++; if (q !== 15) break }
+        for (; fase < PREMI.length;) { const [nome, q, quota] = PREMI[fase], v = [...gio].filter(([, c]) => q === 15 ? c.flat().every(z => !z || usciti.has(z)) : c.some(r => r.filter(z => z && usciti.has(z)).length >= q)).map(z => z[0]); if (!v.length) break; const p = Math.floor(piatto * quota / v.length); v.forEach(z => { bot.utente(z).soldi += p }); vinti.push([nome, v, p]); (g.presi ||= {})[nome.toLowerCase()] = v; if (q === 15) g.vincitori = v; fase++; if (q !== 15) break }
       }
       const fine = fase >= PREMI.length; if (fine) g.via()
       const V = g.senza ? null : await bot.videoTombola?.(n, n.map(x => S[x - 1]), usciti.size, fine ? 'finita' : PREMI[fase][0].toLowerCase()); if (!V || V.lento) g.senza = true; if (!fine && !g.vivo()) return
@@ -44,6 +44,6 @@ export default bot => {
     }
     if (!bot.isIo(m.chi)) entra(m); bot.chiediPosto(m.chat, 'Tombola', 'Che premio vuoi? Scrivi *solo ambo*, *solo quaterna*, *ambo e tombola*, *tutto*… Prendi solo quelli che dici.', { tombola: true })
     const avviso = setTimeout(() => { if (g.vivo() && !partita) bot.manda(m.chat, `🎟️ Mancano 30 secondi. ${gio.size === 1 ? 'Dentro c’è solo' : `Dentro siete *${gio.size}*:`} ${[...gio.keys()].map(i => bot.nome(i)).join(', ') || 'nessuno'}.\nPer giocare basta scrivere *io*.`).catch(() => { }) }, (bot.ENTRATA - 30) * 1000); avviso.unref?.()
-    g.annuncio = (await m.scrivi(`🎟️ *TOMBOLA!* Apre ${m.nome}\n\n👉 *Vuoi giocare? Scrivi solo:* io\n\nNon serve altro. La cartella te la do io, i numeri li segno io e se vinci te lo dico io.\n\n⏱️ Si comincia tra *${bot.ENTRATA} secondi*. Quando parte lo scrivo qui.\n\n_Costa ${COSTO} ${d}: se non li hai, offre il banco._`))?.key?.id; if (!bot.isIo(m.chi)) await vedi(m)
+    g.annuncio = (await m.scrivi(`🎟️ *TOMBOLA!* Apre ${m.nome}\n\n👉 *Vuoi giocare? Scrivi solo:* io\n\nNon serve altro. La cartella te la do io, i numeri li segno io e se vinci te lo dico io.\n\n⏱️ Si comincia tra *${bot.ENTRATA} secondi*. Quando parte lo scrivo qui.\n🎲 Vuoi puntare su qualcuno? *${P()}scommetto @persona vince 500*\n\n_Costa ${COSTO} ${d}: se non li hai, offre il banco._`))?.key?.id; if (!bot.isIo(m.chi)) await vedi(m)
   })
 }
