@@ -58,6 +58,22 @@ const creaCard = ({ titolo, artista, durata, url, spotifyUrl }) => {
   ].filter(Boolean).join('\n')
 }
 
+const estraiViewOnce = (msg, cont) => {
+  const inner =
+    msg?.viewOnceMessageV2Extension?.message ||
+    msg?.viewOnceMessageV2?.message ||
+    msg?.viewOnceMessage?.message ||
+    cont ||
+    msg
+  if (!inner) return null
+  const haWrapper = !!(msg?.viewOnceMessage || msg?.viewOnceMessageV2 || msg?.viewOnceMessageV2Extension)
+  for (const [chiave, tipo] of [['imageMessage', 'image'], ['videoMessage', 'video'], ['audioMessage', 'audio']]) {
+    const media = inner[chiave]
+    if (media && (haWrapper || media.viewOnce)) return { tipo, chiave, media, inner }
+  }
+  return null
+}
+
 let spotifyToken = ''
 let spotifyTokenScade = 0
 let ultimoErroreSpotify = ''
@@ -617,5 +633,28 @@ export default bot => {
     coda.length = 0
     return m.rispondi(rimossi ? `🧹 Rimossi *${rimossi}* brani in attesa. Il brano attuale non cambia.` : '🎶 La coda era già vuota.')
   })
-}
 
+  bot.cmd(['rivela', 'rv', 'readviewonce'], {
+    cat: 'musica',
+    pausa: 5,
+    desc: 'Rivela una foto, video o audio visualizzabile una sola volta (rispondi al messaggio)',
+    uso: '(rispondi al messaggio)'
+  }, async m => {
+    if (!m.cit) stop(`👁️ Rispondi a un media visualizzabile una sola volta con *${bot.cfg.prefisso}rivela*`)
+    const trovato = estraiViewOnce(m.cit.raw?.message, m.cit.cont)
+    if (!trovato) stop('⚠️ Il messaggio a cui hai risposto non è visualizzabile una sola volta.')
+
+    let buffer = null
+    try {
+      buffer = await bot.lib.scarica(bot.sock, { key: m.cit.raw.key, message: trovato.inner })
+    } catch {
+      buffer = await bot.lib.scarica(bot.sock, m.cit.raw)
+    }
+    if (!buffer?.length) stop('⚠️ Impossibile scaricare il media (scaduto o già aperto).')
+
+    const caption = trovato.media.caption || '◈ 𝗥𝗜𝗩𝗘𝗟𝗔𝗧𝗢 ◈'
+    if (trovato.tipo === 'image') await m.scrivi({ image: buffer, caption })
+    else if (trovato.tipo === 'video') await m.scrivi({ video: buffer, caption })
+    else await m.scrivi({ audio: buffer, mimetype: trovato.media.mimetype || 'audio/mp4', ptt: false })
+  })
+}
