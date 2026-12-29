@@ -1952,6 +1952,25 @@ await T('chiave NVIDIA: salta i modelli ritirati, e se sono tutti chiusi lo spie
     assert(!v.some(x => /safety/.test(x))); buono = ''; cfg.ia.nvidia = ''; const t = await D('.chiaveia ' + k); ha(t, /nessuno dei suoi modelli risponde[\s\S]*conti nuovi[\s\S]*chiaveia salta/); assert(!cfg.ia.nvidia)
   } finally { globalThis.fetch = pf; cfg.ia = ia; bot.salvaCfg = sv; a.riparti('nvidia') }
 })
+await T('IA nei gruppi: dice dove tace, si riaccende, si ricorda e non aspetta minuti', async () => {
+  const pf = globalThis.fetch, cfgIa = bot.cfg.ia, a = bot.ai, lib = a.liberi, loc = a.locale, on = { ...bot.chat(G).on }, sp = bot.chat(G).spento, v = []; let lento = ''
+  const pul = () => { a.fermo = {}; a.modelli = {}; a.colpi = {}; a.guasti = {}; a.resto = {}; v.length = 0; bot.cd.clear(); bot.flood.clear() }
+  globalThis.fetch = async (u, o) => { u = String(u); if (/models$/.test(u)) return Response.json({ data: [{ id: 'openai/gpt-oss-120b' }, { id: 'qwen/qwen3.8-27b' }, { id: 'nvidia/nemotron-3-ultra-550b' }, { id: 'google/gemma-4-31b-it' }] }); if (!/completions/.test(u)) throw Error('fetch failed'); v.push({ u, b: JSON.parse(o.body) }); if (lento && u.includes(lento)) throw Object.assign(Error('The operation was aborted due to timeout'), { name: 'TimeoutError' }); return Response.json({ choices: [{ message: { content: 'RISPOSTA: Verde, mi pare chiaro.' } }] }) }
+  const pausa0 = bot.iaPausa; bot.iaPausa = 0
+  try {
+    a.locale = false; a.liberi = false; bot.cfg.ia = { groq: 'k' }; bot.partite.delete(G); bot.chat(G).spento = false; Object.assign(bot.chat(G).on, { ia: true, modoadmin: false }); pul()
+    await di(12, 'bot il mio colore preferito è il viola'); await di(12, 'bot secondo te quale colore dovrei mettere in camera?'); assert(v.length >= 2, 'non ha risposto'); assert(v.at(-1).b.messages.filter(x => x.role !== 'system').some(x => /viola/.test(x.content)), 'ha perso il filo del discorso'); assert(bot.iaEsito.get(G).ok)
+    /* partita aperta: risponde a chi lo chiama con una frase, non al resto */
+    bot.partite.set(G, { da: null }); pul(); await di(12, 'bot come va oggi la vita?'); assert(v.length, 'in partita chiamato per nome'); pul(); await di(12, 'verde bot'); assert(!v.length); ha(await di(10, '.iagruppi', { dm: 1 }), /c’è una partita/); bot.partite.delete(G)
+    /* sito lento: si passa subito a un altro */
+    bot.cfg.ia = { nvidia: 'k', cohere: 'k' }; lento = 'nvidia'; pul(); await a.chiedi([{ role: 'user', content: 'ciao' }], { voce: 1 }); assert.equal(v.filter(x => /nvidia/.test(x.u)).length, 1); assert(/cohere/.test(v.at(-1).u)); lento = ''
+    /* chiave appena collegata: parla lei per prima, da subito */
+    bot.cfg.ia = { groq: 'k', gemini: 'k' }; pul(); await di(10, 'nvapi-' + 'f'.repeat(40), { dm: 1 }); assert.equal(a.fresca?.s, 'nvidia'); v.length = 0; await di(12, 'bot adesso ci sei oppure dormi?'); assert(/nvidia/.test(v[0].u), v[0].u); a.fresca = null; a.attesaMax = -1; pul(); await assert.rejects(a.chiedi([{ role: 'user', content: 'ciao' }], { voce: 1 })); delete a.attesaMax; bot.cfg.ia = { groq: 'k' }
+    /* il controllo dal privato */
+    bot.chat(G).on.ia = false; pul(); await di(12, 'bot mi senti oppure no?'); assert(!v.length); ha(await di(10, '.iagruppi', { dm: 1 }), /DOVE RISPONDE[\s\S]*🔴 \*1\*[\s\S]*l’IA è spenta qui[\s\S]*numero/); ha(await di(10, '1', { dm: 1 }), /adesso rispondo/); assert(bot.chat(G).on.ia)
+    bot.chat(G).on.ia = false; bot.cd.clear(); ha(await di(10, '.iagruppi tutti', { dm: 1 }), /riaccesa/); assert(bot.chat(G).on.ia); bot.chat(G).on.modoadmin = true; bot.cd.clear(); ha(await di(10, '.iagruppi tutti', { dm: 1 }), /non l’ho toccato/); assert(bot.chat(G).on.modoadmin); assert(!/DOVE RISPONDE/.test(await di(12, '.iagruppi') || ''))
+  } finally { globalThis.fetch = pf; bot.cfg.ia = cfgIa; a.liberi = lib; a.locale = loc; Object.assign(bot.chat(G).on, on); bot.chat(G).spento = sp; bot.partite.delete(G); bot.iaPausa = pausa0; a.fresca = null; delete a.attesaMax; pul() }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']

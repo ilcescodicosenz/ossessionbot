@@ -242,13 +242,14 @@ export class Bot {
   prepara(raw) {
     const k = raw.key, chat = k.remoteJid, gruppo = chat.endsWith('@g.us'), cont = this.lib.normalizeMessageContent(raw.message)
     if (gruppo) this.collega(k.participant, k.participantAlt); else if (!k.fromMe) this.collega(chat, k.remoteJidAlt)
+    if (gruppo && k.fromMe && String(k.participant).endsWith('@lid')) this.collega(k.participant, this.sock.user.id) // il proprio secondo codice, se WhatsApp non l'ha detto al collegamento
     const chi = this.id(k.fromMe ? this.sock.user.id : gruppo ? k.participant : chat)
     const testo = this.testoDi(cont) || '', tipo = this.tipoDi(cont)
     const ctx = Object.values(cont || {}).find(v => v && typeof v === 'object' && v.contextInfo)?.contextInfo
     const m = { bot: this, raw, chat, gruppo, chi, testo, cont, tipo, tag: tag(chi), citati: (ctx?.mentionedJid || []).map(j => this.id(j)), tuttiTaggati: !!ctx?.nonJidMentions }
     if (ctx?.quotedMessage && !(cont && this.toccato(cont))) {
       const qc = this.lib.normalizeMessageContent(ctx.quotedMessage), qchi = this.id(ctx.participant)
-      m.cit = { chi: qchi, testo: this.testoDi(qc) || '', tipo: this.tipoDi(qc), cont: qc, io: this.isIo(qchi), raw: { key: { remoteJid: chat, id: ctx.stanzaId, participant: gruppo ? ctx.participant : undefined, fromMe: this.isIo(qchi) }, message: ctx.quotedMessage } }
+      m.cit = { chi: qchi, testo: this.testoDi(qc) || '', tipo: this.tipoDi(qc), cont: qc, io: this.isIo(qchi) || !!this.inviati?.has(ctx.stanzaId), raw: { key: { remoteJid: chat, id: ctx.stanzaId, participant: gruppo ? ctx.participant : undefined, fromMe: this.isIo(qchi) }, message: ctx.quotedMessage } }
     }
     m.owner = !!k.fromMe || this.isOwner(chi); if (m.owner && !k.fromMe) this.capoFino = Date.now() + 9e4; m.admin = gruppo && (m.owner || this.isAdmin(chat, chi)); m.vip = m.owner || m.admin
     if (gruppo) { m.c = this.chat(chat); m.mb = this.membro(chat, chi) }
