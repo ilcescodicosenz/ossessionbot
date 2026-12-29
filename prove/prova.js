@@ -1622,6 +1622,18 @@ await T('mano nascosta e regia dal privato', async () => {
     { const due = '888@g.us'; delete db.leggi('sistema', 'mano').ult; bot.mettiGruppo({ id: due, subject: 'Secondo', participants: [{ id: LID(10) }, { id: io.lid, admin: 'admin' }] }); bot.chatPossibili = () => [bot.gruppi.get(G), bot.gruppi.get(due)]; await P('.scrivi ciao'); ha(pv(), /quale gruppo[\s\S]*Secondo/); await P('2'); ha(pv(), /Secondo[\s\S]*ciao/); await P('sì'); assert(out.some(o => o.c === due && o.text === 'ciao')); await P('.scrivi ancora'); ha(pv(), /Nel gruppo Secondo/, 'si ricorda il gruppo'); await P('gruppo'); await P('1'); ha(pv(), /Prova Cosenza/); await P('no'); bot.gruppi.delete(due) } ha(await D(11, '.scrivi ciao'), /proprietario/); await D(12, '.regia', { dm: 1 }); assert(!/REGIA/.test(pv()))
   } finally { bot.ai = iaV; bot.chatPossibili = cp; bot.nome = nm; bot.missione = mis; bot.pattoAttivo = patto; bot.mettiGruppo(g0); db.elimina('sistema', 'mano'); db.elimina('filo', G); bot.partite.delete(G) }
 })
+await T('dritte: scacchi, dama, othello', async () => {
+  const S = await import('../src/scacchi.js'), pv = () => out.filter(o => bot.isOwner(o.c)).map(o => o.text || '').join('\n'), gr = () => out.filter(o => o.c === G).map(o => o.text || o.caption || '').join('\n'), libera = () => { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } }, c = bot.chat(G), corta = async (...a) => { await di(...a); await U.attendi(120); return pv() }; bot.provaTrucchi = true; bot.tempoScacchi = 40; db.elimina('sistema', 'trucchi'); libera(); delete c.scacchi
+  try {
+    { const x = S.migliore({ b: '......r......ppp........................................PPP'.slice(0, 0) + '......r.' + '.....ppp' + '........'.repeat(4) + '.....PPP' + 'T.....R.', w: true, arr: '', ep: -1 }, 300); assert(x.matto && S.nomeCasella(x.a) === 'a8') }
+    const r1 = /\.mossa ([a-h][1-8][a-h][1-8])/; let t = await corta(10, '.scacchi ' + tag(12)[0], tag(12)[1]); ha(t, /Scacchi[\s\S]*Tocca a te/); assert(!/🤫/.test(gr())); const q = r1.exec(t)[1]
+    t = await corta(10, '.mossa ' + q); ha(gr(), /Tocca a/); assert.equal(t, '', 'quando tocca all’altro non arriva niente'); ha(await corta(12, '.mossa e7e5'), /Tocca a te/)
+    await di(10, '.risposte', { dm: 1 }); out.length = 0; await corta(10, '.risposte on', { dm: 1 }); ha(pv(), /accese[\s\S]*Scacchi[\s\S]*mossa/) /* accese a partita iniziata */
+    delete c.scacchi; ha(await corta(11, '.scacchi ' + tag(12)[0], tag(12)[1]), /Tocca a (?!te)/); delete c.scacchi
+    for (const k of ['dama', 'othello']) { libera(); let t = await corta(10, '.' + k); ha(t, /Tocca a te: scrivi \*\d+\*/); const n = /scrivi \*(\d+)\*/.exec(t)[1]; t = await corta(10, n); ha(gr(), /Io:/); ha(t, /Tocca a te/) }
+    await di(10, '.risposte off', { dm: 1 }); libera(); assert.equal(await corta(10, '.dama'), '')
+  } finally { delete bot.provaTrucchi; delete bot.tempoScacchi; delete c.scacchi; libera(); db.elimina('sistema', 'trucchi') }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
