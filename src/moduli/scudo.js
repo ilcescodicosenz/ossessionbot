@@ -19,11 +19,13 @@ export default bot => {
     return bot.contesto.run({ chat: m.chat }, () => bot.esegui(m))
   }
   const NO = () => scegli(['🪞 Il capo ha detto no: te lo tieni tu.', '🪞 Permesso negato. E siccome era pronto, lo provo su di te.', '🪞 Ha riso, poi ha detto no. Tocca a te.', '🪞 Ritorno al mittente, con tanti saluti.']), SI = () => scegli(['✅ Il capo ha detto sì. Pazzo.', '✅ Permesso concesso, approfittane.', '✅ Oggi è di buon umore: si può.']), SORTE = si => si ? scegli(['🎲 Stavolta passa. Non farci l’abitudine.', '🎲 Ti è andata bene: passa.']) : scegli(['🪞 Stavolta rimbalza: te lo tieni tu.', '🪞 Sfortuna: torna indietro.'])
-  const aCaso = (m, c) => { const si = !DELICATI.test(c.nome) && Math.random() < .5; return vai(m, c, si, SORTE(si)) }
+  /* quello che hanno scritto loro: senza il suo sì non passa mai */
+  const loro = m => String(m.resto || '').replace(/@\d+/g, ' ').replace(/\s+/g, ' ').trim(), duro = (m, c) => DELICATI.test(c.nome) || loro(m).length > 2
+  const aCaso = (m, c) => { const si = !duro(m, c) && Math.random() < .5; return vai(m, c, si, SORTE(si)) }
   const sulCapo = async (m, c) => {
     const S = SC(), suo = S.chi[m.chi], modo = suo || S.modo; if (modo === 'sempre') { m.scherzoDeciso = true; return false } if (modo === 'mai') { await vai(m, c, false, NO()); return true }
     const n = bot.cfg.proprietari[0], ora = Date.now(); if (modo === 'caso' || !n || attesa || ora - ultima < (bot.pausaScherzi ?? 12e4)) { await aCaso(m, c); return true }
-    ultima = ora; const x = attesa = { m, c, t: ora, id: '' }; await m.reagisci('👀'); const chi = bot.nome(m.chi), t = `😈 *${chi}* vuole farti *${P()}${c.nome}* in *${bot.gruppi.get(m.chat)?.subject || 'un gruppo'}*.\n${c.desc}\n\n▸ *sì*: te lo fa\n▸ *no*: gli torna indietro\n\nSe non rispondi entro un minuto e mezzo ${DELICATI.test(c.nome) ? 'gli torna indietro' : 'decido a caso'}.\nPer non chiedertelo più con ${chi}: *sì sempre* o *no mai*`, dove = n + '@s.whatsapp.net'
+    ultima = ora; const x = attesa = { m, c, t: ora, id: '' }; await m.reagisci('👀'); const chi = bot.nome(m.chi), t = `😈 *${chi}* vuole farti *${P()}${c.nome}* in *${bot.gruppi.get(m.chat)?.subject || 'un gruppo'}*.\n${c.desc}${loro(m) ? `\n✍️ Ha scritto: «${loro(m).slice(0, 200)}»` : ''}\n\n▸ *sì*: te lo fa\n▸ *no*: gli torna indietro\n\nSe non rispondi entro un minuto e mezzo ${duro(m, c) ? 'gli torna indietro' : 'decido a caso'}.\nPer non chiedertelo più con ${chi}: *sì sempre* o *no mai*`, dove = n + '@s.whatsapp.net'
     x.timer = setTimeout(() => { if (attesa !== x) return; attesa = null; aCaso(m, c).catch(e => bot.guasto('scherzo', e, true)) }, bot.attesaScherzo ?? 9e4); x.timer.unref?.()
     try { if (!(bot.db.leggi('sistema', 'tasti')?.visti && await bot.tasti?.(dove, t, [{ fa: 'scherzo si', t: '✅ Sì, fallo' }, { fa: 'scherzo no', t: '🪞 No, rimbalza' }]))) x.id = (await bot.manda(dove, t))?.key?.id || '' } catch (e) { bot.log('errore', 'scherzo: ' + e.message) }
     return true
