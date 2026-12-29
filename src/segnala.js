@@ -11,7 +11,7 @@ const CAUSE = [
 ]
 export const spiega = msg => { const c = CAUSE.find(x => x[0].test(msg)); return c ? { cosa: c[1], fai: c[2] } : { cosa: '', fai: '' } }
 /** toglie tutto ciò che può riguardare persone o segreti: il progetto è pubblico */
-export const pulito = t => String(t ?? '').replace(/(github_pat_|ghp_|gsk_|AIza|sk-or-|nvapi-)[\w-]+/g, '[chiave]').replace(/\b[0-9a-f]{32}\.[\w-]{12,}/g, '[chiave]').replace(/\d{6,12}:[\w-]{30,}/g, '[chiave]').replace(/[\w.+-]+@[\w.-]+/g, '[contatto]').replace(/https?:\/\/[^\s)'"]+/g, u => { try { return new URL(u).origin } catch { return '[link]' } }).replace(/\+?\d[\d\s.-]{5,}\d/g, '[numero]').replace(/(?:file:\/\/\/|[A-Za-z]:\\|\/)[^\s:()]*?[\\/](?=(?:src|prove|node_modules)[\\/])/g, '').replace(/[«"“][^»"”\n]{12,}[»"”]/g, '[testo]').slice(0, 1800)
+export const pulito = t => String(t ?? '').replace(/(github_pat_|ghp_|gsk_|AIza|sk-or-|nvapi-|rqsty-sk-)[\w+/=-]+/g, '[chiave]').replace(/\b[0-9a-f]{32}\.[\w-]{12,}/g, '[chiave]').replace(/\d{6,12}:[\w-]{30,}/g, '[chiave]').replace(/[\w.+-]+@[\w.-]+/g, '[contatto]').replace(/https?:\/\/[^\s)'"]+/g, u => { try { return new URL(u).origin } catch { return '[link]' } }).replace(/\+?\d[\d\s.-]{5,}\d/g, '[numero]').replace(/(?:file:\/\/\/|[A-Za-z]:\\|\/)[^\s:()]*?[\\/](?=(?:src|prove|node_modules)[\\/])/g, '').replace(/[«"“][^»"”\n]{12,}[»"”]/g, '[testo]').slice(0, 1800)
 export class Segnala {
   constructor(bot, repo) { this.bot = bot; this.repo = repo; bot.segnala = this }
   get attiva() { return TOKEN_GH.test(this.bot.cfg.github || '') }
