@@ -1853,6 +1853,16 @@ await T('penitenza: chi perde paga pegno', async () => {
     db.elimina('penitenza', G); await D(11, '.arena penitenza'); await D(12, 'io'); await D(13, 'io'); await fa([11, 12]); await foto(13); X().corso.prova.t = Date.now() - 2e5; out.length = 0; await bot.giroPenitenze(); ha(tx(), /PENITENZA FATTA/)
   } finally { libera(); Object.assign(bot, { attesaBet: ab, missione: mi, livello: lv, carta: ca, ai, delGiorno: dg }); db.elimina('penitenza', G); db.elimina('scommesse', G) }
 })
+await T('tag a tutti: solo chi è admin davvero, o solo il capo', async () => {
+  const g = bot.gruppi.get(G), S = bot.sock, v = S.groupMetadata, p = g.participants.find(x => bot.id(x.id) === LID(12)), era = p.admin, mt = () => Math.max(0, ...out.map(o => (o.mentions || []).length)), D = async (n, t) => { bot.cd.clear(); bot.flood.clear(); return di(n, t) }
+  try {
+    ha(await D(12, '.tag ciao'), /solo per gli admin/); assert(mt() < 3)
+    /* il bot lo crede admin, ma WhatsApp dice che non lo è più */
+    p.admin = 'admin'; S.groupMetadata = async () => ({ ...g, participants: g.participants.map(x => bot.id(x.id) === LID(12) ? { ...x, admin: null } : { ...x }) }); for (const t of ['.tag ciao', '.tagall ciao', '.ht ciao', 'bot tagga tutti']) { bot.gruppi.get(G).participants.find(x => bot.id(x.id) === LID(12)).admin = 'admin'; ha(await D(12, t), /solo per gli admin/); assert(mt() < 3, t) }
+    await D(11, '.tag ciao'); assert(mt() > 3); /* WhatsApp non risponde: vale quello che si sa */ S.groupMetadata = async () => { throw Error('timeout') }; await D(11, '.tag ciao'); assert(mt() > 3)
+    await D(10, '.chitagga solo io'); ha(await D(11, '.tag ciao'), /solo il proprietario/); assert(mt() < 3); await D(10, '.tag ciao'); assert(mt() > 3); await D(10, '.chitagga admin'); await D(11, '.tagall ciao'); assert(mt() > 3); ha(await D(11, '.chitagga admin'), /solo per il propr/)
+  } finally { S.groupMetadata = v; bot.gruppi.set(G, g); p.admin = era; delete bot.chat(G).soloCapoTagga }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']

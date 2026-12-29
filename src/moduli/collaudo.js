@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { stop } from '../core.js'
 import { taglia, durata, num } from '../util.js'
-const RADICE = fileURLToPath(new URL('../..', import.meta.url)), FANNO_COSI = /^(cancellabot|chiaveia|dritte|nomina|segnala|trucchi|vinco) · il messaggio viene CANCELLATO/, fuga = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const RADICE = fileURLToPath(new URL('../..', import.meta.url)), FANNO_COSI = /^(autoadmin|cancellabot|chiaveia|dritte|nomina|segnala|trucchi|vinco) · il messaggio viene CANCELLATO/, fuga = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** fa girare una prova da parte, con calma, e restituisce quello che scrive */
 const gira = (file, arg = [], env = {}, tempo = 24e5) => new Promise(ok => { let o = '', p; try { p = spawn(process.execPath, ['--no-warnings', join(RADICE, 'prove', file), ...arg], { cwd: RADICE, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }) } catch (e) { return ok({ o: '', e: e.message }) } try { setPriority(p.pid, 15) } catch { /* va lo stesso */ } const f = b => { o = (o + b).slice(-4e5) }; p.stdout.on('data', f); p.stderr.on('data', f); const t = setTimeout(() => p.kill('SIGKILL'), tempo); p.on('error', e => { clearTimeout(t); ok({ o, e: e.message }) }); p.on('close', c => { clearTimeout(t); ok({ o, c }) }) })
 export const leggi = {
