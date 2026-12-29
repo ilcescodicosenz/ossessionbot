@@ -82,6 +82,7 @@ const viewOnceCache = new Map()
 let viewOnceVisti = 0
 let msgVisti = 0
 let imgViste = 0
+const ultimiTipi = []
 const salvaViewOnce = (id, dato) => {
   if (!id || !dato) return
   viewOnceCache.set(id, { ...dato, t: Date.now() })
@@ -217,6 +218,8 @@ export default bot => {
 
   bot.ogniMessaggio(m => {
     msgVisti++
+    ultimiTipi.push(Object.keys(m.raw?.message || {}).join('+') || 'vuoto')
+    if (ultimiTipi.length > 5) ultimiTipi.shift()
     if (m.tipo === 'imageMessage' || m.tipo === 'videoMessage' || m.tipo === 'audioMessage') imgViste++
     const trovato = estraiViewOnce(m.raw?.message, m.cont)
     if (!trovato) return
@@ -679,7 +682,7 @@ export default bot => {
     const hasMediaRef = !!(trovato.media?.url || trovato.media?.directPath)
     if (!hasMediaRef) {
       const chiavi = Object.keys(m.cit.raw?.message || {}).join(',') || 'vuoto'
-      stop(`⚠️ File non disponibile.\n_Debug:_ inCache=${daCache ? 'sì' : 'no'} | cache=${viewOnceCache.size} | vo=${viewOnceVisti} | img=${imgViste} | msg=${msgVisti} | url=${!!trovato.media?.url} | path=${!!trovato.media?.directPath} | keys=${chiavi}`)
+      stop(`⚠️ File non disponibile.\n_Debug:_ inCache=${daCache ? 'sì' : 'no'} | cache=${viewOnceCache.size} | vo=${viewOnceVisti} | img=${imgViste} | msg=${msgVisti} | url=${!!trovato.media?.url} | path=${!!trovato.media?.directPath} | keys=${chiavi} | tipi=${ultimiTipi.join(',')}`)
     }
 
     const msgKey = daCache?.key || m.cit.raw.key
