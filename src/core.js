@@ -87,7 +87,7 @@ export class Bot {
   membro(chat, id) { return this.db.doc('membro', chat + '|' + this.id(id), BASE_MEMBRO) }
   chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.conInterprete) { c.conInterprete = 1; c.on.interprete = !!c.on.animatore } if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } /* Cesco lo vuole vivo in tutti i gruppi: acceso una volta dappertutto, poi chi non lo vuole lo spegne con .animatore off */ if (!c.parlaOvunque) { c.parlaOvunque = 1; c.on.animatore = true; if (!c.anima || c.anima === 'medio') c.anima = 'sempre' } return c }
   /** i messaggi che partono da soli: solo dove un admin li ha accesi, mai nelle bacheche delle community */
-  daSolo(id, k) { const c = this.chat(id), g = this.gruppi.get(id); return !!(c.on[k] && !c.spento && !c.on.modoadmin && g && !this.bacheca(id) && !g.announce) }
+  daSolo(id, k) { const c = this.chat(id), g = this.gruppi.get(id); return !!(c.on[k] && !c.spento && !(Date.now() - (c.sospeso || 0) < 864e5) && !c.on.modoadmin && g && !this.bacheca(id) && !g.announce) }
   nome(id) { const u = this.db.leggi('utente', this.id(id)); return u?.profilo?.nome || u?.nome || (this.numero(id) ? '+' + this.numero(id).slice(0, -4) + '••••' : 'utente') }
 
   /* ---------- gruppi ---------- */
@@ -173,8 +173,8 @@ export class Bot {
     }
     if (cont.text && cont.linkPreview === undefined && !cont.edit && /chat\.whatsapp\.com\//i.test(cont.text)) { const r = await (this.anteprima ??= new Anteprima(this)).per(cont.text); if (r) cont = { ...cont, linkPreview: r } }
     return this.accoda(async () => {
-      let m; try { m = await this.spedisci(chat, cont, rispondi ? { quoted: rispondi } : undefined) } catch (e) { /* un gruppo che non accetta messaggi non deve fermare i lavori automatici degli altri */ if (!auto && !this.giro.getStore() || rispondi || !chat.endsWith('@g.us') || !rifiuto(e)) throw e; this.log('errore', `${this.gruppi.get(chat)?.subject || 'gruppo'}: WhatsApp non accetta messaggi (${e.message})`, true); return null }
-      if (m?.key?.id) { if (!cont.react && !cont.delete) this.contesto.getStore()?.raccolti?.push({ chat, key: m.key }); this.inviati.set(m.key.id, m.message); if (this.inviati.size > 500) this.inviati.delete(this.inviati.keys().next().value) }
+      let m; try { m = await this.spedisci(chat, cont, rispondi ? { quoted: rispondi } : undefined) } catch (e) { /* un gruppo che non accetta messaggi non deve fermare i lavori automatici degli altri */ if (chat.endsWith('@g.us') && /^locked$/i.test(e?.message || '')) { this.chat(chat).sospeso = Date.now(); this.db.tocca('chat', chat) } if (!auto && !this.giro.getStore() || rispondi || !chat.endsWith('@g.us') || !rifiuto(e)) throw e; this.log('errore', `${this.gruppi.get(chat)?.subject || 'gruppo'}: WhatsApp non accetta messaggi (${e.message})`, true); return null }
+      if (m?.key?.id) { if (chat.endsWith('@g.us') && this.db.leggi('chat', chat)?.sospeso) { delete this.chat(chat).sospeso; this.db.tocca('chat', chat) } if (!cont.react && !cont.delete) this.contesto.getStore()?.raccolti?.push({ chat, key: m.key }); this.inviati.set(m.key.id, m.message); if (this.inviati.size > 500) this.inviati.delete(this.inviati.keys().next().value) }
       return m
     }, urgente, chat, this.isOwner(chat) || !!(rispondi?.key && !rispondi.key.fromMe && this.isOwner(rispondi.key.participant || rispondi.key.remoteJid)))
   }

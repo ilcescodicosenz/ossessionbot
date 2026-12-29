@@ -3,7 +3,7 @@ import { pulisci } from '../util.js'
 export default bot => {
   const P = () => bot.cfg.prefisso, nome = c => (bot.gruppi.get(c)?.subject || 'Gruppo').replace(/[*_~`]/g, '').trim().slice(0, 40), fa = t => { const n = Math.round((Date.now() - t) / 6e4); return n < 1 ? 'adesso' : n < 60 ? `${n} min fa` : `${Math.round(n / 60)} ore fa` }
   /** perché in un gruppo l'IA non parla: [cosa dire, si può riaccendere da qui] */
-  bot.iaMuta = c => { const x = bot.chat(c); return x.spento ? ['il bot è spento qui', 1] : !x.on.ia ? ['l’IA è spenta qui', 1] : x.on.modoadmin ? ['i comandi sono solo per gli admin, e l’IA tace', 1] : bot.gruppi.get(c)?.announce && !bot.ioAdmin(c) ? ['il gruppo è chiuso e io non sono admin'] : null }
+  bot.iaMuta = c => { const x = bot.chat(c); return x.sospeso ? ['WhatsApp ha sospeso questo gruppo'] : x.spento ? ['il bot è spento qui', 1] : !x.on.ia ? ['l’IA è spenta qui', 1] : x.on.modoadmin ? ['i comandi sono solo per gli admin, e l’IA tace', 1] : bot.gruppi.get(c)?.announce && !bot.ioAdmin(c) ? ['il gruppo è chiuso e io non sono admin'] : null }
   const apri = c => { const x = bot.chat(c); x.spento = false; x.on.ia = true; x.on.modoadmin = false; bot.db.tocca('chat', c) }
   bot.cmd(['iagruppi', 'doveia', 'iadove'], { cat: 'proprietario', owner: 1, pausa: 3, desc: 'In quali gruppi risponde l’IA, e perché negli altri no', uso: 'tutti' }, async m => {
     const l = [...bot.gruppi.keys()].filter(c => !bot.bacheca(c)), chiusi = l.filter(c => bot.iaMuta(c)?.[1]), via = (t, o) => m.rispondi(t, o)
