@@ -25,7 +25,8 @@ const guasto = bot.guasto.bind(bot); bot.guasto = (d, e, i) => { if (!e?.muto) g
 const di = (n, t, dm) => { bot.raffica?.clear(); bot.cd.clear(); bot.flood?.clear(); return bot.ricevi({ key: { remoteJid: dm ? id(n) : G, participant: dm ? undefined : id(n), id: 'AC' + ++seq, fromMe: false }, pushName: 'U' + n, messageTimestamp: Date.now() / 1000, message: { extendedTextMessage: { text: t, contextInfo: /@/.test(t) ? { mentionedJid: [id(13)] } : undefined } } }) }
 const nomi = [...bot.comandi.values()].filter(c => !/^(proprietario|admin)/.test(c.cat || 'x') && !c.admin && !c.proprietario && !c.owner && filtro.test(c.nome) && !/^(play|spam|riavvia|aggiorna|ferma|spegni)/.test(c.nome))
 const entro = (p, ms) => Promise.race([p, dorme(ms).then(() => 'TARDI')])
-for (const c of nomi) {
+let fatti = 0; for (const c of nomi) {
+  if (process.env.COLLAUDO && !(++fatti % 10)) process.stdout.write(`AVANTI ${fatti}/${nomi.length}\n`)
   bot.partite.clear(); out = []; guasti.length = 0; for (const n of [10, 11, 12, 13, 14]) { bot.utente(id(n)).soldi = 1e5 } const t0 = Date.now(); let aperta = false, max = 0, muti = 0
   const r = await entro(di(12, '.' + c.nome), 15000); await dorme(5); let g = bot.partite.get(G); if (!g) for (const a of ['100', '@' + id(13).split('@')[0] + ' 100', 'prova uno due tre']) { await entro(di(12, `.${c.nome} ${a}`), 15000); await dorme(3); if (g = bot.partite.get(G)) break }
   if (!g) { if (guasti.length || r === 'TARDI') esiti.push(['ROTTO', c.nome, [...new Set(guasti)].join(' | ') || 'non risponde']); continue }
