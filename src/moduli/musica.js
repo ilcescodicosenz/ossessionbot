@@ -79,6 +79,7 @@ const estraiViewOnce = (msg, cont) => {
 }
 
 const viewOnceCache = new Map()
+let viewOnceVisti = 0
 const salvaViewOnce = (id, dato) => {
   if (!id || !dato) return
   viewOnceCache.set(id, { ...dato, t: Date.now() })
@@ -214,13 +215,13 @@ export default bot => {
 
   bot.ogniMessaggio(m => {
     const trovato = estraiViewOnce(m.raw?.message, m.cont)
-    if (trovato && (trovato.media?.url || trovato.media?.directPath)) {
-      salvaViewOnce(m.raw?.key?.id, {
-        key: m.raw.key,
-        ...trovato
-      })
-    }
-  })
+    if (!trovato) return
+    viewOnceVisti++
+    salvaViewOnce(m.raw?.key?.id, {
+      key: m.raw.key,
+      ...trovato
+    })
+  }, true)
 
   const cercaCompleta = async ricerca => {
     const frase = pulisci(ricerca).replace(/[^a-z0-9 ]/g, ' ').trim().slice(0, 100)
@@ -674,7 +675,7 @@ export default bot => {
     const hasMediaRef = !!(trovato.media?.url || trovato.media?.directPath)
     if (!hasMediaRef) {
       const chiavi = Object.keys(m.cit.raw?.message || {}).join(',') || 'vuoto'
-      stop(`⚠️ File non disponibile per questo media.\n_Debug:_ inCache=${daCache ? 'sì' : 'no'} | cacheSize=${viewOnceCache.size} | url=${!!trovato.media?.url} | path=${!!trovato.media?.directPath} | keys=${chiavi}`)
+      stop(`⚠️ File non disponibile per questo media.\n_Debug:_ inCache=${daCache ? 'sì' : 'no'} | cacheSize=${viewOnceCache.size} | visti=${viewOnceVisti} | url=${!!trovato.media?.url} | path=${!!trovato.media?.directPath} | keys=${chiavi}`)
     }
 
     const msgKey = daCache?.key || m.cit.raw.key
