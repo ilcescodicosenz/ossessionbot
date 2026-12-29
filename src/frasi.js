@@ -19,9 +19,11 @@ const R = [
 const NOME = 'Chi mi chiama? Sono qui.|Dimmi, ti ascolto.|Presente. E tu che vuoi?|Mi hai chiamato tu o è una scusa per parlarmi?'
 const ENTRA = 'Vi ho letti tutti fin qui. Ditemi solo una cosa: chi ha ragione?|Dico la mia: avete torto tutti, ma con stile.|Questa discussione vale un cinque. Si può fare di più.|Non ci credo neanche se lo vedo. Raccontate meglio.|Segno tutto. Ora voglio sentire chi non ha ancora parlato.|Aspettate, questa la voglio capire bene. Da capo.|Io sto con chi ha parlato per ultimo. Così, a istinto.|State girando intorno alla cosa. Ditela.|Chi è d’accordo scriva una parola sola. Chi non lo è pure.|A me questa storia non torna. A voi?|Io una cosa del genere l’avrei negata fino alla fine.|Fermi tutti: qualcuno qui sta facendo finta di niente.|Mi sono distratto un secondo e guarda dove siete arrivati.|Questa me la segno e la tiro fuori quando meno ve l’aspettate.|Vi manca il coraggio di dire come la pensate davvero.|Sento puzza di scusa. Riprova.|Bello. E poi? Non lasciatela a metà.|Se fosse un film avrei già cambiato canale. Mettete un colpo di scena.|Propongo di votare. Mano alzata chi dà ragione all’ultimo.|Io non prendo posizione. Ok, la prendo: ha torto chi sta leggendo zitto.|Ma lo dite sul serio o è per farmi parlare?|Qui serve un testimone. Chi c’era?|Ne parlate come se foste esperti. Lo siete?|Con questa avete svegliato pure me.|Adesso però qualcuno risponda, che è rimasto lì da solo.'
 const STANCO = 'Mi fuma la testa, mi avete fatto pensare troppo. Riprova tra un po’.|Non ci arrivo, sono cotto. Dammi cinque minuti e riscrivimi.'
-const una = x => scegli(x.split('|'))
+/* prima quelle scritte dall'IA, ognuna buona una volta sola; poi queste, ma solo se non sono mai uscite in nessun gruppo. Se non resta niente torna vuoto */
+export const scorta = { prendi: null, usata: null }
+const una = (x, tipo) => scorta.prendi?.(tipo) || scegli(x.split('|').filter(f => !scorta.usata?.(f))) || ''
 /** risposta pronta a quello che è stato scritto; '' se non c'entra niente */
-export const pronta = (c, testo) => { const t = pulisci(testo).replace(/['’]/g, ' ').replace(/\s+/g, ' ').trim(), r = R.find(x => x[0].test(t)); return r ? una(r[1]) : '' }
-export const chiamata = (c, testo) => pronta(c, pulisci(testo).replace(/\bbot\b/g, '').trim()) || una(NOME)
-export const infila = () => una(ENTRA)
-export const stanco = () => una(STANCO)
+export const pronta = (c, testo) => { const t = pulisci(testo).replace(/['’]/g, ' ').replace(/\s+/g, ' ').trim(), i = R.findIndex(x => x[0].test(t)); return i < 0 ? '' : una(R[i][1], 'r' + i) }
+export const chiamata = (c, testo) => pronta(c, pulisci(testo).replace(/\bbot\b/g, '').trim()) || una(NOME, 'nome')
+export const infila = () => una(ENTRA, 'entra')
+export const stanco = () => una(STANCO, 'stanco')

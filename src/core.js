@@ -51,11 +51,13 @@ const BASE_UTENTE = { nome: '', soldi: 100, banca: 0, xp: 0, msg: 0, inv: {}, ob
 const BASE_MEMBRO = { msg: 0, oggi: 0, giorno: '', warn: [], ultimo: 0 }
 
 export class ErroreUtente extends Error { perUtente = true }
+/** WhatsApp ha detto di no: gruppo bloccato, permesso tolto, gruppo sparito. Non è un difetto del bot */
+export const rifiuto = e => /^(locked|forbidden|not-authorized|item-not-found|gone|not-acceptable|not-allowed|resource-limit|rate-overlimit)$/i.test(e?.message || '')
 export const stop = t => { throw new ErroreUtente(t) }
 
 const SEGNAPOSTO = new Set(['setig', 'cotta', 'salvaaudio', 'salvasticker', 'ruolo'])
 export class Bot {
-  contesto = new AsyncLocalStorage()
+  contesto = new AsyncLocalStorage(); giro = new AsyncLocalStorage()
   constructor({ db, cfg, lib, log = console.log, pausa = [1000, 0], salvaCfg = () => { } }) {
     Object.assign(this, { db, cfg, lib, pausa, salvaCfg })
     this.comandi = new Map(); this.alias = new Map(); this.ascolta = []; this.minuto = []; this.eventi = {}
@@ -171,7 +173,7 @@ export class Bot {
     }
     if (cont.text && cont.linkPreview === undefined && !cont.edit && /chat\.whatsapp\.com\//i.test(cont.text)) { const r = await (this.anteprima ??= new Anteprima(this)).per(cont.text); if (r) cont = { ...cont, linkPreview: r } }
     return this.accoda(async () => {
-      const m = await this.spedisci(chat, cont, rispondi ? { quoted: rispondi } : undefined)
+      let m; try { m = await this.spedisci(chat, cont, rispondi ? { quoted: rispondi } : undefined) } catch (e) { /* un gruppo che non accetta messaggi non deve fermare i lavori automatici degli altri */ if (!auto && !this.giro.getStore() || rispondi || !chat.endsWith('@g.us') || !rifiuto(e)) throw e; this.log('errore', `${this.gruppi.get(chat)?.subject || 'gruppo'}: WhatsApp non accetta messaggi (${e.message})`, true); return null }
       if (m?.key?.id) { if (!cont.react && !cont.delete) this.contesto.getStore()?.raccolti?.push({ chat, key: m.key }); this.inviati.set(m.key.id, m.message); if (this.inviati.size > 500) this.inviati.delete(this.inviati.keys().next().value) }
       return m
     }, urgente, chat, this.isOwner(chat) || !!(rispondi?.key && !rispondi.key.fromMe && this.isOwner(rispondi.key.participant || rispondi.key.remoteJid)))
@@ -228,7 +230,7 @@ export class Bot {
   async battito() {
     this.partite.controlla(); if (this.giuDa) { this.ultimoBattito = Date.now(); return } // senza internet gli auguri e gli annunci aspettano
     const appesi = this.appesi ??= new Map(), ora = Date.now(); this.ultimoBattito = ora
-    for (const f of this.minuto) { const da = appesi.get(f); if (da && ora - da < 6e5) continue; appesi.set(f, ora); let t; const l = (async () => f())().catch(e => this.guasto('orologio', e)).finally(() => { if (appesi.get(f) === ora) appesi.delete(f) }); await Promise.race([l, new Promise(r => { t = setTimeout(() => { this.log('lento', 'un lavoro periodico ci mette troppo, vado avanti'); r() }, this.attesaLavoro || 45000) })]); clearTimeout(t) }
+    for (const f of this.minuto) { const da = appesi.get(f); if (da && ora - da < 6e5) continue; appesi.set(f, ora); let t; const l = this.giro.run(1, async () => f()).catch(e => rifiuto(e) ? this.log('errore', `WhatsApp ha rifiutato un lavoro automatico: ${e.message}`, true) : this.guasto('orologio', e)).finally(() => { if (appesi.get(f) === ora) appesi.delete(f) }); await Promise.race([l, new Promise(r => { t = setTimeout(() => { this.log('lento', 'un lavoro periodico ci mette troppo, vado avanti'); r() }, this.attesaLavoro || 45000) })]); clearTimeout(t) }
   }
 
   testoDi(c) {
