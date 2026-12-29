@@ -1,10 +1,12 @@
 // Le cose che gli altri bot non hanno: il giornale del gruppo, il tuo riassunto, la conquista delle zone, il boss, la spia.
+import { CITTA } from '../domande.js'
 import { stop } from '../core.js'
 import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, durata, leggiDurata, istante, quando, vuole } from '../util.js'
 import { createHash, randomUUID } from 'node:crypto'
 const ZONE = { corso: ['Corso Mazzini', 260], centrostorico: ['Centro Storico', 220], castello: ['Castello Svevo', 240], rende: ['Rende', 280], unical: ['Unical', 300], arcavacata: ['Arcavacata', 200], quattromiglia: ['Quattromiglia', 180], castrolibero: ['Castrolibero', 190], montalto: ['Montalto Uffugo', 170], marano: ['Marano Principato', 160], camigliatello: ['Camigliatello', 230], paola: ['Paola', 210], rossano: ['Rossano', 200], scalea: ['Scalea', 190] }
 const BOSS = [['🐉', 'Drago del Crati'], ['🐺', 'Lupo della Sila'], ['👻', 'Fantasma di Alarico'], ['🌶️', 'Signore della Nduja'], ['🦑', 'Kraken di Paola'], ['🤖', 'Bot Ribelle']]
 const SPIA = 'pizzeria|ospedale|scuola|spiaggia|aeroporto|discoteca|supermercato|cinema|palestra|treno|stadio|chiesa|matrimonio|campeggio|barbiere|montagna|ristorante|banca|museo|circo'.split('|')
+const TUTTE = { ...ZONE, ...CITTA }
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', U = { cat: 'unici', gruppo: 1 }
   /* ---------- si tengono solo conteggi, mai i messaggi ---------- */
@@ -33,18 +35,20 @@ export default bot => {
     const tot = l.reduce((a, x) => a + x[1].oggi, 0), top = l[0], titolo = scegli([`${n(top[0])} non si ferma più`, `Tutti parlano, ma ${n(top[0])} di più`, `${n(top[0])} prende il gruppo`])
     const pezzi = [[titolo, `${num(top[1].oggi)} messaggi in un giorno solo. In totale il gruppo ne ha scritti ${num(tot)}, in ${l.length} persone.`]]
     if (sposi) pezzi.push(['Fiori d’arancio', `${n(sposi)} e ${n(u(sposi).sposo)} hanno detto sì. Lacrime tra gli invitati.`]); if (cella) pezzi.push(['Cronaca nera', `${n(cella)} è dietro le sbarre. I legali parlano di equivoco.`]); if (ev) pezzi.push(['Appuntamenti', `${ev.titolo}, ${quando(ev.t, bot.cfg.fuso)}, ${ev.luogo}. Già in ${ev.si.length}.`])
-    if (tag1) pezzi.push(['Ricercato', `${num(u(tag1).taglia)} gemme per chi trova ${n(tag1)}.`]); if (zone.length) { const [z, v] = scegli(zone); pezzi.push(['Territorio', `${ZONE[z][0]} è in mano a ${n(v.di)}. La popolazione osserva.`]) } if (ricco) pezzi.push(['Economia', `${n(ricco)} guida la classifica dei ricchi con ${num((u(ricco).soldi || 0) + (u(ricco).banca || 0))} gemme.`]); pezzi.push(['Meteo del gruppo', scegli(['Sereno, con possibili litigi in serata.', 'Pioggia di sticker nel pomeriggio.', 'Vocali da sette minuti in arrivo da sud.'])])
+    if (tag1) pezzi.push(['Ricercato', `${num(u(tag1).taglia)} gemme per chi trova ${n(tag1)}.`]); if (zone.length) { const [z, v] = scegli(zone); pezzi.push(['Territorio', `${TUTTE[z][0]} è in mano a ${n(v.di)}. La popolazione osserva.`]) } if (ricco) pezzi.push(['Economia', `${n(ricco)} guida la classifica dei ricchi con ${num((u(ricco).soldi || 0) + (u(ricco).banca || 0))} gemme.`]); pezzi.push(['Meteo del gruppo', scegli(['Sereno, con possibili litigi in serata.', 'Pioggia di sticker nel pomeriggio.', 'Vocali da sette minuti in arrivo da sud.'])])
     const usa = pezzi.slice(0, 5), nome = bot.gruppi.get(m.chat)?.subject || 'gruppo', img = await bot.carta?.giornale(nome, new Date().toLocaleDateString('it-IT', { timeZone: bot.cfg.fuso, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), usa).catch(() => null)
     await m.scrivi(img ? { image: img, caption: '📰 Edizione straordinaria!' } : `📰 *LA GAZZETTA DI ${nome.toUpperCase()}*\n\n${usa.map(([a, b]) => `*${a}*\n${b}`).join('\n\n')}`)
   })
   /* ---------- conquista delle zone ---------- */
+  /* chi è di casa ha anche i posti di Cosenza, gli altri solo le città d'Italia */
+  const ZONE_QUI = c => bot.luogo?.(c).casa ? { ...CITTA, ...ZONE } : CITTA
   const zone = c => c.zone ??= {}
-  const incassa = (z, v) => { const o = Math.min(24, Math.floor((Date.now() - v.dal) / 36e5)); if (o < 1) return 0; v.dal = Date.now(); return Math.floor(o * ZONE[z][1] / 12) }
-  bot.cmd(['conquista', 'mappa'], { ...U, desc: 'Conquista le zone di Cosenza e provincia: rendono gemme ogni ora', uso: 'rende 500' }, async m => {
+  const incassa = (z, v) => { const o = Math.min(24, Math.floor((Date.now() - v.dal) / 36e5)); if (o < 1) return 0; v.dal = Date.now(); return Math.floor(o * TUTTE[z][1] / 12) }
+  bot.cmd(['conquista', 'mappa'], { ...U, desc: 'Conquista le città d’Italia: rendono gemme ogni ora', uso: 'napoli 500' }, async m => {
     const Z = zone(m.c), a = pulisci(m.arg[0]), n = i => bot.nome(i)
-    if (!a) return m.rispondi(`🗺️ *LA MAPPA*\n\n${Object.entries(ZONE).map(([k, [t, r]]) => `${Z[k] ? '🚩' : '⬜'} *${t}* · ${r} ${d} ogni 12 ore\n     ${Z[k] ? `${n(Z[k].di)} · 🛡️ ${num(Z[k].difesa)}` : 'libera'} · ${P()}conquista ${k} 500`).join('\n')}\n\nLe truppe si pagano. *${P()}conquista incassa* per ritirare.`)
+    if (!a) return m.rispondi(`🗺️ *LA MAPPA*\n\n${Object.entries(ZONE_QUI(m.chat)).map(([k, [t, r]]) => `${Z[k] ? '🚩' : '⬜'} *${t}* · ${r} ${d} ogni 12 ore\n     ${Z[k] ? `${n(Z[k].di)} · 🛡️ ${num(Z[k].difesa)}` : 'libera'} · ${P()}conquista ${k} 500`).join('\n')}\n\nLe truppe si pagano. *${P()}conquista incassa* per ritirare.`)
     if (a === 'incassa') { let s = 0; for (const [k, v] of Object.entries(Z)) if (v.di === m.chi) s += incassa(k, v); if (!s) stop('Ancora niente da incassare: torna tra un’ora.'); m.u.soldi += s; return m.rispondi(`💰 Le tue zone hanno reso *${num(s)}* ${d}`) }
-    if (!Object.hasOwn(ZONE, a)) stop(`Zona non trovata. Guarda *${P()}mappa*`); const q = bot.punta(m, m.arg[1], 20000), v = Z[a], nome = ZONE[a][0]
+    if (!Object.hasOwn(TUTTE, a)) stop(`Zona non trovata. Guarda *${P()}mappa*`); const q = bot.punta(m, m.arg[1], 20000), v = Z[a], nome = TUTTE[a][0]
     if (v?.di === m.chi) { m.u.soldi -= q; v.difesa = Math.min(50000, v.difesa + q); return m.rispondi(`🛡️ *${nome}* rinforzata: difesa ${num(v.difesa)}`) }
     if (Object.values(Z).filter(x => x.di === m.chi).length >= 4) stop('Hai già 4 zone: lascia qualcosa agli altri!'); if (!v && q < 200) stop(`Per una zona libera servono almeno 200 ${d}`); if (m.u.cd.conquista > Date.now()) stop(`⏳ Truppe stanche: riprova tra ${durata(m.u.cd.conquista - Date.now())}.`)
     m.u.cd.conquista = Date.now() + 6e5; m.u.soldi -= q

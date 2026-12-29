@@ -1,3 +1,4 @@
+import { QUIZ_ITALIA, QUIZ_MONDO } from './domande.js'
 export const DOMANDE = `Qual è il posto più bello che hai visto finora?
 Mare o montagna, e perché?
 Qual è la canzone che ascolti di più in questo periodo?
@@ -81,7 +82,7 @@ avere più tempo o più soldi
 dormire due ore al giorno o dodici
 essere famoso o essere sconosciuto ma felice`.split('\n')
 /* domanda|giusta|sbagliata|sbagliata|sbagliata */
-export const QUIZ = `Qual è la capitale dell'Australia?|Canberra|Sydney|Melbourne|Perth
+const QUIZ_BASE = `Qual è la capitale dell'Australia?|Canberra|Sydney|Melbourne|Perth
 In che anno è caduto il Muro di Berlino?|1989|1991|1985|1979
 Quanti giocatori ha in campo una squadra di pallavolo?|6|5|7|11
 Chi ha dipinto la Gioconda?|Leonardo da Vinci|Raffaello|Michelangelo|Caravaggio
@@ -97,10 +98,6 @@ In che anno l'uomo è arrivato sulla Luna?|1969|1965|1972|1959
 Qual è l'oceano più grande?|Pacifico|Atlantico|Indiano|Artico
 Quale gas respiriamo di più nell'aria?|Azoto|Ossigeno|Anidride carbonica|Argon
 Quanti denti ha di solito un adulto?|32|28|30|36
-Quale fiume passa nel centro di Cosenza?|Crati|Neto|Tacina|Lao
-Qual è il massiccio montuoso vicino a Cosenza?|Sila|Gargano|Maiella|Etna
-Chi fu sepolto secondo la leggenda alla confluenza di Crati e Busento?|Alarico|Annibale|Attila|Spartaco
-Quale liquirizia famosa viene da un paese della costa ionica cosentina?|Rossano|Tropea|Pizzo|Scilla
 Chi ha composto le Quattro Stagioni?|Vivaldi|Verdi|Mozart|Rossini
 Quanto dura una partita di calcio senza recupero?|90 minuti|80 minuti|100 minuti|60 minuti
 In quale città si trova la Sagrada Família?|Barcellona|Madrid|Siviglia|Valencia
@@ -150,3 +147,6 @@ hai rivenduto biglietti di un concerto finto
 hai svaligiato il distributore di merendine
 hai barato a briscola con lo zio`.split('\n')
 export const RISPOSTE = `Sì, sicuro|Direi di sì|Le stelle dicono sì|Ovvio|Forse|Chiedimelo domani|Non ci giurerei|Meglio di no|Assolutamente no|Neanche per sogno|Ma che domande fai|Solo se offri la cena`.split('|')
+
+/* tutte le domande insieme, senza doppioni */
+export const QUIZ = [...new Map([...QUIZ_BASE, ...QUIZ_ITALIA, ...QUIZ_MONDO].map(q => [q.d.toLowerCase().replace(/[^a-zà-ú0-9]/g, ''), q])).values()]

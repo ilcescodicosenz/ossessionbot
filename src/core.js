@@ -216,6 +216,8 @@ export class Bot {
   async emetti(ev, ...a) { for (const f of this.eventi[ev] || []) try { await f(...a) } catch (e) { this.guasto(ev, e, true) } }
   guasto(dove, e, interno) {
     if (e?.muto || e?.rete) return
+    /* un avviso per le persone («riprova tra poco») partito da un conto alla rovescia: si dice nella chat, non è un guasto */
+    if (e?.perUtente) { const c = this.contesto.getStore()?.chat, g = this.partite.get(c); if (g?.scattata) this.partite.delete(c); if (c) this.manda(c, e.message).catch(() => { }); return }
     const st = this.contesto.getStore(); this.contaErrore?.(st?.chat, dove)
     const detto = !interno && this.partite.guasta(this.contesto.getStore())
     const G = this.segnala?.registra(dove, e, st); this.segnala?.manda(dove, e, G).catch(() => { })

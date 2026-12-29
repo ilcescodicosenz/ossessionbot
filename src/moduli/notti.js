@@ -1,3 +1,4 @@
+import { FATTI_ALTRI } from '../domande.js'
 import { pesca, tiraBanco } from '../regia.js'
 import { siScommette } from './manuel.js'
 // Giochi delle feste, giochi da brividi e giochi che non c'entrano niente. Tutti si giocano in tanti e scrivendo una parola.
@@ -58,7 +59,6 @@ L’anno luce misura il tempo|f
 Venere è il pianeta più vicino al Sole|f
 I ragni hanno sei zampe|f
 Il Colosseo è più vecchio della Torre di Pisa|v
-A Cosenza si incontrano il Crati e il Busento|v
 La Sila è un altopiano|v
 Il polpo ha tre cuori|v
 I pipistrelli sono uccelli|f
@@ -78,7 +78,7 @@ L’Everest si trova in Africa|f
 Il corpo umano adulto ha più di 300 ossa|f
 Il pomodoro arriva dalle Americhe|v
 La capitale dell’Australia è Sydney|f
-Il Natale ortodosso in molti Paesi si festeggia il 7 gennaio|v`.split('\n').map(x => x.split('|'))
+Il Natale ortodosso in molti Paesi si festeggia il 7 gennaio|v`.split('\n').map(x => x.split('|')).concat(FATTI_ALTRI)
 const VIETATE = /\b(negr|froci|ricchion|mongol|handicap|ritardat|zingar|stupr|suicid|ammazzat)\w*/i
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', N = { cat: 'serate', gruppo: 1 }, G = { cat: 'giochi', gruppo: 1 }
