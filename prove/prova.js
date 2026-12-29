@@ -1657,7 +1657,7 @@ await T('dritte: con un altro numero', async () => {
     ha(await corta(12, '.quiz'), /Cugini\n.*Scrivi \*/); libera(); ha(await corta(12, '.scacchi ' + tag(13)[0], tag(13)[1]), /Scacchi\* · Cugini[\s\S]*Tocca a (?!te)/)
     const n = bot.numero(LID(12)); out.length = 0; ha(await di(10, '.sonoanche ' + n, { dm: 1 }), /giochi tu[\s\S]*Cugini/); await U.attendi(120); ha(pv(), /Tocca a te/); const q = /mossa (\w{4})/.exec(pv())[1]
     assert.equal(await corta(12, '.mossa ' + q), '', 'dopo la sua mossa tocca all’altro'); ha(await corta(13, '.mossa e7e5'), /Tocca a te/); assert(!bot.isOwner(LID(12))); assert(!(await bot.sonoIo(LID(13))))
-    delete c.scacchi; ha(await di(10, '.risposte boh', { dm: 1 }), /risposte on/); await di(10, '.sonoanche off', { dm: 1 }); assert(!bot.sonoIo(LID(12)))
+    delete c.scacchi; ha(await di(10, '.risposte boh', { dm: 1 }), /risposte on/); for (const t of ['.sono anche 333 1234567', 'sonoanche 3331234567', 'Sono anche +39 333 123 4567', '.sonoanche3331234567', '. sono anche 3331234567']) { await di(10, '.sonoanche off', { dm: 1 }); ha(await di(10, t, { dm: 1 }), /con \*567\* giochi tu/, t) } ha(await di(10, 'sono anche', { dm: 1 }), /altro numero/); assert(!/giochi tu/.test(await di(10, 'sono anche stanco', { dm: 1 }) || '')); await di(10, '.sonoanche off', { dm: 1 }); assert(!bot.sonoIo(LID(12)))
   } finally { bot.gruppi.set(G, g0); delete bot.provaTrucchi; delete bot.tempoScacchi; delete c.scacchi; libera(); db.elimina('sistema', 'trucchi') }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
