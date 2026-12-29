@@ -44,6 +44,6 @@ export default bot => {
     }
     if (!bot.isIo(m.chi)) entra(m); bot.chiediPosto(m.chat, 'Tombola', 'Che premio vuoi? Scrivi *solo ambo*, *solo quaterna*, *ambo e tombola*, *tutto*… Prendi solo quelli che dici.', { tombola: true })
     const avviso = setTimeout(() => { if (g.vivo() && !partita) bot.manda(m.chat, `🎟️ Mancano 30 secondi. ${gio.size === 1 ? 'Dentro c’è solo' : `Dentro siete *${gio.size}*:`} ${[...gio.keys()].map(i => bot.nome(i)).join(', ') || 'nessuno'}.\nPer giocare basta scrivere *io*.`).catch(() => { }) }, (bot.ENTRATA - 30) * 1000); avviso.unref?.()
-    g.annuncio = (await m.scrivi(`🎟️ *TOMBOLA!* Apre ${m.nome}\n\n👉 *Vuoi giocare? Scrivi solo:* io\n\nNon serve altro. La cartella te la do io, i numeri li segno io e se vinci te lo dico io.\n\n⏱️ Si comincia tra *${bot.ENTRATA} secondi*. Quando parte lo scrivo qui.\n🎲 Vuoi puntare su qualcuno? *${P()}scommetto @persona vince 500*\n\n_Costa ${COSTO} ${d}: se non li hai, offre il banco._`))?.key?.id; if (!bot.isIo(m.chi)) await vedi(m)
+    g.annuncio = (await m.scrivi(`🎟️ *TOMBOLA!* Apre ${m.nome}\n\n👉 *Vuoi giocare? Scrivi solo:* io\n\nNon serve altro. La cartella te la do io, i numeri li segno io e se vinci te lo dico io.\n\n⏱️ Si comincia tra *${bot.ENTRATA} secondi*. Quando parte lo scrivo qui.\n🎲 Vuoi puntare su qualcuno? *${P()}scommetto @persona vince 500*\n😈 Chi perde paga pegno? *${P()}penitenza*\n\n_Costa ${COSTO} ${d}: se non li hai, offre il banco._`))?.key?.id; if (!bot.isIo(m.chi)) await vedi(m)
   })
 }

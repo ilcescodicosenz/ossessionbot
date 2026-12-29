@@ -25,7 +25,7 @@ export default bot => {
     const l = mosse(g.s).length, sc = scacco(g.s), patta = !l && !sc ? 'Stallo: chi deve muovere non può' : !/[^rR.]/.test(g.s.b) ? 'Restano solo i re' : (g.quiete || 0) >= 100 ? 'Cinquanta mosse a testa senza mangiare niente' : ''; if (l && !patta) return false
     delete m.c.scacchi; bot.db.tocca('chat', m.chat); if (patta) { await mostra(m, g, `${r}\n\n🤝 *Patta.* ${patta}.`, { men: persone(g.g) }); return true }
     const v = g.g[g.s.w ? 1 : 0], pr = solo(g) ? LIVELLI[g.liv][2] : 1000; if (v !== BOT) { bot.utente(v).soldi += pr; bot.utente(v).xp += 30; bot.db.tocca('utente', v) }
-    await mostra(m, g, `${r}\n\n🏆 *SCACCO MATTO!* ${v === BOT ? 'Vinco io 😎' : `Vince ${chi(v)}: *+${num(pr)}* ${d}`}\nRivincita: *${P()}scacchi${solo(g) ? ' ' + g.liv : ''}*`, { men: persone([v]) }); if (v !== BOT) await bot.emetti('vittoria', { ...m, chi: v, u: bot.utente(v) }); return true
+    await mostra(m, g, `${r}\n\n🏆 *SCACCO MATTO!* ${v === BOT ? 'Vinco io 😎' : `Vince ${chi(v)}: *+${num(pr)}* ${d}`}\nRivincita: *${P()}scacchi${solo(g) ? ' ' + g.liv : ''}*`, { men: persone([v]) }); if (!solo(g)) await bot.penitenzaFine?.({ chat: m.chat, id: 'scacchi', vera: true, vinti: new Set([v]), parte: new Set(g.g), gemme: () => 0 }); if (v !== BOT) await bot.emetti('vittoria', { ...m, chi: v, u: bot.utente(v) }); return true
   }
   const gioca = async (m, g, x) => {
     void m.reagisci('♟️');     if (solo(g)) g.prima = { s: g.s, ult: g.ult, quiete: g.quiete, n: g.n }; let r = `*${m.nome}*: ${sposta(g, x)}`; if (await finita(m, g, r)) return

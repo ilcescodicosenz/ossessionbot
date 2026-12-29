@@ -16,7 +16,7 @@ export default bot => {
     const serve = Math.min(4, Math.max(2, Math.ceil(gente(g).length / 2))); if (x.l.size >= serve) { voti.delete(k); return true } await m.rispondi(`🗳️ *${m.nome}* vuole ${verbo}. Siete in *${x.l.size}* su *${serve}*.\nChi è d’accordo scrive *${P()}${cosa}*.\n_${bot.isIo(g.da) || !g.da ? 'Un admin' : `${bot.nome(g.da)} o un admin`} può farlo subito._`); return false
   }
   const rendi = g => { if (g.rimborsa) { g.rimborsa(); return 0 } let n = 0; try { for (const [i, q] of g.puntate ? [...g.puntate()] : []) if (q > 0) { bot.utente(i).soldi += q; bot.db.tocca('utente', i); n += q } } catch { /* gioco senza puntate */ } return n }
-  bot.fermaGioco = chat => { const g = M.get(chat); if (!g) return null; clearTimeout(g.timer); const n = rendi(g); M.delete(chat); return { g, n } }
+  bot.fermaGioco = chat => { const g = M.get(chat); if (!g) return null; g.fermata = true; clearTimeout(g.timer); const n = rendi(g); M.delete(chat); return { g, n } }
   bot.cmd(['fine', 'stop', 'ferma', 'fermagioco', 'stopgioco', 'chiudigioco', 'esci', 'delttt'], { ...G, desc: 'Ferma il gioco e rende le gemme. Anche a parole: ferma il gioco', uso: 'tutto' }, async m => {
     const tutto = /^tutt/.test(pulisci(m.arg[0])), g = M.get(m.chat); if (tutto && !m.vip) stop('🛡️ Per fermare proprio tutto serve un admin.')
     if (!g && !tutto && m.c.scacchi) { if (m.vip || m.c.scacchi.g?.includes(m.chi)) return bot.comandi.get('arrendi').fai(m); stop('♟️ A scacchi la può chiudere chi gioca, o un admin.') }

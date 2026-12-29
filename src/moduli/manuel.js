@@ -23,19 +23,22 @@ export default bot => {
   const metti0 = bot.partite.set.bind(bot.partite), togli0 = bot.partite.delete.bind(bot.partite)
   bot.partite.set = (chat, g) => {
     const r = metti0(chat, g); if (g && typeof g === 'object' && corse.get(chat)?.g !== g) { const C = { chat, g, id: `${Date.now()}${Math.random()}`, t0: Date.now(), vinc: new Set(), scritto: new Set(), base: null }; g.idBet = C.id; corse.set(chat, C)
-      if (bot.db.leggi('scommesse', chat)?.pre?.length) { const y = setTimeout(() => prenotate(C).catch(e => bot.guasto('scommessa', e, true)), bot.attesaBet ? 5 : 1500); y.unref?.() } } return r
+      if (bot.penitenzaParte?.(chat, C.id)) foto(C); if (bot.db.leggi('scommesse', chat)?.pre?.length) { const y = setTimeout(() => prenotate(C).catch(e => bot.guasto('scommessa', e, true)), bot.attesaBet ? 5 : 1500); y.unref?.() } } return r
   }
   bot.partite.delete = chat => {
-    const g = bot.partite.get(chat), C = corse.get(chat); if (g && C?.g === g) { corse.delete(chat); finite.set(chat, C); C.fine = Date.now(); C.vera = !siScommette(g.nome) || !!(g.fase && g.vivi); C.parte = dentro(g); if (!C.parte.size) C.parte = new Set(C.scritto); const x = bot.db.leggi('scommesse', chat); if (x?.l?.length && x.id === C.id) { C.l = x.l; (x.sospese ||= []).push({ id: C.id, t: Date.now(), l: x.l }); x.l = []; x.id = ''; tocca(chat); const y = setTimeout(() => chiudi(C, 0).catch(e => bot.guasto('scommessa', e, true)), bot.attesaBet ?? 4000); y.unref?.() } } return togli0(chat)
+    const g = bot.partite.get(chat), C = corse.get(chat); if (g && C?.g === g) { corse.delete(chat); finite.set(chat, C); C.fine = Date.now(); C.vera = !siScommette(g.nome) || !!(g.fase && g.vivi); C.parte = dentro(g); if (!C.parte.size) C.parte = new Set(C.scritto); if (bot.penitenzaPer?.(chat, C.id)) { const y = setTimeout(() => (async () => bot.penitenzaFine(esito(C)))().catch(e => bot.guasto('penitenza', e, true)), (bot.attesaBet ?? 4000) + (bot.attesaBet ? 5 : 2500)); y.unref?.() } const x = bot.db.leggi('scommesse', chat); if (x?.l?.length && x.id === C.id) { C.l = x.l; (x.sospese ||= []).push({ id: C.id, t: Date.now(), l: x.l }); x.l = []; x.id = ''; tocca(chat); const y = setTimeout(() => chiudi(C, 0).catch(e => bot.guasto('scommessa', e, true)), bot.attesaBet ?? 4000); y.unref?.() } } return togli0(chat)
   }
   bot.agganciaScommesse = () => { }
+  /* per la penitenza: a gioco finito serve sapere chi c'era, chi ha vinto e come sono andate le gemme */
+  bot.partitaInCorso = c => { const C = corse.get(c); if (C && !C.base) foto(C); return C || null }
+  const esito = C => { const V = vincitori(C); return { chat: C.chat, id: C.id, vera: C.vera && !C.g.fermata && !C.g.rotta, vinti: V, parte: new Set([...C.parte, ...V]), gemme: i => C.base?.has(i) ? (bot.db.leggi('utente', i)?.soldi ?? 0) - C.base.get(i) : 0 } }
   /* le vittorie che il gioco dichiara: contano solo quelle di questa partita */
   bot.su('vittoria', m => { const st = bot.contesto.getStore(), a = corse.get(m.chat), f = finite.get(m.chat); for (const C of [a, f]) if (C && (C === a || Date.now() - C.fine < 15000) && (st?.partita ? st.partita === C.g : C === f || dentro(C.g).has(m.chi))) { C.vinc.add(m.chi); return } })
   const prenotate = async C => { const x = D(C.chat); if (corse.get(C.chat) !== C || !x.pre?.length) return; const l = x.pre; x.pre = []; if (x.l.length && x.id !== C.id) await rendi(C.chat, 'La partita di prima si era interrotta.'); x.id = C.id; x.l.push(...l); x.t = Date.now(); foto(C); tocca(C.chat); await bot.manda(C.chat, `🎲 *Scommesse in gioco*\n${l.map(y => `▸ ${bot.nome(y.i)}: ${tag(y.su)} ${frase(y.che, siScommette(C.g.nome))} · ${gr(y.q)} ${d}`).join('\n')}\n\nPer valere, deve giocare.`, { auto: true, menziona: l.map(y => y.su) }) }
   /* chi ha vinto: lo dice il gioco; se non lo dice, è chi ne è uscito con più gemme */
   const vincitori = C => {
-    if (siScommette(C.g.nome)) return new Set(C.g.vivi()); if (C.g.vincitori?.length) return new Set(C.g.vincitori); if (C.vinc.size) return C.vinc; if (!C.base) return new Set()
-    const messi = new Map(); for (const y of C.l) if (y.dopo) messi.set(y.i, (messi.get(y.i) || 0) + y.q); const g = [...C.parte].filter(i => C.base.has(i)).map(i => [i, (bot.db.leggi('utente', i)?.soldi ?? 0) - C.base.get(i) + (messi.get(i) || 0)]).sort((a, b) => b[1] - a[1]); return g.length && g[0][1] >= 30 ? new Set(g.filter(z => z[1] === g[0][1]).map(z => z[0])) : new Set()
+    if (siScommette(C.g.nome)) return new Set(C.g.vivi?.() || []); if (C.g.vincitori?.length) return new Set(C.g.vincitori); if (C.vinc.size) return C.vinc; if (!C.base) return new Set()
+    const messi = new Map(); for (const y of C.l || []) if (y.dopo) messi.set(y.i, (messi.get(y.i) || 0) + y.q); const g = [...C.parte].filter(i => C.base.has(i)).map(i => [i, (bot.db.leggi('utente', i)?.soldi ?? 0) - C.base.get(i) + (messi.get(i) || 0)]).sort((a, b) => b[1] - a[1]); return g.length && g[0][1] >= 30 ? new Set(g.filter(z => z[1] === g[0][1]).map(z => z[0])) : new Set()
   }
   const chiudi = async (C, volta) => {
     const { chat, g, l } = C, via = () => { const x = bot.db.leggi('scommesse', chat); if (x?.sospese) { x.sospese = x.sospese.filter(y => y.id !== C.id); tocca(chat) } }; if (!C.vera) { via(); return rendi(chat, 'La partita si è chiusa prima della fine.', l) }
