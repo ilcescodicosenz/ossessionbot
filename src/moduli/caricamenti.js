@@ -30,11 +30,20 @@ export default bot => {
   bot.coppie = {
     tutte: c => D(c).l.filter(x => x.p.every(i => bot.parte(c, i))), di: (c, i) => { const x = bot.coppie.tutte(c).find(x => x.p.includes(i)); return x && { con: x.p.find(j => j !== i), t: x.t } },
     libero: (c, i) => !bot.utente(i).sposo && !bot.coppie.di(c, i) && !noTag(i), forma: (c, a, b) => { const x = D(c); x.l = x.l.filter(y => !y.p.includes(a) && !y.p.includes(b)); x.l.push({ p: [a, b], t: Date.now() }); bot.db.tocca('coppie', c) },
-    rompi: (c, i) => { const x = D(c), y = x.l.find(z => z.p.includes(i)); if (!y) return null; x.l = x.l.filter(z => z !== y); bot.db.tocca('coppie', c); return y }
+    rompi: (c, i) => { const x = D(c), y = x.l.find(z => z.p.includes(i)); if (!y) return null; x.l = x.l.filter(z => z !== y); x.ex = [...(x.ex || []).filter(z => Date.now() - z.t < 864e5), { p: y.p, da: i, t: Date.now() }].slice(-60); bot.db.tocca('coppie', c); return y }
   }
   const insieme = (a, b) => `💞 *STANNO INSIEME*\n${tag(a)} e ${tag(b)}\n\nDurate finché uno dei due non scrive *${P()}divorzio*.\nChi c’è già: *${P()}coppie*`
   const cuori = (a, b) => [`💗 *${bot.nome(a)}*\n\n·\n·\n·\n\n*${bot.nome(b)}* 💗`, `💗 *${bot.nome(a)}*\n·\n*${bot.nome(b)}* 💗`, `*${bot.nome(a)}* 💗💗 *${bot.nome(b)}*`, insieme(a, b)]
-  bot.cmd(['creacoppia', 'formacoppia', 'coppia'], { ...C, pausa: 30, desc: 'Forma una coppia a caso, che dura fino al divorzio' }, async m => {
+  /* con due tag si sceglie chi sta insieme, con uno ci si mette in coppia, senza decide il caso. Chi ha lasciato qualcuno non ci viene rimesso per forza: per un giorno può tornarci solo lui */
+  const scelta = (m, a, b) => {
+    if (a === b) stop('💞 Servono due persone diverse.'); if ([a, b].some(i => bot.isIo(i))) stop('🤖 Io sono già impegnato con voi.'); if (![a, b].every(i => bot.parte(m.chat, i))) stop('💞 Devono essere tutti e due nel gruppo.')
+    const ora = bot.coppie.di(m.chat, a); if (ora?.con === b) stop(`💞 *${bot.nome(a)}* e *${bot.nome(b)}* stanno già insieme da ${durata(Date.now() - ora.t)}.`)
+    for (const i of [a, b]) { const con = bot.utente(i).sposo || bot.coppie.di(m.chat, i)?.con; if (con) stop(`💔 *${bot.nome(i)}* sta già con *${bot.nome(con)}*.\nPrima uno dei due deve scrivere *${P()}divorzio*.`); if (i !== m.chi && (bot.db.leggi('membro', m.chat + '|' + i)?.scudo || 0) > Date.now()) stop(`🛡️ *${bot.nome(i)}* ha lo scudo alzato: chiedetelo prima a lui/lei.`); if (i !== m.chi && noTag(i)) stop(`🔕 *${bot.nome(i)}* ha chiesto di non essere messo in mezzo.`) }
+    if (min(a) !== min(b)) stop('💞 Questa coppia non si può fare.'); const ex = (D(m.chat).ex || []).find(x => x.p.includes(a) && x.p.includes(b) && Date.now() - x.t < 864e5); if (ex && ex.da !== m.chi) stop(`💔 Si sono appena lasciati. Per oggi può ripensarci solo *${bot.nome(ex.da)}*.`)
+  }
+  bot.cmd(['creacoppia', 'formacoppia', 'coppia'], { ...C, cat: 'relazioni', pausa: 10, desc: 'Scegli tu chi sta in coppia, con due tag. Senza tag decide il caso', uso: '@persona @persona' }, async m => {
+    const due = [...new Set(m.citati)], uno = !due.length && m.cit && !m.cit.io ? m.persona(false) : null; if (due.length > 2) stop(`💞 Tagga due persone: *${P()}coppia @uno @due*`)
+    if (due.length || uno) { const [a, b] = due.length === 2 ? due : [m.chi, due[0] || uno]; scelta(m, a, b); bot.coppie.forma(m.chat, a, b); const c = cuori(a, b); if (a !== m.chi && b !== m.chi) c[c.length - 1] = c.at(-1).replace('\n\nDurate', `\n_Li ha messi insieme ${m.nome}_\n\nDurate`); return bot.muove(m, c, [a, b]) }
     const l = mescola(bot.attivi(m)).filter(i => bot.coppie.libero(m.chat, i)), a = l[0], b = a && l.find(i => i !== a && min(i) === min(a)); if (!b) stop(`💞 Non ci sono abbastanza persone libere.\nChi sta insieme: *${P()}coppie*`); bot.coppie.forma(m.chat, a, b); return bot.muove(m, cuori(a, b), [a, b])
   })
   bot.cmd(['trovafidanzato', 'trovafid', 'trovafidanzata'], { ...C, pausa: 20, desc: 'Il bot ti trova l’anima gemella nel gruppo. Dura fino al divorzio' }, async m => {

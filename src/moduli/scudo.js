@@ -21,7 +21,7 @@ export default bot => {
       if (n <= 3) await riferisci(m.chat, m.chi, cosa, n); return true
     }
     /* scherzi e percentuali: contro il capo, o contro chi ha lo scudo, tornano a chi li ha lanciati */
-    if (!['divertimento', 'relazioni'].includes(c.cat)) return false; const prot = bot.isOwner(i) ? 'capo' : (bot.db.leggi('membro', m.chat + '|' + i)?.scudo || 0) > Date.now() ? 'scudo' : ''; if (!prot || m.citati.filter(y => !bot.isIo(y)).length > 1 || c.cat === 'relazioni' && prot === 'capo') return false
+    if (!['divertimento', 'relazioni'].includes(c.cat) || c.nome === 'creacoppia') return false; const prot = bot.isOwner(i) ? 'capo' : (bot.db.leggi('membro', m.chat + '|' + i)?.scudo || 0) > Date.now() ? 'scudo' : ''; if (!prot || m.citati.filter(y => !bot.isIo(y)).length > 1 || c.cat === 'relazioni' && prot === 'capo') return false
     if (prot === 'scudo') { const s = bot.membro(m.chat, i); s.parati = (s.parati || 0) + 1 } await m.reagisci('🪞'); m.citati = [m.chi]; m.cit = undefined; m.resto = m.resto.replace(/@\d+/g, '').trim(); m.arg = m.arg.filter(a => !/^@\d+$/.test(a)); m.persona = () => m.chi; if (!bot.cd.get('sp' + m.chat + m.chi)) { bot.cd.set('sp' + m.chat + m.chi, Date.now() + 6e5); await m.rispondi(prot === 'capo' ? '🪞 Con il capo gli scherzi rimbalzano: questo te lo tieni tu.' : '🪞 Ha lo scudo alzato: lo scherzo torna a te.') } return false
   }
   /* la guardia si fa sentire: una reazione ogni tanto a chi è sorvegliato */
