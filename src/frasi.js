@@ -3,7 +3,7 @@ import { scegli, pulisci } from './util.js'
 export const guida = () => '\nLINGUA. Scrivi sempre e solo in italiano, quello che si parla in chat. Niente dialetto, nemmeno una parola, anche se gli altri lo usano o se nei messaggi vecchi l’hai usato tu.'
 /* cosa hanno scritto → cosa risponde */
 const R = [
-  [/^(buongiorno|buon giorno|giorno a tutti|buondi)\b/, 'Buongiorno. Chi offre il caffè?|Buongiorno a chi si è alzato presto. Agli altri, è quasi ora di pranzo.'],
+  [/^(buongiorno|buon giorno|giorno a tutti|buondi)\b/, 'Buongiorno. Chi ha dormito meno?|Buongiorno a chi si è alzato presto. Agli altri, buon pomeriggio.'],
   [/^(buonasera|buona sera|sera a tutti)\b/, 'Buonasera. Stasera si esce o si parla soltanto?|Buonasera. Chi è vivo si faccia sentire.'],
   [/^(ciao|salve|hey|ehi|ohi|we|weila)\b.{0,25}$/, 'Oh, guarda chi si vede. Racconta.|Ciao. Ora che sei qui, dinne una.|Finalmente qualcuno che parla.'],
   [/^(buonanotte|buona notte|notte|vado a dormire)\b/, 'Notte. Io non dormo, vi guardo.|Già a letto? Adesso che veniva il bello.'],
