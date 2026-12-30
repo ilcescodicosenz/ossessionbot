@@ -88,7 +88,7 @@ export default bot => {
 
   /* classifiche */
   const med = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`
-  const top = (tit, val, un) => async m => { const ids = m.gruppo ? bot.membri(m.chat).filter(i => !bot.isIo(i)) : [m.chi], l = ids.map(i => [i, val(i, m.chat)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); if (!l.length) return m.rispondi('Classifica ancora vuota.'); const p = l.findIndex(x => x[0] === m.chi); await m.rispondi(`${tit}\n\n${l.slice(0, 10).map(([i, v], k) => `${med(k)} *${bot.nome(i)}* · ${num(v)} ${un}`).join('\n')}${p > 9 ? `\n\n📍 Tu sei ${p + 1}°` : ''}`) }
+  const top = (tit, val, un) => async m => { const ids = m.gruppo ? bot.membri(m.chat).filter(i => !bot.isIo(i)) : [m.chi], l = ids.map(i => [i, val(i, m.chat)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); if (!l.length) return m.rispondi('Classifica ancora vuota.'); const p = l.findIndex(x => x[0] === m.chi); await m.rispondi(`${tit}\n\n${l.slice(0, 10).map(([i, v], k) => `${med(k)} *${bot.nome(i)}* · ${un === d && bot.infinito?.(i) ? '♾️' : num(v)} ${un}`).join('\n')}${p > 9 ? `\n\n📍 Tu sei ${p + 1}°` : ''}`) }
   const ut = i => bot.db.leggi('utente', i) || {}, me = (i, c) => bot.db.leggi('membro', c + '|' + i) || {}
   const T = { cat: 'classifiche', gruppo: 1, pausa: 5 }
   bot.cmd(['top', 'topmessaggi', 'classifica'], { ...T, desc: 'Chi scrive di più' }, top('💬 *I PIÙ ATTIVI*', (i, c) => me(i, c).msg, 'messaggi'))

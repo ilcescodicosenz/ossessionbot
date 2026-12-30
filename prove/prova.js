@@ -2072,6 +2072,14 @@ await T('internet: ricette e domande vere hanno la risposta intera, e cerca davv
     const X = { gruppo: true, chat: G, chi: 'z' }; for (const t of ['bot come stai?', 'bot come si gioca a tombola', 'bot chi ha vinto la partita', 'bot perché non parli', 'bot come si fa ad avere più gemme']) assert.equal(bot.internet.tipo(t, X), '', t); for (const t of ['bot quanto costa un iphone', 'bot chi era Garibaldi']) assert.equal(bot.internet.tipo(t, X), 'web', t)
   } finally { globalThis.fetch = pf; bot.cfg.ia = cfgIa; bot.iaPausa = p0; bot.attesaDue = d0; bot.attesaWeb = w0; Object.assign(bot.chat(G).on, on); a.modelli = {}; a.fermo = {} }
 })
+await T('gemme infinite: solo al proprietario, si riempiono e non si rubano', async () => {
+  const u = bot.utente(LID(10)), a = bot.utente(LID(12)), s0 = u.soldi, b0 = u.banca, a0 = a.soldi; bot.partite.delete(G)
+  try {
+    u.soldi = 50; assert(!/INFINITE/.test(await di(12, '.infinito on'))); assert(!bot.cfg.infinito); ha(await di(10, '.infinito on'), /GEMME INFINITE/); assert(u.soldi >= 1e6); u.soldi = 3; await di(10, 'ciao'); assert(u.soldi >= 1e6); assert.equal(u.banca, b0)
+    ha(await di(12, '.portafoglio ' + tag(10)[0], tag(10)[1]), /infinite/); a.soldi = 500; assert(bot.antifurto(LID(10))); assert(!bot.infinito(LID(12)))
+    ha(await di(10, '.infinito off'), /Spente/); assert.equal(u.soldi, 50); assert(!bot.cfg.infinito)
+  } finally { bot.cfg.infinito = false; u.soldi = s0; a.soldi = a0; delete u.primaInf }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
