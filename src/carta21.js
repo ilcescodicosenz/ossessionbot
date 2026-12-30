@@ -1,0 +1,8 @@
+// La griglia del cercaparole: lettere grandi, e una pennellata del colore di chi trova.
+const TINTE = ['#ff2b3d', '#22c8ff', '#39d06a', '#ffb020', '#b26bff', '#ff6fb5', '#7fd1c7']
+export const cercaparole = ({ S, esc, puro, FONT }) => async ({ titolo, griglia, trovate, tot }) => {
+  const n = griglia.length, L = 72, X = 60, Y = 170, W = X * 2 + n * L, H = Y + n * L + 60, c = (r, k) => [X + k * L + L / 2, Y + r * L + L / 2]
+  const segni = trovate.map((t, i) => { const [a, b] = c(...t.da), [x, y] = c(...t.a); return `<line x1="${a}" y1="${b}" x2="${x}" y2="${y}" stroke="${TINTE[(t.tinta ?? i) % TINTE.length]}" stroke-width="54" stroke-linecap="round" opacity=".55"/>` }).join('')
+  const lettere = griglia.flatMap((r, i) => r.map((l, k) => { const [x, y] = c(i, k); return `<text x="${x}" y="${y + 14}" font-size="42" font-weight="700" fill="#f4ecec" text-anchor="middle" font-family="${FONT}">${l}</text>` })).join('')
+  return (await S())(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#120709"/><rect x="${X - 18}" y="${Y - 18}" width="${n * L + 36}" height="${n * L + 36}" rx="26" fill="#1f0d10" stroke="#5a1620" stroke-width="3"/><text x="${X}" y="76" font-size="50" font-weight="800" fill="#fff" font-family="${FONT}">Cercaparole</text><text x="${X}" y="124" font-size="32" fill="#ff8b95" font-family="${FONT}">${esc(puro(titolo))}</text><text x="${W - X}" y="100" font-size="54" font-weight="800" fill="#ff2b3d" text-anchor="end" font-family="${FONT}">${trovate.length}/${tot}</text>${segni}${lettere}</svg>`)).jpeg({ quality: 90 }).toBuffer()
+}

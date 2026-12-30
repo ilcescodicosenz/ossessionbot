@@ -21,6 +21,7 @@ import mosse from './carta17.js'
 import bestie from './carta18.js'
 import { manifesto } from './carta19.js'
 import { insegne } from './carta20.js'
+import { cercaparole } from './carta21.js'
 import { testata } from './occhio.js'
 import { telefono } from './telefono.js'
 import { scacchiera } from './scacchiera.js'
@@ -46,6 +47,7 @@ export function Carta(bot) {
   return {
     ...insegne({ S, esc, puro, adatta, FONT }),
     telefono: telefono({ S, esc, puro, FONT }),
+    cercaparole: cercaparole({ S, esc, puro, FONT }),
     testata: testata({ S, cerca, log: (...a) => bot.log(...a), opzioni: () => ({ limite: 18e4 }) }),
     ...manifesto({ S, tondo, esc, adatta, FONT }),
     ...motori({ S, tondo, esc, puro, adatta, FONT }),
