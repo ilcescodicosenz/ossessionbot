@@ -363,7 +363,7 @@ export class Bot {
     }
     if (c.gruppo && !m.gruppo) return m.rispondi('👥 Questo comando funziona solo nei gruppi.')
     if (c.privato && m.gruppo) return m.rispondi('🤫 Questo comando si usa in privato: scrivimi in chat.')
-    if (c.admin && !m.vip && !(m.gruppo && this.MOD?.has(c.nome) && this.isMod(m.chat, m.chi))) return m.rispondi('🛡️ Questo comando è solo per gli admin.')
+    if (c.admin && !m.vip && !(m.gruppo && this.MOD?.has(c.nome) && this.isMod(m.chat, m.chi)) && !this.haPermesso?.(m, c)) return m.rispondi('🛡️ Questo comando è solo per gli admin.')
     if (m.gruppo && m.c.on.modoadmin && !m.vip) return
     if (!m.owner && m.gruppo && ['giochi', 'soldi', 'unici', 'serate'].includes(c.cat) && !m.c.on.giochi) return m.rispondi('🎮 I giochi sono spenti in questo gruppo.')
     if (!m.owner && m.gruppo && c.cat === 'divertimento' && !m.c.on.divertimento) return m.rispondi('🎭 I comandi scherzosi sono spenti in questo gruppo.')
