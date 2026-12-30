@@ -225,6 +225,17 @@ export class Bot {
   ogniMessaggio(f, prima) { prima ? this.ascolta.unshift(f) : this.ascolta.push(f) }
   ogniMinuto(f) { this.minuto.push(f) }
   su(ev, f) { (this.eventi[ev] ??= []).push(f) }
+  /** qualcuno entra, esce, diventa admin o smette di esserlo */
+  async persone(e) {
+    /* da un gruppo dove il bot non c'è più WhatsApp manda ancora notizie, ma non lo lascia leggere: si lascia stare */
+    let g = this.gruppi.get(e.id); if (!g) try { g = await this.gruppo(e.id) } catch (err) { if (!rifiuto(err)) throw err; return this.log('gruppo', `Notizia da un gruppo dove non sono più (${err.message})`) } if (!g?.participants) return
+    this.collega(e.author, e.authorPn); e.participants.forEach(p => { this.collega(p.id, p.phoneNumber); this.collega(p.id, p.lid) })
+    const ids = e.participants.map(p => this.id(p.id))
+    if (e.action === 'add') { const c = new Set(g.participants.map(p => this.id(p.id))); e.participants.forEach(p => { if (!c.has(this.id(p.id))) g.participants.push({ ...p, admin: p.admin || null }) }) }
+    if (e.action === 'remove') { g.participants = g.participants.filter(p => !ids.includes(this.id(p.id))); if (ids.some(i => this.isIo(i))) { this.gruppi.delete(e.id); this.log('gruppo', 'Uscito da ' + g.subject); await this.emetti('botFuori', g, e.author); return } }
+    if (e.action === 'promote' || e.action === 'demote') g.participants.forEach(p => { if (ids.includes(this.id(p.id))) p.admin = e.action === 'promote' ? 'admin' : null })
+    await this.emetti('membri', e)
+  }
   async emetti(ev, ...a) { for (const f of this.eventi[ev] || []) try { await f(...a) } catch (e) { this.guasto(ev, e, true) } }
   guasto(dove, e, interno) {
     if (e?.muto || e?.rete) return

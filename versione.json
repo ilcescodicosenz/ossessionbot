@@ -1,6 +1,6 @@
 {
- "versione": "7.6.1",
- "novita": "menu in ordine: nuovi .menurompicapo e .menufattoria, e gli elenchi lunghi divisi in blocchi col titolo",
+ "versione": "7.6.2",
+ "novita": "niente più errore quando arriva una notizia da un gruppo dove il bot non è più dentro",
  "file": {
   "LEGGIMI.txt": "1c40a77d24a938957775e1d9691156953eae476606fa6d1a3cb093ad29e08f33",
   "avvia.sh": "05b85ee79f796449af4982f6589fcc3548e22493b8a17e3ebc8f50587a307165",
@@ -28,13 +28,13 @@
   "media/robot.jpg": "92e6c7b3f525365b6081d5914809129e1714cf66d0dc66321f1223b0e97f2d3a",
   "media/serate.jpg": "13fa9d0e59792c61335b3a0d890fc3af76702e59a840a43d0f3e797d80ec4d35",
   "media/soldi.jpg": "8668f2b40e946d1c8cb523a7630d332c55e67dd194bc445ab85345e7ccd810b2",
-  "package.json": "b33c108f0541ac70930d97b1d929bb74c23875d9737eb9c465a9de1b764a875e",
+  "package.json": "57d4b0fa34074eb8a76764407b5d2a453380eeff0061924a2fd72bc87561a230",
   "prove/capisce.js": "772e4f5dcb8a7b8fb64a9202da1d136669e1abaaae72fcaa383088d233cdde81",
   "prove/collaudo.js": "f132d273381dc5516722a4afcb9887e61d68aa0ecc2f73eef9b25f247ef8be20",
   "prove/comandi.js": "caeaadd932b66b7b8e2e2ae075823b11ae2e31624a22659ac22a9fd8f3c4dbda",
   "prove/controllo.js": "5480fa00c051f65be62a943459db5d5385edde0436d9f6948cabf50fcd603160",
   "prove/dritte.js": "f343dde426309927546a04cdc744171ef8a14f8cafa1becc3f4a3c83cef87516",
-  "prove/prova.js": "4418ecb628662bb33f2df58d3d5000e60a6218567314840e63158131adbda523",
+  "prove/prova.js": "d85c632d7de3e72d7a8ab7558550a71f08fd1277537cead306ea6d17b1fbec5c",
   "prove/versione.js": "cde7fbbfe6d7edd28382f0200b3e076e2a4f79cfa0892af4765879b803126c3f",
   "src/aggiorna.js": "090e0155e182e45dee49761cddf1317a1a4478f6ab9b3d13b7ddbff2a28e6bc7",
   "src/ai.js": "97bc2b97d1c0cf101533ed73b9dfd026d8e0347665c0441014595b7ddf560851",
@@ -65,7 +65,7 @@
   "src/carta8.js": "8427cfea0ba0ae328794071967b21f9d103caaa4c226c07e8b544aa6fc7d556a",
   "src/carta9.js": "356356df87b33a4f14653c80b0f45812f705953ce8bf7fa06350e29611246eae",
   "src/config.js": "2a16e2d5032d57db8a25d0997bc116def39a07fc44cf202a1c915ef7256a2ed6",
-  "src/core.js": "ac4e86a54908b32591d6263b4fe995a6d37e405f65ed47e0d2dda3ac2471172b",
+  "src/core.js": "d85c329da12aca6958eec4a395fd34dac7dd841ee28f0f8b3c0153cf4508e44e",
   "src/corri.js": "d3de38084c14007678c1226919a81f021060aad6ce00d390c729cd251e2bb852",
   "src/dati.js": "1e3c0e154870167717b11c2971db0ea1676027e0735aa13daa0bac1346f5ba28",
   "src/db.js": "e73214b57e6ad248ca8b336bb98191024982450cf87a80072762bb5df961a156",
@@ -230,7 +230,7 @@
   "src/util.js": "f7ab5b879ca4eab4c4d403fa25af655b4f8fe4d98827a564f4968326a7beb62d",
   "src/video.js": "f5e75fb7c546f08f2553f814bb4de95239fc45a0f070553985f7c1388f77d532",
   "src/video2.js": "a410863fdc4b6b3504b9a5fc8d2edf303bfad95ef2ecff03e0ab223b35697504",
-  "src/wa.js": "16a452177e7e4bae35a5be28c70cd4c444a4408f227eb154e61590666e5be0ec",
+  "src/wa.js": "36cbbe7dda0277eb7958e0d486e1c083efd2f7e74bc83d568a8bd8d60c2809c9",
   "src/windows.js": "b33a128bc7652cb2a6e03b6ab083bb57d0276f0226e139feb401717f9eafe60b"
  }
 }

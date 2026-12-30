@@ -2250,6 +2250,10 @@ await T('menu: rompicapi, cucina e fattoria, elenchi lunghi divisi in blocchi', 
   for (const c of bot.comandi.values()) { const n = GRUPPI.filter(g => g[2](c)).length; assert(n <= 1, c.nome + ' sta in ' + n + ' menu') }
   const persi = [...bot.comandi.values()].filter(c => !GRUPPI.some(g => g[2](c))).map(c => c.nome); assert(persi.length < 5, persi.join(' '))
 })
+await T('notizie da un gruppo dove il bot non c’è più: niente errori', async () => {
+  const X = '99887766@g.us', gm = bot.sock.groupMetadata, su = [], em = bot.emetti, fa = e => bot.persone(e), ev = { id: X, author: LID(11), participants: [{ id: LID(12) }], action: 'remove' }; bot.gruppi.delete(X); bot.emetti = async (...a) => { su.push(a[0]) }
+  try { bot.sock.groupMetadata = async () => { throw Error('forbidden') }; await fa(ev); assert.deepEqual(su, []); bot.sock.groupMetadata = async () => { throw Error('boh') }; await assert.rejects(() => fa(ev), /boh/); bot.sock.groupMetadata = async () => ({ id: X, subject: 'X', participants: [{ id: LID(12) }, { id: LID(11), admin: 'admin' }] }); await fa(ev); assert.deepEqual(su, ['membri']); assert.equal(bot.gruppi.get(X).participants.length, 1); await fa({ ...ev, action: 'promote', participants: [{ id: LID(11) }] }) } finally { bot.sock.groupMetadata = gm; bot.emetti = em; bot.gruppi.delete(X) }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
