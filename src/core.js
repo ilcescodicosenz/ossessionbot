@@ -44,6 +44,7 @@ export const INTERRUTTORI = {
   resoconto: ['A fine giornata manda i numeri del gruppo', false],
   confessioni: ['Messaggi anonimi (approvati prima da te)', false],
   interprete: ['Traduce da solo chi scrive in un’altra lingua, e chi gli risponde', false],
+  autosticker: ['Ogni foto mandata diventa anche uno sticker', false],
   modoadmin: ['Solo gli admin possono usare i comandi', false],
 }
 export const BASE_CHAT = () => ({ on: Object.fromEntries(Object.entries(INTERRUTTORI).map(([k, v]) => [k, v[1]])), punizione: 'warn', maxwarn: 3, prefissi: ['39'], parole: [], muti: {}, attesa: {}, tempadmin: {}, note: {}, risposte: {}, regole: '', testoBenvenuto: '', testoAddio: '', oraDomanda: '18:00', slow: 0, spento: false })
