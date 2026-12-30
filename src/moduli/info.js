@@ -19,14 +19,15 @@ export const NASCOSTI = new Set('winx animale teletrasporto bus saluta solletico
 const DURANTE = new Set('penitenza fine salta pausagioco riprendigioco piutempo chigioca rigioca votagioco programmagioco nientegiochi mossa arrendi combatti sopravvivi nomina scommetto accettocarte attacca carta stai mano'.split(' '))
 const GESTO = /facce che si muovono|^(?:Piangi, con|Ti rotoli|Coriandoli|La tua faccia che trema|Ti metti a dormire|La mano in faccia|Scappi via)/, PERC = /^(?:Quanto sei |I 5 più )/, VOCE = /audio|vocale|voce/i
 const nomi = t => new Set(t.split(' ')), GIOCO = new Set(['giochi', 'serate', 'unici'])
-const QUIZ = nomi('quiz bandiera matematica anagramma numero impiccato parola indovinacanzone quizcalcio centopersone patente proverbio stima chilhadetto catena emojifilm nomicosecitta sfocato vocemisteriosa verifica intruso telefonosenzafili parolasegreta indovinapartite indovinello rebus capitali luogo eliminazione cassaforte derby indovinafilm calciatore chimica')
+const QUIZ = nomi('quiz bandiera matematica anagramma numero impiccato parola indovinacanzone quizcalcio centopersone patente proverbio stima chilhadetto catena emojifilm nomicosecitta sfocato vocemisteriosa verifica intruso telefonosenzafili parolasegreta indovinapartite indovinello rebus capitali luogo eliminazione cassaforte derby indovinafilm calciatore chimica chisono leggimente')
 const TAVOLO = nomi('tris forza4 uno navale dama othello scacchi memory 2048 blocchi labirinto mine briscola setteemezzo mercante altobasso seiprende congiura serpenti scopetta rubamazzo domino tombola scf')
 const HORROR = nomi('villa avventura thriller nascondino spirito indagine disinnesco fuga infezione delitto ombra saga lupus lupo spia talpa tamburo rouletteban')
 const GARE = nomi('rigore basket freccette bowling duello riflessi tastiera cronometro sequenza fuochi fune garapesca arena granpremio garage officina campionato autoscontri cascata squalo razzo pallate bomba palio ruotamatta staffetta minoranza ultimo trappola pacchi fazioni')
-const EROI = nomi('mascotte esplora bestie evolvi squadrabestie sfidabestie regalabestia eroe fabbro sotterraneo sfidaeroi isola conquista boss pacchetto album regalacarta vendicarte duellocarte torneo trofei montepremi inedito asta tesoro scrigno figurina pacco slitta creatura')
+const EROI = nomi('mascotte esplora bestie evolvi squadrabestie sfidabestie regalabestia eroe fabbro sotterraneo sfidaeroi isola conquista boss pacchetto album regalacarta vendicarte duellocarte torneo trofei montepremi inedito asta tesoro scrigno figurina pacco slitta creatura palestre mercatocarte')
 const RACCONTA = nomi('wrapped giornale capsula stickervocale storia notiziario nuvola temperatura tela dipingi telecronaca mosaico citta trailer proposito parallelo indole filmsettimana rivista incopertina palinsesto fotogiorno puntata frasi incornicia censimento borsa azioni fanta pronostico punto esito oroscopo')
 const CASINO = nomi('slot testacroce dadi roulette cavalli gratta blackjack poker calcioscommesse casino forziere ruota')
-const gioco = f => c => GIOCO.has(c.cat) && !DURANTE.has(c.nome) && f(c.nome), presi = [QUIZ, TAVOLO, HORROR, GARE, EROI, RACCONTA]
+const ROMPI = nomi('sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova cercaparole serpente'), CAMPAGNA = nomi('cucina dispensa faispesa ricettario fattoria orto raccogli annaffia')
+const gioco = f => c => GIOCO.has(c.cat) && !DURANTE.has(c.nome) && f(c.nome), presi = [ROMPI, QUIZ, TAVOLO, HORROR, GARE, EROI, RACCONTA]
 /* [simbolo, titolo, quali comandi, chi lo vede, comando che la apre, due parole nel menu, altri modi di chiamarla] */
 export const GRUPPI = [
   ['🧩', 'QUIZ E PAROLE', gioco(n => QUIZ.has(n)), '', 'menuquiz', 'domande e parole', 'indovina domande'],
@@ -35,6 +36,7 @@ export const GRUPPI = [
   ['🏁', 'GARE E SFIDE', gioco(n => GARE.has(n)), '', 'menugare', 'corse e riflessi', 'corse sport'],
   ['⚔️', 'EROI, BESTIE E CARTE DA COLLEZIONE', gioco(n => EROI.has(n)), '', 'menueroi', 'bestie, boss', 'bestie collezione boss'],
   ['🎉', 'IN COMPAGNIA E SERATE', gioco(n => !presi.some(x => x.has(n))), '', 'menuserate', 'giochi insieme', 'compagnia party serata'],
+  ['🧮', 'ROMPICAPI', gioco(n => ROMPI.has(n)), '', 'menurompicapo', 'sudoku e simili', 'rompicapi sudoku logica'],
   ['🕹️', 'TELECOMANDO DEI GIOCHI', c => DURANTE.has(c.nome) && !c.admin, '', 'menupartita', 'pausa, salta', 'telecomando pausa'],
   ['😂', 'SCHERZI E FRASI', c => c.cat === 'divertimento' && !GESTO.test(c.desc) && !PERC.test(c.desc), '', 'menuscherzi', 'insulti e risate', 'divertimento frasi'],
   ['🎬', 'LE VOSTRE FACCE SI MUOVONO', c => c.cat === 'divertimento' && GESTO.test(c.desc), '', 'menufacce', 'video con le facce', 'gesti'],
@@ -42,7 +44,8 @@ export const GRUPPI = [
   ['📰', 'IL GRUPPO RACCONTATO', gioco(n => RACCONTA.has(n)), '', 'menustorie', 'giornale, film', 'racconti giornale ricordi'],
   ['💍', 'COPPIE E CLAN', c => c.cat === 'relazioni', '', 'menucoppie', 'nozze e clan', 'amore relazioni'],
   ['🤝', 'CONOSCERSI E USCIRE', c => c.cat === 'community', '', 'menuuscite', 'amici e uscite', 'conoscersi amici'],
-  ['💎', 'GEMME E LAVORO', c => c.cat === 'soldi' && !DURANTE.has(c.nome) && !CASINO.has(c.nome), '', 'menusoldi', 'lavoro e banca', 'gemme banca lavoro'],
+  ['💎', 'GEMME E LAVORO', c => c.cat === 'soldi' && !DURANTE.has(c.nome) && !CASINO.has(c.nome) && !CAMPAGNA.has(c.nome), '', 'menusoldi', 'lavoro e banca', 'gemme banca lavoro'],
+  ['🚜', 'CUCINA, ORTO E FATTORIA', c => CAMPAGNA.has(c.nome), '', 'menufattoria', 'cucina e animali', 'cucina orto animali ricette'],
   ['🎰', 'CASINÒ', c => CASINO.has(c.nome) && c.cat === 'soldi', '', 'menucasino', 'slot e poker', 'casino scommesse'],
   ['🏆', 'CLASSIFICHE', c => c.cat === 'classifiche', '', 'menuclassifiche', 'chi è primo', 'podio'],
   ['🧠', 'INTELLIGENZA ARTIFICIALE', c => c.cat === 'ia', '', 'menuai', 'chiedi a me', 'ia'],
@@ -57,9 +60,13 @@ export const GRUPPI = [
   ['👑', 'SOLO TUOI', c => c.cat === 'proprietario', 'owner', 'menuowner', 'solo tuoi', 'proprietario'],
 ]
 /* le famiglie: nome, simbolo, quante parti, parola che la apre */
-export const FAMIGLIE = [['GIOCARE', '🎮', 7, 'giocare'], ['RIDERE', '😂', 4, 'ridere'], ['PERSONE E GEMME', '💎', 5, 'persone'], ['CREARE E CHIEDERE', '🎨', 6, 'creare'], ['GRUPPO', '👥', 4, 'gestione']]
+export const FAMIGLIE = [['GIOCARE', '🎮', 8, 'giocare'], ['RIDERE', '😂', 4, 'ridere'], ['PERSONE E GEMME', '💎', 6, 'persone'], ['CREARE E CHIEDERE', '🎨', 6, 'creare'], ['GRUPPO', '👥', 4, 'gestione']]
 /* le parti lunghe divise in blocchetti */
 const DENTRO = {
+  menuserate: [['Conoscersi', nomi('giro nonhomai quantomiconosci intervistadoppia chidivoi accoppiata trovate albuio lasciabuio segnalabuio bluff preferisci interrogatorio cincin stasera arrostiscimi')], ['Obbligo o verità', nomi('bottiglia obbligo verita piccante')], ['Si vota e si crea', nomi('tierlist processo cacciafoto completa rap re pentolone sequestro bingochat')], ['Fortuna e altro', null]],
+  menusoldi: [['Premi da prendere', nomi('paghetta oraria settimanale mensile annuale regalounico premio missioni obiettivi')], ['Guadagnare', nomi('lavoro miniera pesca elemosina impresa incassa assumi licenzia')], ['Banca', nomi('portafoglio banca deposita preleva autodeposito estratto iban vincolo salvadanaio miglioraconto fondo prestito ripaga')], ['Tra di voi', nomi('bonifico regala busta presta salda debiti condona sollecita cercoprestito affidabilita')], ['Rubare', nomi('crimine ruba scassina colpo arresta cauzione antifurto taglia cattura')], ['Comprare', null]],
+  menuutili: [['Tempo e date', nomi('meteo orario oranelmondo calendario festivita giornonascita faselunare tramonto timer pomodoro turni')], ['Conti', nomi('calcola tabelline converti cambio sconto romano calorie quotazioni')], ['Cercare', nomi('wiki significato paese libro infofilm telefilm notizie terremoti mappe')], ['Sport e giochi', nomi('partite classificacalcio f1 giochigratis')], ['Link, foto e codici', nomi('accorcia espandi controllalink screenshot qr leggiqr codiceabarre pdf pic password')], ['Scrivere', nomi('stile simboli spoiler morse braille binario codifica cifra decifra leet voce contaparole')], ['Altro', null]],
+  menufoto: [['Con la tua scritta', nomi('saggio post timbro effetto quaderno titolofoto')], ['Video', nomi('boomerang comprimi mutovideo videotondo togif')], ['Scherzi con la foto', nomi('allargata arcobaleno bocciato promosso brucia carcere cartellone cellulare cuoricini eliminato ricercato tesserainnamorato tifoso vetrorotto')], ['Effetti', null]],
   menuadmin: [['Persone', nomi('kick ban unban aggiungi promuovi retrocedi tempadmin warn unwarn listawarn muta smuta listamuti inattivi nonadmin mod nuovoruolo togliruolo autoruolo ruolireazione candidature')], ['Messaggi e tag', nomi('tagall hidetag elimina clear fissa defissa programma impara cronologia giveaway autoreazioni stickercomando statogruppo')], ['Il gruppo', nomi('aperto chiuso notte slowmode nuovolink nomegruppo fotogruppo setregole setbenvenuto setaddio provabenvenuto provaaddio richieste effimeri bloccainfo cittagruppo configura regoleadmin sempreaperto spengo riapro')], ['Bot e giochi', null]],
   menuowner: [['Far parlare il bot', nomi('chiamagruppo scherzi scherzo chitagga autoadmin scrivi regia invisibile soprannome annuncio ognigiorno community')], ['Giochi e gemme', nomi('infinito vinco dritte trucchi dimmitutto addmoney credito')], ['Accendere e aggiornare', nomi('aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda diagnosi errori connessione')], ['Sapere tutto', nomi('gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni richiestebot avvisami storie movimenti')], ['Altro', null]],
 }
@@ -180,7 +187,7 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
   })
   const spiega = (m, c) => m.rispondi(`📖 *${P()}${c.nome}*\n\n${c.desc}\n${c.uso ? `\n✍️ Esempio: *${P()}${c.nome} ${c.uso}*` : ''}${c.alias.length ? `\n🔁 Vale anche: ${c.alias.map(a => P() + a).join(', ')}` : ''}${c.owner ? '\n👑 Solo proprietario' : c.admin ? '\n🛡️ Solo admin' : ''}${c.privato ? '\n🤫 Si usa in privato' : ''}`)
   bot.cmd(['aiuto', 'come'], { ...I, desc: 'Spiega un comando', uso: 'quiz' }, m => { const c = bot.alias.get(pulisci(m.arg[0] || '').replace(/^\W+/, '')); if (!c || c.owner && !m.owner) stop(`Esempio: *${P()}aiuto quiz*`); return spiega(m, c) })
-  for (const g of GRUPPI) bot.cmd(g[4] === 'menuadmin' ? [g[4], 'menuadm', 'admin'] : g[4] === 'menuai' ? [g[4], 'menuia'] : [g[4]], { ...I, desc: `Tutti i comandi: ${g[1].toLowerCase()}` }, m => { const i = gruppi(m).findIndex(x => x.cmd === g[4]); if (g[3] && !m[g[3]]) stop('🔒 Non è per te.'); if (i < 0) stop('Qui questa parte è spenta.'); return dettaglio(m, i) })
+  for (const g of GRUPPI) bot.cmd(g[4] === 'menuadmin' ? [g[4], 'menuadm', 'admin'] : g[4] === 'menuai' ? [g[4], 'menuia'] : g[4] === 'menufattoria' ? [g[4], 'menucucina'] : g[4] === 'menurompicapo' ? [g[4], 'menurompicapi'] : [g[4]], { ...I, desc: `Tutti i comandi: ${g[1].toLowerCase()}` }, m => { const i = gruppi(m).findIndex(x => x.cmd === g[4]); if (g[3] && !m[g[3]]) stop('🔒 Non è per te.'); if (i < 0) stop('Qui questa parte è spenta.'); return dettaglio(m, i) })
   bot.cmd(['menugiochi'], { ...I, desc: 'I giochi divisi per tipo' }, m => famiglia(m, 'giocare'))
   /* ---------- i tasti da toccare ---------- */
   const TA = () => bot.db.doc('sistema', 'tasti', {}); let fermi = 0
