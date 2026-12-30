@@ -2080,6 +2080,17 @@ await T('gemme infinite: solo al proprietario, si riempiono e non si rubano', as
     ha(await di(10, '.infinito off'), /Spente/); assert.equal(u.soldi, 50); assert(!bot.cfg.infinito)
   } finally { bot.cfg.infinito = false; u.soldi = s0; a.soldi = a0; delete u.primaInf }
 })
+await T('blindato: primo giorno senza foto e link, ondata, link solo dagli admin, sospensione', async () => {
+  const c = bot.chat(G), on = { ...c.on }, S = bot.sock, porte = [], orig = S.groupJoinApprovalMode, u = bot.membro(G, LID(12)), e0 = u.entrato, av = bot.avvisaOwner, avvisi = [], g = bot.gruppi.get(G), ja = g.joinApprovalMode, tx = () => out.map(o => o.text || '').join('\n'), cancellati = () => out.filter(o => o.delete).length
+  S.groupJoinApprovalMode = async (i, x) => { porte.push(x) }; bot.avvisaOwner = async t => { avvisi.push(t) }; bot.partite.delete(G); g.joinApprovalMode = false
+  try {
+    c.on.antitagall = false; assert(!/BLINDATO\*/.test(await di(12, '.blindato on'))); assert(!c.blindato); ha(await di(11, '.blindato on'), /GRUPPO BLINDATO/); assert(c.on.antitagall)
+    u.entrato = Date.now() - 1000; out.length = 0; await di(12, 'guarda https://esempio.it/x'); assert.equal(cancellati(), 1); ha(tx(), /primo giorno/); out.length = 0; await bot.ricevi({ ...msg(12, ''), message: { imageMessage: { mimetype: 'image/jpeg' } } }); assert.equal(cancellati(), 1); assert(!/primo giorno/.test(tx())); out.length = 0; await di(12, 'ciao a tutti'); assert.equal(cancellati(), 0)
+    u.entrato = Date.now() - 2 * 864e5; out.length = 0; await bot.ricevi({ ...msg(12, ''), message: { imageMessage: { mimetype: 'image/jpeg' } } }); assert.equal(cancellati(), 0); bot.cd.clear(); ha(await di(12, '.link'), /solo un admin/)
+    out.length = 0; for (let i = 70; i < 75; i++) await bot.emetti('membri', { id: G, author: LID(i), participants: [{ id: LID(i) }], action: 'add' }); assert.deepEqual(porte, ['on']); ha(tx(), /5 persone in tre minuti/); c.blindato.porta = 1; const giro = bot.minuto.find(f => /sospDetto/.test(String(f))); await giro(); assert.deepEqual(porte, ['on', 'off'])
+    c.sospeso = Date.now(); await giro(); await giro(); assert.equal(avvisi.length, 1); ha(avvisi[0], /ha sospeso[\s\S]*revisione/)
+  } finally { delete c.sospeso; delete c.sospDetto; await di(11, '.blindato off'); assert(!c.blindato && !c.on.antitagall); delete c.copia; Object.assign(c.on, on); S.groupJoinApprovalMode = orig; bot.avvisaOwner = av; u.entrato = e0; g.joinApprovalMode = ja }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
