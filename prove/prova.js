@@ -2093,6 +2093,12 @@ await T('blindato: primo giorno senza foto e link, ondata, link solo dagli admin
     c.sospeso = Date.now(); await giro(); await giro(); assert.equal(avvisi.length, 1); ha(avvisi[0], /ha sospeso[\s\S]*revisione/)
   } finally { delete c.sospeso; delete c.sospDetto; await di(11, '.blindato off'); assert(!c.blindato && !c.on.antitagall); delete c.copia; Object.assign(c.on, on); S.groupJoinApprovalMode = orig; bot.avvisaOwner = av; u.entrato = e0; g.joinApprovalMode = ja }
 })
+await T('iPhone o Android: dai messaggi, non dal numero', async () => {
+  const { daDove } = await import('../src/moduli/dispositivo.js'); assert.equal(daDove('3A' + 'B'.repeat(18)), 'ios'); assert.equal(daDove('AC' + 'F'.repeat(30)), 'android'); assert.equal(daDove('3EB0' + 'A'.repeat(18)), 'pc'); assert.equal(daDove('BAE5123'), '')
+  const u = [12, 13, 14].map(n => bot.utente(LID(n))), p = u.map(x => x.disp); u.forEach(x => { delete x.disp }); bot.partite.delete(G); try {
+    ha(await di(12, '.dispositivo ' + tag(13)[0], tag(13)[1]), /non lo so ancora/); await di(13, 'ciao', { id: '3A' + 'C'.repeat(18) }); await di(14, 'ciao', { id: 'AC' + 'D'.repeat(30) }); await di(13, 'dal pc', { id: '3EB0' + 'E'.repeat(18) }); bot.cd.clear(); ha(await di(12, '.dispositivo ' + tag(13)[0], tag(13)[1]), /iPhone/); bot.cd.clear(); ha(await di(12, 'bot ' + tag(14)[0] + ' ha ios o android?', tag(14)[1]), /Android\*/); ha(await di(12, '.telefonigruppo'), /iPhone \*1\*[\s\S]*\*1\* Android/); assert(bot.elencoCrediti().some(x => x.nome === 'Loki'))
+  } finally { u.forEach((x, i) => { p[i] ? x.disp = p[i] : delete x.disp }) }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
