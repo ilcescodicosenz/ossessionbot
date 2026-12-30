@@ -1,7 +1,7 @@
 // Le bestie della Calabria: si esplora, si catturano, si fanno evolvere e si sfidano. Trentasei, tutte inventate da noi.
 import { stop } from '../core.js'
 import { TIPI } from '../carta18.js'
-import { tag, caso, scegli, mescola, tra, pulisci, durata } from '../util.js'
+import { ATTESA, tag, caso, scegli, mescola, tra, pulisci, durata } from '../util.js'
 const LINEE = { fuoco: ['Nduillo', 'Nduione', 'Ndujadrago'], acqua: ['Bussentino', 'Cratolo', 'Alarigorgo'], erba: ['Bergamì', 'Bergamauro', 'Bergamostro'], terra: ['Silotto', 'Silorso', 'Silatitano'], vento: ['Tramontì', 'Tramontazzo', 'Uraganotto'], dolce: ['Liquirì', 'Liquirizio', 'Regoliziano'], luna: ['Civettì', 'Strigolo', 'Notturnaccio'], roccia: ['Ciottì', 'Pietrasso', 'Montacchio'], fulmine: ['Lampì', 'Saettolo', 'Tuonazzo'], ghiaccio: ['Nevì', 'Camiglio', 'Gelabruzio'], spettro: ['Lenzuolì', 'Fantasello', 'Fantasmone'], drago: ['Dragù', 'Dragoneddu', 'Dragomagno'] }
 export const BESTIE = Object.entries(LINEE).flatMap(([tipo, l], i) => l.map((nome, k) => ({ id: i * 3 + k + 1, nome, tipo, st: k + 1, seme: i + k + 1, forza: [18, 34, 58][k] + (i * 7) % 11 + (tipo === 'drago' ? 8 : 0) })))
 /* chi batte chi: ognuno ne batte due */
@@ -16,7 +16,7 @@ export default bot => {
   const selv = new Map(), chiudi = c => { const s = selv.get(c); if (s) { clearTimeout(s.t); selv.delete(c) } return s }
   bot.fermaBestia = c => !!chiudi(c)
   bot.cmd(['esplora', 'zoo', 'cacciabestie'], { ...G, pausa: 3, desc: 'Esci a cercare le bestie della Calabria: 36 da catturare' }, async m => {
-    if (selv.has(m.chat)) stop('👀 C’è già una bestia qui davanti! Scrivi *prendi*.'); const p = (bot.attesaBestie ?? 12e4) - (Date.now() - (m.u.esplora || 0)); if (p > 0) stop(`🥾 Hai appena camminato. Riposa ancora ${durata(p)}.`); m.u.esplora = Date.now()
+    if (selv.has(m.chat)) stop('👀 C’è già una bestia qui davanti! Scrivi *prendi*.'); const p = (bot.attesaBestie ?? ATTESA) - (Date.now() - (m.u.esplora || 0)); if (p > 0) stop(`🥾 Hai appena camminato. Riposa ancora ${durata(p)}.`); m.u.esplora = Date.now()
     const x = Math.random(), st = x < .66 ? 1 : x < .92 ? 2 : 3, b = scegli(BESTIE.filter(z => z.st === st)), prima = !mie(m.chi)[b.id], s = { b, provati: new Set(), m }; selv.set(m.chat, s); s.t = setTimeout(() => { if (selv.get(m.chat) === s) { selv.delete(m.chat); dice(m, `🌫️ ${di(b)} si è stancata di aspettare ed è andata via.`).catch(() => { }) } }, (bot.attesaPresa ?? 60) * 1000); s.t.unref?.()
     const t = `🌲 *${scegli(['Nel bosco della Sila', 'Lungo il Busento', 'Dietro il Castello Svevo', 'Fra gli ulivi di Rende', 'In un vicolo del centro storico', 'Sulla spiaggia, di notte'])}* si muove qualcosa…\n\n${di(b)} · ${b.tipo} · forza ${b.forza} · ${'⭐'.repeat(b.st)}\n\nScrivi *prendi*. Un tentativo a testa, può provarci chiunque: 60 secondi.`, i = await img(bot.carta?.bestiaSelvatica(b, prima)); return m.scrivi(i ? { image: i, caption: t } : t)
   })

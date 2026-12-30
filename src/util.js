@@ -59,3 +59,7 @@ export function calcola(s) {
   const v = espr(); if (i !== t.length || !Number.isFinite(v)) throw Error('risultato')
   return +v.toPrecision(12)
 }
+
+/** nessun comando fa aspettare più di dodici secondi: quanto manca, dato il momento in cui si riapre (le attese lunghe di una volta non valgono più) */
+export const ATTESA = 12e3
+export const manca = f => { const r = (f || 0) - Date.now(); return r > 0 && r <= ATTESA ? r : 0 }

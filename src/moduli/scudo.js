@@ -67,7 +67,7 @@ export default bot => {
   bot.ogniMessaggio(async m => { if (m.gruppo || !m.owner || !m.testo) return; const n = bot.cfg.proprietari[0], q = chiesto.get(n), t = pulisci(m.testo).trim(); if (!q || Date.now() - q.t > 36e5 || !/^(togli|lascia)$/.test(t)) return; chiesto.delete(n); if (t === 'lascia') { await m.rispondi('👌 Resta admin.'); return false } try { await bot.azione(q.chat, q.chi, 'demote'); await m.rispondi(`📉 Fatto: *${bot.nome(q.chi)}* non è più admin.`) } catch { await m.rispondi('⚠️ Non ci riesco: o non sono admin, o quella persona ha creato il gruppo.') } return false }, true)
 
   bot.cmd(['scudo', 'proteggimi'], { cat: 'divertimento', gruppo: 1, pausa: 10, desc: 'Per 3 ore gli scherzi su di te tornano a chi li fa' }, m => {
-    const x = bot.membro(m.chat, m.chi), ora = Date.now(); if (x.scudo > ora) return m.rispondi(`🛡️ Scudo già alzato, ancora per *${durata(x.scudo - ora)}*.\nScherzi rimandati al mittente: *${x.parati || 0}*`); if (ora - (x.scudoT || 0) < 20 * 36e5) stop(`🛡️ Uno scudo al giorno. Il prossimo tra ${durata(x.scudoT + 20 * 36e5 - ora)}.\nSe non vuoi mai essere tirato in mezzo: *${P()}nontaggarmi*`)
+    const x = bot.membro(m.chat, m.chi), ora = Date.now(); if (x.scudo > ora) return m.rispondi(`🛡️ Scudo già alzato, ancora per *${durata(x.scudo - ora)}*.\nScherzi rimandati al mittente: *${x.parati || 0}*`); 
     Object.assign(x, { scudo: ora + 3 * 36e5, scudoT: ora, parati: 0 }); bot.db.tocca('membro', m.chat + '|' + m.chi); return m.rispondi('🛡️ *Scudo alzato per 3 ore.*\nChi prova a farti uno scherzo col bot se lo prende lui.')
   })
 }

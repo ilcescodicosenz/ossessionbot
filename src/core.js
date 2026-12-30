@@ -1,7 +1,7 @@
 import { Partite } from './partite.js'
 import { AsyncLocalStorage, AsyncResource } from 'node:async_hooks'
 import { Anteprima } from './anteprima.js'
-import { pulisci, distanza, durata, tag, attendi, caso, adesso } from './util.js'
+import { ATTESA, pulisci, distanza, durata, tag, attendi, caso, adesso } from './util.js'
 
 /** Interruttori di ogni gruppo: [spiegazione, valore iniziale] */
 export const INTERRUTTORI = {
@@ -155,8 +155,8 @@ export class Bot {
     if (this.aperte.size > 500) for (const [k, v] of this.aperte) if (v.g !== g) this.aperte.delete(k)
     if (a.g !== g) Object.assign(a, { g, n: 0, avviso: 0 }); if (a.fino > ora) return false
     a.min = a.min.filter(x => ora - x < 6e4); a.min.push(ora); a.t = ora
-    if (a.min.length > 8) { a.fino = ora + 6e5; await m.rispondi('🐢 Troppi messaggi insieme. Ci risentiamo tra 10 minuti.'); return false }
-    if (++a.n > 60) { if (!a.avviso) { a.avviso = 1; await m.rispondi('😴 Per oggi in privato basta così. Nel gruppo ci sono sempre.') } a.fino = ora + 36e5; return false }
+    if (a.min.length > 8) { a.fino = ora + ATTESA; a.min = []; await m.rispondi('🐢 Troppi messaggi insieme. Dodici secondi e ci sono.'); return false }
+    if (++a.n > 400) { if (!a.avviso) { a.avviso = 1; await m.rispondi('😴 Per oggi in privato basta così. Nel gruppo ci sono sempre.') } a.fino = ora + 36e5; return false }
     if (!m.testo.startsWith(this.cfg.prefisso) && a.ciao !== g) { a.ciao = g; await m.rispondi(`👋 Sono *${this.cfg.nome}*, un bot. Qui rispondo ai comandi: parti da *${this.cfg.prefisso}menu*.`); return false }
     return true
   }
@@ -391,7 +391,7 @@ export class Bot {
     if (c.pausa && !m.owner) {
       const q = c.nome + m.chi, fine = this.cd.get(q) || 0
       if (fine > ora) return fine - ora < 6e4 && m.gruppo ? m.reagisci('⏳') : m.rispondi(`⏳ Riprova tra ${durata(fine - ora)}.`)
-      this.cd.set(q, ora + c.pausa * 1000)
+      this.cd.set(q, ora + Math.min(c.pausa * 1000, ATTESA))
     }
     this.conta.comandi++
     { const s = this.contesto.getStore(); if (s) Object.assign(s, { cmd: c.nome, chi: m.chi, resto: m.resto }) }

@@ -1,5 +1,5 @@
 // L'isola: un reality che dura giorni. Ogni giorno una prova di sopravvivenza, le nomination segrete, il televoto e qualcuno che se ne va. L'ultimo rimasto vince.
-import { tag, scegli, num, pulisci, quando, istante, attendi, tra } from '../util.js'
+import { ATTESA, manca, tag, scegli, num, pulisci, quando, istante, attendi, tra } from '../util.js'
 import { stop } from '../core.js'
 const d = '💎', MIN = 5, MAX = 14, NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣']
 /* la prova cambia ogni giorno: stesso gesto, un'altra storia. Si può ritentare ogni ora: chi torna spesso si salva */
@@ -52,8 +52,8 @@ export default bot => {
     const k = PROVE[x.k], cl = x.passo === 'prova' ? Object.entries(x.pt).sort((p, q) => q[1] - p[1]).slice(0, 5).map(([i, v]) => `${nome(i)} ${num(v)} ${k.u}`).join('\n') : ''; const t = `🏝️ *L’ISOLA* · ${COSA[x.passo]}${x.n ? `, giorno ${x.n}` : ''}\n\nSull’isola: ${x.g.map(nome).join(', ')}${x.fuori.length ? `\nUsciti: ${x.fuori.map(nome).join(', ')}` : ''}${cl ? `\n\n${k.e} *${k.n}*\n${cl}` : ''}\n\n${x.passo === 'iscrizioni' ? `Entra con *${P()}isola io*. Si parte` : 'Prossimo passo'}: ${quando(x.scade, bot.cfg.fuso)}`, img = await quadro(x, 'L’isola', COSA[x.passo], ['televoto', 'finale'].includes(x.passo) ? x.nominati : []); return m.rispondi(img ? { image: img, caption: t } : t)
   })
   bot.cmd(['sopravvivi', 'resisti'], { cat: 'serate', gruppo: 1, pausa: 3, desc: 'La prova dell’isola: una volta ogni ora' }, async m => {
-    const x = X(m.chat); if (!x || x.passo !== 'prova') stop(`🏝️ Adesso non c’è nessuna prova. Guarda *${P()}isola*`); if (!x.g.includes(m.chi)) stop('🏝️ Non sei un naufrago. Puoi però votare al televoto.'); const r = (x.cd[m.chi] || 0) - Date.now(); if (r > 0) stop(`⏳ Devi riprendere fiato: ancora ${Math.ceil(r / 6e4)} minuti.`)
-    const k = PROVE[x.k], bene = tra(1, 10) > 3, v = bene ? tra(4, 20) : tra(0, 2); x.cd[m.chi] = Date.now() + 36e5; x.pt[m.chi] = (x.pt[m.chi] || 0) + v; salva(m.chat); const pos = Object.values(x.pt).filter(q => q > x.pt[m.chi]).length + 1; return m.rispondi(`${k.e} ${scegli(bene ? k.su : k.giu)}. *+${v}* ${k.u}\nTotale *${x.pt[m.chi]}*, sei ${pos === 1 ? 'in testa 👑' : `al posto n. ${pos}`}. Tra un’ora puoi riprovare.`)
+    const x = X(m.chat); if (!x || x.passo !== 'prova') stop(`🏝️ Adesso non c’è nessuna prova. Guarda *${P()}isola*`); if (!x.g.includes(m.chi)) stop('🏝️ Non sei un naufrago. Puoi però votare al televoto.'); const r = manca(x.cd[m.chi]); if (r) stop(`⏳ Devi riprendere fiato: ancora ${Math.ceil(r / 1e3)} secondi.`)
+    const k = PROVE[x.k], bene = tra(1, 10) > 3, v = bene ? tra(4, 20) : tra(0, 2); x.cd[m.chi] = Date.now() + ATTESA; x.pt[m.chi] = (x.pt[m.chi] || 0) + v; salva(m.chat); const pos = Object.values(x.pt).filter(q => q > x.pt[m.chi]).length + 1; return m.rispondi(`${k.e} ${scegli(bene ? k.su : k.giu)}. *+${v}* ${k.u}\nTotale *${x.pt[m.chi]}*, sei ${pos === 1 ? 'in testa 👑' : `al posto n. ${pos}`}. Tra un’ora puoi riprovare.`)
   })
   bot.cmd(['nomina', 'nomino'], { cat: 'serate', gruppo: 1, desc: 'La tua nomination segreta sull’isola', uso: '@persona' }, async m => {
     const x = X(m.chat), segreto = bot.ioAdmin(m.chat); if (segreto) await bot.cancella(m).catch(() => { }); const di = t => dice(m.chat, `${tag(m.chi)} ${t}`, [m.chi]); if (!x || x.passo !== 'nomina') return di('adesso non si nomina nessuno.'); if (!x.g.includes(m.chi)) return di('nominano solo i naufraghi. Il tuo momento è il televoto.')

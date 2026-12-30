@@ -16,60 +16,94 @@ export const SEZIONI = [
 /* funzionano ancora, ma non riempiono più il menu */
 export const NASCOSTI = new Set('winx animale teletrasporto bus saluta solletico coccola cuscinata capovolgi morse labirinto mascotte sayan puzza clown menuadmin menugruppo menugiochi menuowner funzionitotali id contaparole dado accetto rifiuto carta stai combatti accettocarte vabene attacca fine mossa arrendi lasciabuio segnalabuio'.split(' '))
 /* il menu in un messaggio solo: [simbolo, titolo, quali comandi, chi lo vede] */
-const DURANTE = new Set('penitenza fine salta pausagioco riprendigioco piutempo chigioca rigioca votagioco programmagioco nientegiochi mossa arrendi combatti sopravvivi nomina scommetto accettocarte attacca carta stai mano'.split(' '))
 const GESTO = /facce che si muovono|^(?:Piangi, con|Ti rotoli|Coriandoli|La tua faccia che trema|Ti metti a dormire|La mano in faccia|Scappi via)/, PERC = /^(?:Quanto sei |I 5 più )/, VOCE = /audio|vocale|voce/i
-const nomi = t => new Set(t.split(' ')), GIOCO = new Set(['giochi', 'serate', 'unici'])
-const QUIZ = nomi('quiz bandiera matematica anagramma numero impiccato parola indovinacanzone quizcalcio centopersone patente proverbio stima chilhadetto catena emojifilm nomicosecitta sfocato vocemisteriosa verifica intruso telefonosenzafili parolasegreta indovinapartite indovinello rebus capitali luogo eliminazione cassaforte derby indovinafilm calciatore chimica chisono leggimente')
-const TAVOLO = nomi('tris forza4 uno navale dama othello scacchi memory 2048 blocchi labirinto mine briscola setteemezzo mercante altobasso seiprende congiura serpenti scopetta rubamazzo domino tombola scf')
-const HORROR = nomi('villa avventura thriller nascondino spirito indagine disinnesco fuga infezione delitto ombra saga lupus lupo spia talpa tamburo rouletteban')
-const GARE = nomi('rigore basket freccette bowling duello riflessi tastiera cronometro sequenza fuochi fune garapesca arena granpremio garage officina campionato autoscontri cascata squalo razzo pallate bomba palio ruotamatta staffetta minoranza ultimo trappola pacchi fazioni')
-const EROI = nomi('mascotte esplora bestie evolvi squadrabestie sfidabestie regalabestia eroe fabbro sotterraneo sfidaeroi isola conquista boss pacchetto album regalacarta vendicarte duellocarte torneo trofei montepremi inedito asta tesoro scrigno figurina pacco slitta creatura palestre mercatocarte')
-const RACCONTA = nomi('wrapped giornale capsula stickervocale storia notiziario nuvola temperatura tela dipingi telecronaca mosaico citta trailer proposito parallelo indole filmsettimana rivista incopertina palinsesto fotogiorno puntata frasi incornicia censimento borsa azioni fanta pronostico punto esito oroscopo')
-const CASINO = nomi('slot testacroce dadi roulette cavalli gratta blackjack poker calcioscommesse casino forziere ruota')
-const ROMPI = nomi('sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova cercaparole serpente'), CAMPAGNA = nomi('cucina dispensa faispesa ricettario fattoria orto raccogli annaffia')
-const gioco = f => c => GIOCO.has(c.cat) && !DURANTE.has(c.nome) && f(c.nome), presi = [ROMPI, QUIZ, TAVOLO, HORROR, GARE, EROI, RACCONTA]
+const nomi = t => new Set(t.split(' '))
+/* ogni tipo di comandi ha il suo menu piccolo. [famiglia, emoji, titolo, comando che lo apre, due parole, altri modi di chiamarlo, i comandi, quali altri ci finiscono da soli, chi lo vede]
+   Un comando nuovo che non è scritto qui va da solo nel menu della sua categoria: non resta mai fuori */
+const c1 = (...k) => c => k.includes(c.cat), MENU = `
+giocare|🧩|QUIZ|menuquiz|domande veloci|domande|quiz matematica quizcalcio centopersone patente proverbio stima verifica intruso capitali chimica indovinapartite derby eliminazione chilhadetto
+giocare|🔎|INDOVINA|menuindovina|film, canzoni|indovina indovinelli|indovinacanzone emojifilm indovinafilm calciatore sfocato vocemisteriosa indovinello rebus leggimente chisono luogo bandiera numero
+giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
+giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova serpente cassaforte 2048 mine labirinto memory
+giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola setteemezzo briscola altobasso scopetta rubamazzo uno scf mercante seiprende congiura
+giocare|♟️|TAVOLO|menutavolo|scacchi, dama|tavolo scacchi dama|tris forza4 navale dama scacchi othello blocchi domino serpenti dadizombie
+giocare|👻|HORROR|menuhorror|case stregate|paura horror|villa thriller nascondino spirito ombra infezione disinnesco fuga saga avventura
+giocare|🕵️|MISTERI|menumisteri|spie, lupi|misteri lupo spie|spia delitto indagine talpa lupus lupo tamburo rouletteban sequestro
+giocare|🏎️|CORSE|menucorse|gare in pista|macchine corse gare|garage granpremio autoscontri campionato officina palio cascata squalo razzo
+giocare|⚽|SPORT|menusport|rigori, basket|sport|rigore basket freccette bowling garapesca pallate fune staffetta
+giocare|🏁|SFIDE VELOCI|menugare|riflessi e duelli|riflessi sfide|duello bomba trappola ultimo pacchi fazioni minoranza ruotamatta arena tastiera sequenza riflessi cronometro fuochi
+giocare|🐾|BESTIE|menubestie|da catturare|bestie mostri|esplora bestie evolvi squadrabestie sfidabestie regalabestia palestre mascotte creatura
+giocare|⚔️|EROI E BOSS|menueroi|eroi, boss, isola|eroi boss|eroe fabbro sotterraneo sfidaeroi boss conquista isola tesoro
+giocare|🎴|ALBUM E CARTE RARE|menualbum|collezione|album figurine collezione|pacchetto album regalacarta vendicarte duellocarte mercatocarte figurina torneo trofei montepremi
+giocare|🎁|SORPRESE|menusorprese|pacchi e aste|sorprese|scrigno pacco slitta asta inedito giraruota lottoanimali amicosegreto pianob
+giocare|💬|PER CONOSCERSI|menudomande|conoscersi|conoscersi domande|giro nonhomai quantomiconosci intervistadoppia chidivoi accoppiata trovate albuio lasciabuio segnalabuio bluff preferisci interrogatorio stasera
+giocare|🍾|OBBLIGO O VERITÀ|menuobbligo|bottiglia|verita obbligo bottiglia|bottiglia obbligo verita piccante arrostiscimi
+giocare|🎉|SERATE|menuserate|tutti insieme|compagnia party serata||giochi serate unici
+giocare|🕹️|TELECOMANDO DEI GIOCHI|menupartita|pausa, salta|telecomando pausa|sopravvivi nomina fine salta piutempo pausagioco riprendigioco chigioca rigioca votagioco mano scommetto penitenza mossa arrendi carta stai combatti attacca accettocarte
+ridere|😂|SCHERZI|menuscherzi|finti hacker|divertimento scherzi|scudo scanner checkscam|divertimento
+ridere|🚀|LANCIA E COLPISCI|menulancia|missili, ufo|lanci|missile martellata fulmine lavatrice catapulta ufo evoca scenette gesti teletrasporto capovolgi picchia saluta bus animale winx autodistruzione trasformati fusione
+ridere|🎬|FACCE CHE SI MUOVONO|menufacce|baci, schiaffi|gesti facce|
+ridere|🔮|FORTUNA E FUTURO|menufuturo|carte, sogni|fortuna oracolo futuro|sogno smorfia cartomante palla8 sorte scegli dado numerofortunato biscotto seiesette lavorofuturo trovafidanzato nascita onomastico oroscopo rosa
+ridere|💭|FRASI|menufrasi|barzellette|frasi battute|barzelletta curiosita rimorchia complimento buonanotte buongiorno massima poesia consiglio segreto dimmi garibaldi acaso
+ridere|🍕|DA OFFRIRE|menuoffri|pizza, bibite|offrire mangiare|bibita energy kebab pizza offri shot cincin gatto cane
+ridere|🚨|MULTE E TRIBUNALE|menumulte|multe, processi|multe tribunale|multa multe pagamulta ricorso giuria pagella processo minaccia
+ridere|📊|QUANTO SEI…|menuquanto|percentuali|percentuali|
+ridere|📏|MISURE E CLASSIFICHE BUFFE|menumisura|aura, sfiga|misure|capocchia capocchie amore odio quanto altezza eta aura cornuto infame sfigato sottone cringe figo tossico permaloso logorroico intelligenza simpatia falso personalita identita nomeninja chiepiu topgay topbelli topsexy toppigri topgeni
+ridere|🔞|PER MAGGIORENNI|menuvietati|solo adulti|adulti hot|menu18 pene tette culo figa ditalino sega pompino lecca scopa threesome classificahot
+racconta|📰|GIORNALE DEL GRUPPO|menustorie|notizie, film|giornale racconti|giornale notiziario rivista palinsesto puntata telecronaca trailer filmsettimana incopertina storia citta
+racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula frasi incornicia censimento parallelo indole proposito fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
+racconta|📈|BORSA E PRONOSTICI|menuborsa|azioni, fanta|borsa pronostici fanta|borsa azioni pronostico punto esito fanta
+racconta|🏆|CLASSIFICHE|menuclassifiche|podio|podio||classifiche
+persone|💍|COPPIE E FAMIGLIA|menucoppie|nozze, adozioni|amore relazioni matrimonio||relazioni
+persone|🏰|CLAN|menuclan|guerre tra clan|clan|clan guerraclan esciclan classificaclan
+persone|🪪|PROFILO|menuprofilo|la tua scheda|profilo scheda|iosono cancellascheda bioscheda profilo modifica setig settiktok ig like visite umore miotitolo
+persone|🤝|AMICIZIE|menuamici|trova e conosci|amici amicizie|trova affini cotta confessa conosci legame legami fiamme galassia portaamico miporta ambasciatori coinvolgi missionegruppo
+persone|🚗|USCITE|menuuscite|uscire insieme|uscire eventi|uscita uscite vengo nonvengo annullauscita usciamo sabato eventowa passaggio sonodi atlante regioni cero
+persone|📌|BACHECA E SONDAGGI|menubacheca|vendo, compro|bacheca annunci||community
+persone|🗳️|ELEZIONI|menuelezioni|sindaco|elezioni sindaco|elezioni candidami sindaco legge sfiducia re
+persone|⏰|PROMEMORIA|menupromemoria|timer|promemoria compleanni|promemoria mieipromemoria countdown compleanno compleanni auguri afk timer pomodoro turni
+gemme|💎|LAVORO E NEGOZIO|menusoldi|lavoro, negozio|gemme lavoro negozio||soldi
+gemme|🎁|PREMI|menupremi|ogni giorno|premi missioni|paghetta oraria settimanale mensile annuale regalounico premio missioni obiettivi ruota
+gemme|🏦|BANCA|menubanca|il tuo conto|banca conto|banca deposita preleva autodeposito estratto iban vincolo salvadanaio miglioraconto fondo prestito ripaga
+gemme|💸|TRA DI VOI|menuprestiti|regali|prestiti regali|bonifico regala busta presta salda debiti condona sollecita cercoprestito affidabilita
+gemme|🦹|FURTI E GALERA|menufurti|ruba e scappa|rubare furti|crimine ruba scassina colpo arresta cauzione antifurto taglia cattura
+gemme|🚜|CUCINA E FATTORIA|menufattoria|ricette|cucina orto animali ricette|cucina dispensa faispesa ricettario fattoria orto raccogli annaffia pentolone
+gemme|🎰|CASINÒ|menucasino|slot e poker|casino scommesse|slot testacroce dadi roulette cavalli gratta blackjack poker calcioscommesse casino forziere
+creare|🧠|INTELLIGENZA ARTIFICIALE|menuai|chiedi a me|ia||ia
+creare|✨|STICKER|menusticker|crea sticker|adesivi||sticker
+creare|✍️|SCRITTE|menuscritte|la tua frase|scritte testo|saggio post timbro effetto quaderno titolofoto ttp attp brat cita luminoso scorrevole stile simboli spoiler puntini
+creare|🖼️|EFFETTI FOTO|menufoto|cambia la foto|effetti immagini||effetti
+creare|🤡|FOTO PER RIDERE|menufotoscherzi|buffe|foto scherzi|allargata arcobaleno bocciato promosso brucia carcere cartellone cellulare cuoricini eliminato ricercato tesserainnamorato tifoso vetrorotto meme mischia iocuore
+creare|📹|VIDEO|menuvideo|muto, leggero|video|boomerang comprimi mutovideo videomuto videotondo togif
+creare|🎙️|VOCALI|menuvoce|cambia la voce|audio vocali|voce
+creare|🎵|MUSICA|menumusica|canzoni|canzoni|radio brani testo|musica
+utili|🧰|CERCARE E SAPERE|menuutili|wiki, notizie|utilita strumenti cercare||utilita
+utili|🌤️|TEMPO E DATE|menutempo|meteo, feste|meteo date feste|meteo orario oranelmondo calendario festivita giornonascita faselunare tramonto
+utili|➗|CONTI|menuconti|sconti, cambi|conti calcoli|calcola tabelline converti cambio sconto romano calorie quotazioni
+utili|⚽|CALCIO E MOTORI|menucalcio|risultati veri|calcio partite motori|partite classificacalcio f1 bravicalcio giochigratis
+utili|🔗|LINK, QR E CODICI|menulink|qr, link, pdf|link qr|accorcia espandi controllalink screenshot qr leggiqr codiceabarre pdf pic password dispositivo morse braille binario codifica cifra decifra leet contaparole
+gestione|👥|GRUPPO|menugruppo|regole, link|regole||gruppo
+gestione|🧾|LISTE E CASSA|menuliste|conti in comune|liste cassa|cassa conti lista nota appello partecipoalregalo estrai squadre
+gestione|🤖|IL BOT|menubot|aiuto, novità|bot aiuto|menu aiuto cerca percorso piuusati sorprendimi novita nontaggarmi errore idea miglioralo giochi lingue ping funzionitotali supporto ticket id sfide crediti cosavede vogliobot
+gestione|🛡️|PERSONE DEL GRUPPO|menuadmin|kick, warn, muto|menuadm admin gestire||admin|vip
+gestione|📣|MESSAGGI E TAG|menutag|tag a tutti|tag messaggi|tagall hidetag elimina clear fissa defissa programma impara cronologia giveaway autoreazioni stickercomando statogruppo nonadmin||vip
+gestione|⚙️|IMPOSTAZIONI|menuimpostazioni|regole|impostazioni configurare|aperto chiuso notte slowmode nuovolink nomegruppo fotogruppo ripristinafoto setregole setbenvenuto setaddio provabenvenuto provaaddio richieste accettane effimeri bloccainfo cittagruppo configura regoleadmin sempreaperto spengo riapro||vip
+gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida logadmin bloccacomando sbloccacomando animatore radiosera programmagioco nientegiochi cancellabot azzeracoppie ragazzi squadra limitacomandi permesso permessi ignora ignorati ospita||vip
+gestione|🔐|PROTEZIONI|menuprotezioni|antilink|antilink sicurezza||protezioni|vip
+tuoi|👑|IMPOSTAZIONI TUE|menuowner|solo tuoi|proprietario||proprietario|owner
+tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno community approva scarta puliscicommunity||owner
+tuoi|🃏|TRUCCHI E GEMME|menutrucchi|gemme|trucchi|infinito vinco dritte trucchi dimmitutto addmoney credito autoadmin||owner
+tuoi|🔄|ACCENDERE E AGGIORNARE|menuaggiorna|riavvio|aggiornare riavviare|aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda diagnosi errori connessione chiaveia statoia||owner
+tuoi|👁️|SAPERE TUTTO|menusapere|gruppi, diario|sapere gruppi|gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni fatto scartala richiestebot avvisami storie movimenti lascia entra||owner`.trim().split('\n').map(r => { const [fam, e, t, cmd, breve, altri, l, cat, vede] = r.split('|'); return { fam, e, t, cmd, breve, altri: altri || '', l: nomi(l || ''), cat: cat ? c1(...cat.split(' ')) : null, vede: vede || '' } })
+const SCRITTO = new Map(MENU.flatMap(x => [...x.l].filter(Boolean).map(n => [n, x.cmd])))
+/** in che menu sta un comando: prima quello dove è scritto, poi quello della sua categoria */
+export const menuDi = c => SCRITTO.get(c.nome) || (c.cat === 'divertimento' && GESTO.test(c.desc) ? 'menufacce' : c.cat === 'divertimento' && PERC.test(c.desc) ? 'menuquanto' : c.cat === 'effetti' && VOCE.test(c.desc) ? 'menuvoce' : MENU.find(x => x.cat?.(c))?.cmd)
+export const NEL_MENU = SCRITTO
 /* [simbolo, titolo, quali comandi, chi lo vede, comando che la apre, due parole nel menu, altri modi di chiamarla] */
-export const GRUPPI = [
-  ['🧩', 'QUIZ E PAROLE', gioco(n => QUIZ.has(n)), '', 'menuquiz', 'domande e parole', 'indovina domande'],
-  ['🃏', 'CARTE E TAVOLO', gioco(n => TAVOLO.has(n)), '', 'menucarte', 'carte, scacchi', 'tavolo scacchi dama'],
-  ['👻', 'HORROR E MISTERI', gioco(n => HORROR.has(n)), '', 'menuhorror', 'paura e delitti', 'misteri paura thriller avventure'],
-  ['🏁', 'GARE E SFIDE', gioco(n => GARE.has(n)), '', 'menugare', 'corse e riflessi', 'corse sport'],
-  ['⚔️', 'EROI, BESTIE E CARTE DA COLLEZIONE', gioco(n => EROI.has(n)), '', 'menueroi', 'bestie, boss', 'bestie collezione boss'],
-  ['🎉', 'IN COMPAGNIA E SERATE', gioco(n => !presi.some(x => x.has(n))), '', 'menuserate', 'giochi insieme', 'compagnia party serata'],
-  ['🧮', 'ROMPICAPI', gioco(n => ROMPI.has(n)), '', 'menurompicapo', 'sudoku e simili', 'rompicapi sudoku logica'],
-  ['🕹️', 'TELECOMANDO DEI GIOCHI', c => DURANTE.has(c.nome) && !c.admin, '', 'menupartita', 'pausa, salta', 'telecomando pausa'],
-  ['😂', 'SCHERZI E FRASI', c => c.cat === 'divertimento' && !GESTO.test(c.desc) && !PERC.test(c.desc), '', 'menuscherzi', 'insulti e risate', 'divertimento frasi'],
-  ['🎬', 'LE VOSTRE FACCE SI MUOVONO', c => c.cat === 'divertimento' && GESTO.test(c.desc), '', 'menufacce', 'video con le facce', 'gesti'],
-  ['📊', 'QUANTO SEI… E TOP 5', c => c.cat === 'divertimento' && PERC.test(c.desc), '', 'menuquanto', 'quanto sei…', 'percentuali'],
-  ['📰', 'IL GRUPPO RACCONTATO', gioco(n => RACCONTA.has(n)), '', 'menustorie', 'giornale, film', 'racconti giornale ricordi'],
-  ['💍', 'COPPIE E CLAN', c => c.cat === 'relazioni', '', 'menucoppie', 'nozze e clan', 'amore relazioni'],
-  ['🤝', 'CONOSCERSI E USCIRE', c => c.cat === 'community', '', 'menuuscite', 'amici e uscite', 'conoscersi amici'],
-  ['💎', 'GEMME E LAVORO', c => c.cat === 'soldi' && !DURANTE.has(c.nome) && !CASINO.has(c.nome) && !CAMPAGNA.has(c.nome), '', 'menusoldi', 'lavoro e banca', 'gemme banca lavoro'],
-  ['🚜', 'CUCINA, ORTO E FATTORIA', c => CAMPAGNA.has(c.nome), '', 'menufattoria', 'cucina e animali', 'cucina orto animali ricette'],
-  ['🎰', 'CASINÒ', c => CASINO.has(c.nome) && c.cat === 'soldi', '', 'menucasino', 'slot e poker', 'casino scommesse'],
-  ['🏆', 'CLASSIFICHE', c => c.cat === 'classifiche', '', 'menuclassifiche', 'chi è primo', 'podio'],
-  ['🧠', 'INTELLIGENZA ARTIFICIALE', c => c.cat === 'ia', '', 'menuai', 'chiedi a me', 'ia'],
-  ['✨', 'STICKER', c => c.cat === 'sticker', '', 'menusticker', 'crea sticker', 'adesivi'],
-  ['🖼️', 'EFFETTI FOTO E SCRITTE', c => c.cat === 'effetti' && !VOCE.test(c.desc), '', 'menufoto', 'effetti foto', 'effetti immagini'],
-  ['🎙️', 'EFFETTI VOCE', c => c.cat === 'effetti' && VOCE.test(c.desc), '', 'menuvoce', 'cambia i vocali', 'audio vocali'],
-  ['🎵', 'MUSICA', c => c.cat === 'musica', '', 'menumusica', 'canzoni', 'canzoni'],
-  ['🧰', 'UTILITÀ', c => c.cat === 'utilita', '', 'menuutili', 'meteo, partite', 'utilita strumenti'],
-  ['👥', 'GRUPPO', c => c.cat === 'gruppo', '', 'menugruppo', 'regole, link', 'regole'],
-  ['🛡️', 'ADMIN', c => c.cat === 'admin', 'vip', 'menuadmin', 'gestire', 'menuadm admin'],
-  ['🔐', 'PROTEZIONI', c => c.cat === 'protezioni', 'vip', 'menuprotezioni', 'antilink e altro', 'antilink sicurezza'],
-  ['👑', 'SOLO TUOI', c => c.cat === 'proprietario', 'owner', 'menuowner', 'solo tuoi', 'proprietario'],
-]
+export const GRUPPI = MENU.map(x => [x.e, x.t, c => menuDi(c) === x.cmd, x.vede, x.cmd, x.breve, x.altri])
+const VECCHI = { menuadmin: ['menuadm', 'admin'], menuai: ['menuia'], menufattoria: ['menucucina'], menurompicapo: ['menurompicapi'], menusoldi: ['menulavoro', 'menunegozio'], menugare: ['menusfide'], menupremi: ['menumissioni'], menuutili: ['menucerca'] }
 /* le famiglie: nome, simbolo, quante parti, parola che la apre */
-export const FAMIGLIE = [['GIOCARE', '🎮', 8, 'giocare'], ['RIDERE', '😂', 4, 'ridere'], ['PERSONE E GEMME', '💎', 6, 'persone'], ['CREARE E CHIEDERE', '🎨', 6, 'creare'], ['GRUPPO', '👥', 4, 'gestione']]
-/* le parti lunghe divise in blocchetti */
-const DENTRO = {
-  menuserate: [['Conoscersi', nomi('giro nonhomai quantomiconosci intervistadoppia chidivoi accoppiata trovate albuio lasciabuio segnalabuio bluff preferisci interrogatorio cincin stasera arrostiscimi')], ['Obbligo o verità', nomi('bottiglia obbligo verita piccante')], ['Si vota e si crea', nomi('tierlist processo cacciafoto completa rap re pentolone sequestro bingochat')], ['Fortuna e altro', null]],
-  menusoldi: [['Premi da prendere', nomi('paghetta oraria settimanale mensile annuale regalounico premio missioni obiettivi')], ['Guadagnare', nomi('lavoro miniera pesca elemosina impresa incassa assumi licenzia')], ['Banca', nomi('portafoglio banca deposita preleva autodeposito estratto iban vincolo salvadanaio miglioraconto fondo prestito ripaga')], ['Tra di voi', nomi('bonifico regala busta presta salda debiti condona sollecita cercoprestito affidabilita')], ['Rubare', nomi('crimine ruba scassina colpo arresta cauzione antifurto taglia cattura')], ['Comprare', null]],
-  menuutili: [['Tempo e date', nomi('meteo orario oranelmondo calendario festivita giornonascita faselunare tramonto timer pomodoro turni')], ['Conti', nomi('calcola tabelline converti cambio sconto romano calorie quotazioni')], ['Cercare', nomi('wiki significato paese libro infofilm telefilm notizie terremoti mappe')], ['Sport e giochi', nomi('partite classificacalcio f1 giochigratis')], ['Link, foto e codici', nomi('accorcia espandi controllalink screenshot qr leggiqr codiceabarre pdf pic password')], ['Scrivere', nomi('stile simboli spoiler morse braille binario codifica cifra decifra leet voce contaparole')], ['Altro', null]],
-  menufoto: [['Con la tua scritta', nomi('saggio post timbro effetto quaderno titolofoto')], ['Video', nomi('boomerang comprimi mutovideo videotondo togif')], ['Scherzi con la foto', nomi('allargata arcobaleno bocciato promosso brucia carcere cartellone cellulare cuoricini eliminato ricercato tesserainnamorato tifoso vetrorotto')], ['Effetti', null]],
-  menuadmin: [['Persone', nomi('kick ban unban aggiungi promuovi retrocedi tempadmin warn unwarn listawarn muta smuta listamuti inattivi nonadmin mod nuovoruolo togliruolo autoruolo ruolireazione candidature')], ['Messaggi e tag', nomi('tagall hidetag elimina clear fissa defissa programma impara cronologia giveaway autoreazioni stickercomando statogruppo')], ['Il gruppo', nomi('aperto chiuso notte slowmode nuovolink nomegruppo fotogruppo setregole setbenvenuto setaddio provabenvenuto provaaddio richieste effimeri bloccainfo cittagruppo configura regoleadmin sempreaperto spengo riapro')], ['Bot e giochi', null]],
-  menuowner: [['Far parlare il bot', nomi('chiamagruppo scherzi scherzo chitagga autoadmin scrivi regia invisibile soprannome annuncio ognigiorno community')], ['Giochi e gemme', nomi('infinito vinco dritte trucchi dimmitutto addmoney credito')], ['Accendere e aggiornare', nomi('aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda diagnosi errori connessione')], ['Sapere tutto', nomi('gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni richiestebot avvisami storie movimenti')], ['Altro', null]],
-}
+export const FAMIGLIE = [['GIOCARE', '🎮', 'giocare'], ['RIDERE', '😂', 'ridere'], ['IL GRUPPO RACCONTATO', '📰', 'racconta'], ['PERSONE', '🤝', 'persone'], ['GEMME', '💎', 'gemme'], ['CREARE E CHIEDERE', '🎨', 'creare'], ['COSE UTILI', '🧰', 'utili'], ['GRUPPO', '👥', 'gestione'], ['SOLO TUOI', '👑', 'tuoi']].map(([t, e, k]) => [t, e, MENU.filter(x => x.fam === k).length, k])
 export const SCORCIATOIE = new Set([...GRUPPI.map(g => g[4]), 'menugiochi', 'funzionitotali']), SEGRETI = new Set(['trucchi', 'vinco', 'dritte', 'chiaveia'])
 export default bot => {
   const P = () => bot.cfg.prefisso, I = { cat: 'gruppo' }, aperti = new Map()
@@ -133,17 +167,17 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
   /* una parte spiegata: ogni comando con cosa fa */
   const dettaglio = (m, i) => {
     const g = gruppi(m)[i]; if (!g) return null; aperti.set(m.chat + m.chi, { t: Date.now(), n: -1, testo: true }); const l = [...g.l].sort((a, b) => peso(a) - peso(b) || a.nome.localeCompare(b.nome, 'it')), riga = c => `▸ *${P()}${c.nome}*  ${taglia(c.desc.replace(/, con le vostre facce che si muovono$/, ''), 110)}`
-    const visti = new Set(), pezzi = DENTRO[g.cmd]?.map(([t, s]) => { const p = l.filter(c => !visti.has(c) && (!s || s.has(c.nome))); p.forEach(c => visti.add(c)); return p.length ? `*${t}*\n${p.map(riga).join('\n')}` : '' }).filter(Boolean).join('\n\n')
-    const t = `${g.e} *${g.t}*\n${l.length} comandi · *0* per tornare\n\n${pezzi || l.map(riga).join('\n')}\n\n💡 Come si usa uno: *${P()}aiuto ${l[0].nome}*`; bot.menuVisto = t; return m.rispondi(t)
+    const t = `${g.e} *${g.t}*\n${l.length} comandi · *0* per tornare\n\n${l.map(riga).join('\n')}\n\n💡 Come si usa uno: *${P()}aiuto ${l[0].nome}*`; bot.menuVisto = t; return m.rispondi(t)
   }
   /* una famiglia: i suoi comandi piccoli, ognuno apre i suoi */
   const famiglia = async (m, q) => {
     const f = famiglie(gruppi(m)).find(f => f.apre === q); if (!f) return null; aperti.set(m.chat + m.chi, { t: Date.now(), n: -1, testo: true })
     const t = `${f.e} *${f.t}*\nScrivine uno e vedi tutti i suoi comandi.\n\n${f.l.map(x => `${x.e} *${P()}${x.cmd}*\n     ${x.breve} · ${x.l.length} comandi`).join('\n')}\n\n*0* per tornare`; bot.menuVisto = t
-    const l = f.l.map(x => ({ fa: x.cmd, t: `${x.e} ${x.cmd === 'menuai' ? 'IA' : x.cmd === 'menucasino' ? 'Casinò' : x.cmd.slice(4).replace(/^./, c => c.toUpperCase())}` }))
+    const l = f.l.map(x => ({ fa: x.cmd, t: `${x.e} ${x.cmd === 'menuai' ? 'IA' : x.t.length <= 20 ? x.t[0] + x.t.slice(1).toLowerCase() : x.cmd.slice(4).replace(/^./, c => c.toUpperCase())}` }))
     /* il testo dentro ai tasti solo quando si sa che si vedono: qualcuno ne ha già toccato uno */
-    if (bot.db.leggi('sistema', 'tasti')?.visti && await bot.tasti(m.chat, t, l, m)) return true
-    await m.rispondi(t); if (!bot.db.leggi('sistema', 'tasti')?.visti) await bot.tasti(m.chat, '👇 *Oppure tocca*', l, m); return true
+    const altri = async () => { for (let k = 10; k < l.length; k += 10) await bot.tasti(m.chat, '👇 *E ancora*', l.slice(k, k + 10), m) }
+    if (bot.db.leggi('sistema', 'tasti')?.visti && await bot.tasti(m.chat, t, l, m)) { await altri(); return true }
+    await m.rispondi(t); if (!bot.db.leggi('sistema', 'tasti')?.visti && await bot.tasti(m.chat, '👇 *Oppure tocca*', l, m)) await altri(); return true
   }
   /* ---------- la casa del menu: l'occhio che gira e sotto le parti numerate. Righe corte: su nessun telefono una parola va a capo a metà ---------- */
   const casa = async m => {
@@ -163,7 +197,7 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
   bot.cmd(['mioinstagram', 'instagramcapo'], { cat: 'proprietario', owner: 1, desc: 'Il tuo Instagram nel menu e nella presentazione. Per toglierlo: off', uso: 'ceschino5_' }, m => { const x = String(m.arg[0] || '').replace(/^.*instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, ''); if (!x) return m.rispondi(`📸 Adesso mostro *${bot.cfg.instagram || 'niente'}*.\nPer cambiarlo: *${P()}mioinstagram nome*`); if (!/^(off|[\w.]{1,30})$/i.test(x)) stop('Scrivi solo il nome, per esempio *ceschino5_*'); bot.cfg.instagram = /^off$/i.test(x) ? '' : x; bot.salvaCfg(); return m.rispondi(bot.cfg.instagram ? `📸 Fatto: instagram.com/${x}` : '📸 Tolto.') })
   bot.cmd(['sfide', 'chefaccio', 'cosafaccio'], { ...I, pausa: 3, desc: 'Tre cose da fare subito, scelte per te: scrivi il numero e parte' }, m => { aperti.delete(m.chat + m.chi); return bot.manifesto(m) })
   const cercaGruppo = (m, q) => { const g = gruppi(m); if (/^\d{1,2}$/.test(q)) return g[q - 1] ? q - 1 : -1; const net = x => pulisci(x).replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim(), s = net(q).replace(/^(?:dei|degli|delle|del|della|di|su|gli|i|le|la|il) /, ''), w = g.map(x => [x.cmd.slice(4), ...net(x.altri).split(' '), ...net(x.t).split(' ').filter(y => y.length > 3)]), k = g.findIndex((x, i) => x.cmd === s || w[i][0] === s || net(x.t) === s); if (k >= 0) return k; const e = w.findIndex(l => l.includes(s)); if (e >= 0) return e; const c = g.findIndex(x => x.l.some(c => c.cat === s)); if (c >= 0) return c; return s.length > 2 ? w.findIndex(l => l.some(y => y.startsWith(s) || y.length > 4 && distanza(y, s) < 2)) : -1 }
-  const cercaFamiglia = q => ({ giocare: 'giocare', giochi: 'giocare', gioco: 'giocare', ridere: 'ridere', persone: 'persone', creare: 'creare', gestione: 'gestione' })[q]
+  const cercaFamiglia = q => ({ giocare: 'giocare', giochi: 'giocare', gioco: 'giocare', ridere: 'ridere', racconta: 'racconta', persone: 'persone', gemme: 'gemme', creare: 'creare', utili: 'utili', utilita: 'utili', gestione: 'gestione', tuoi: 'tuoi' })[q]
   bot.ogniMessaggio(m => { if (m.cont && bot.toccato(m.cont) && !TA().visti) { TA().visti = Date.now(); bot.db.tocca('sistema', 'tasti') } }, true)
   bot.ogniMessaggio(async m => { /* «menuhorror» vale anche senza punto */
     const t = m.testo.trim().toLowerCase(); if (!/^menu[a-z]{2,14}$/.test(t) || m.gruppo && m.c.on.modoadmin && !m.vip) return; const i = gruppi(m).findIndex(g => g.cmd === t); if (i < 0) return; await dettaglio(m, i); return false
@@ -187,7 +221,7 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
   })
   const spiega = (m, c) => m.rispondi(`📖 *${P()}${c.nome}*\n\n${c.desc}\n${c.uso ? `\n✍️ Esempio: *${P()}${c.nome} ${c.uso}*` : ''}${c.alias.length ? `\n🔁 Vale anche: ${c.alias.map(a => P() + a).join(', ')}` : ''}${c.owner ? '\n👑 Solo proprietario' : c.admin ? '\n🛡️ Solo admin' : ''}${c.privato ? '\n🤫 Si usa in privato' : ''}`)
   bot.cmd(['aiuto', 'come'], { ...I, desc: 'Spiega un comando', uso: 'quiz' }, m => { const c = bot.alias.get(pulisci(m.arg[0] || '').replace(/^\W+/, '')); if (!c || c.owner && !m.owner) stop(`Esempio: *${P()}aiuto quiz*`); return spiega(m, c) })
-  for (const g of GRUPPI) bot.cmd(g[4] === 'menuadmin' ? [g[4], 'menuadm', 'admin'] : g[4] === 'menuai' ? [g[4], 'menuia'] : g[4] === 'menufattoria' ? [g[4], 'menucucina'] : g[4] === 'menurompicapo' ? [g[4], 'menurompicapi'] : [g[4]], { ...I, desc: `Tutti i comandi: ${g[1].toLowerCase()}` }, m => { const i = gruppi(m).findIndex(x => x.cmd === g[4]); if (g[3] && !m[g[3]]) stop('🔒 Non è per te.'); if (i < 0) stop('Qui questa parte è spenta.'); return dettaglio(m, i) })
+  for (const g of GRUPPI) bot.cmd([g[4], ...(VECCHI[g[4]] || [])], { ...I, desc: `Tutti i comandi: ${g[1].toLowerCase()}` }, m => { const i = gruppi(m).findIndex(x => x.cmd === g[4]); if (g[3] && !m[g[3]]) stop('🔒 Non è per te.'); if (i < 0) stop('Qui questa parte è spenta.'); return dettaglio(m, i) })
   bot.cmd(['menugiochi'], { ...I, desc: 'I giochi divisi per tipo' }, m => famiglia(m, 'giocare'))
   /* ---------- i tasti da toccare ---------- */
   const TA = () => bot.db.doc('sistema', 'tasti', {}); let fermi = 0
