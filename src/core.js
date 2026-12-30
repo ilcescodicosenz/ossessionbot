@@ -323,7 +323,7 @@ export class Bot {
       const P = this.cfg.prefisso
       if (!this.inviati.has(k.id)) for (const f of this.ascolta) try { if (await f(m) === false) return } catch (e) { if (e instanceof ErroreUtente) throw e; /* un pezzo rotto non deve zittire gli altri */ if (/fetch failed|ENOTFOUND|ECONN|ETIMEDOUT|EAI_AGAIN|timeout|aborted/i.test(`${e?.name} ${e?.message} ${e?.cause?.code}`)) this.log('rete', 'messaggio: ' + e.message); else this.guasto('messaggio', e) }
       if (vecchio && m.testo.startsWith(P) && !raw.isGroupStatus) this.persoPerRete?.(m)
-      if (vecchio || raw.isGroupStatus) return
+      if (vecchio || raw.isGroupStatus || k.fromMe && this.inviati.has(k.id)) return // le frasi che manda il bot non sono mai ordini: quelle scritte a mano dal suo telefono sì
       if (m.testo.startsWith(P) && m.testo.length > P.length) return await this.esegui(m)
     } catch (e) { await this.rispondiErrore(m, e, 'messaggio') }
   }
