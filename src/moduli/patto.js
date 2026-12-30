@@ -1,6 +1,7 @@
 // Le regole per chi è admin: di notte non si accetta nessuno, nessuno viene tolto senza il permesso del proprietario. Il bot le ricorda, avvisa i nuovi admin e le fa rispettare.
 import { stop } from '../core.js'
 import { tag, pulisci, taglia } from '../util.js'
+import { SINO } from './admin.js'
 export default bot => {
   const P = () => bot.cfg.prefisso, A = { cat: 'admin', gruppo: 1 }, D = c => c.patto ??= { ogni: 2, ora: '21:00', g: '' }, chiuso = chat => !!bot.gruppi.get(chat)?.joinApprovalMode
   /** il gruppo è del proprietario? L'ha creato lui, o è quello di Cosenza e Rende. Negli altri comanda chi ci comanda già */
@@ -9,7 +10,7 @@ export default bot => {
   bot.pattoAttivo = chat => { if (bot.bacheca(chat)) return false; const c = bot.chat(chat); return !c.spento && (c.patto?.on ?? bot.suo(chat)) }
   const capo = chat => bot.membri(chat).filter(i => bot.isOwner(i) && !bot.isIo(i)).sort((a, b) => bot.cfg.proprietari.indexOf(bot.numero(a)) - bot.cfg.proprietari.indexOf(bot.numero(b)))[0], nomeCapo = chat => { const i = capo(chat); return i ? tag(i) : `*${bot.cfg.creatore || 'il proprietario'}*` }
   const staff = chat => bot.admin(chat).filter(i => !bot.isIo(i) && !bot.isOwner(i))
-  const testo = chat => `🛡️ *REGOLE PER GLI ADMIN*\n\n*1. Di notte non si accetta nessuno.*\nDi giorno si entra liberamente. La sera, quando il bot si spegne, per entrare serve l’approvazione: *le richieste non si toccano*. Se entra qualcuno che spamma, a bot spento nessuno lo ferma. Le guarda ${nomeCapo(chat)} il giorno dopo.\n\n*2. Nessuno toglie nessuno senza il permesso di ${nomeCapo(chat)}.*\nPrima lo si tagga qui e si spiega il perché. Decide lui.\n\n*3. Chi spamma link lo toglie il bot.*\nNon serve che lo faccia un admin.\n\n*4. Il gruppo non si chiude mai.*\nNiente «solo gli amministratori possono scrivere», nemmeno di notte: devono poter scrivere tutti. Se qualcuno lo chiude, il bot lo riapre.\n\nValgono per tutti gli admin, vecchi e nuovi.`
+  const testo = chat => `🛡️ *REGOLE PER GLI ADMIN*\n\n*1. Di notte non si accetta nessuno.*\nDi giorno si entra liberamente. La sera, quando il bot si spegne, per entrare serve l’approvazione: *le richieste non si toccano*. Se entra qualcuno che spamma, a bot spento nessuno lo ferma. Le guarda ${nomeCapo(chat)} il giorno dopo.\n\n*2. Nessuno toglie nessuno senza il permesso di ${nomeCapo(chat)}.*\nPrima lo si tagga qui e si spiega il perché. Decide lui.\n\n*3. Chi spamma link lo toglie il bot.*\nNon serve che lo faccia un admin.\n\n*4. Il gruppo non si chiude mai.*\nNiente «solo gli amministratori possono scrivere», nemmeno di notte: devono poter scrivere tutti. Se qualcuno lo chiude, il bot lo riapre. Può farlo solo ${nomeCapo(chat)}.\n\nValgono per tutti gli admin, vecchi e nuovi.`
   const ricorda = (chat, nuovi) => { const c = capo(chat), l = nuovi || staff(chat); return bot.manda(chat, `${testo(chat)}\n\n${nuovi ? `👑 Benvenuto tra gli admin: ${nuovi.map(tag).join(' ')}` : l.map(tag).join(' ')}`.trim(), { menziona: [...new Set([...(c ? [c] : []), ...l])], auto: true }) }
 
   bot.cmd(['regoleadmin', 'regolestaff'], { ...A, admin: 1, pausa: 20, desc: 'Le regole per gli admin, ricordate ogni tot giorni', uso: 'ogni 2 21:00 (oppure off)' }, async m => {
@@ -27,7 +28,7 @@ export default bot => {
   const colpa = new Map(), prova = new Map(), detto = new Map()
   bot.sempreAperto = chat => !bot.bacheca(chat) && !bot.chat(chat).spento && (bot.chat(chat).patto?.aperto ?? bot.pattoAttivo(chat))
   /** chi l'ha chiuso, se WhatsApp lo dice; poi si riapre dopo pochi secondi */
-  bot.vistoChiuso = (chat, da) => { if (da) colpa.set(chat, bot.id(da)); setTimeout(() => bot.riapriGruppo(chat).catch(e => bot.guasto('riapertura', e)), bot.attesaApri ?? 4000).unref?.() }
+  bot.vistoChiuso = (chat, da) => { if (da) colpa.set(chat, bot.id(da)); /* se l'ha chiuso il proprietario a mano, o dal telefono del bot, resta chiuso */ if (da && (bot.isOwner(da) || bot.isIo(da))) { const c = bot.chat(chat); if (!((c.chiusoFino || 0) > Date.now())) { c.chiusoFino = SINO; bot.db.tocca('chat', chat) } return } setTimeout(() => bot.riapriGruppo(chat).catch(e => bot.guasto('riapertura', e)), bot.attesaApri ?? 4000).unref?.() }
   bot.riapriGruppo = async chat => {
     const g = bot.gruppi.get(chat), c = bot.chat(chat), ora = Date.now(); if (!g?.announce || !bot.sempreAperto(chat) || (c.chiusoFino || 0) > ora || (prova.get(chat) || 0) > ora) return false; const a = colpa.get(chat); prova.set(chat, ora + 3e4)
     if (!bot.ioAdmin(chat)) { const l = bot.oraLocale(), d = D(c); if (d.avvisoChiuso !== l.giorno && l.h >= 8) { d.avvisoChiuso = l.giorno; bot.db.tocca('chat', chat); await bot.avvisaOwner(`🔒 *${g.subject}* è chiuso: scrivono solo gli admin. Io non sono admin e non posso riaprirlo.\nFammi admin, oppure aprilo tu dalle impostazioni del gruppo.`) } return false }
