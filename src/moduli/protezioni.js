@@ -7,8 +7,14 @@ const LINK = {
   antitiktok: /(?:\b|\.)tiktok\.com\//i,
   antiinsta: /(?:instagram\.com|instagr\.am|ig\.me)\//i,
   antitelegram: /(?:\bt\.me|telegram\.me|telegram\.dog)\//i,
+  antiyoutube: /(?:youtube\.com|youtu\.be)\//i,
+  antifacebook: /(?:facebook\.com|fb\.(?:com|me|watch))\//i,
+  antitwitter: /(?:\btwitter\.com|(?:^|[\s/.])x\.com)\//i,
+  antidiscord: /(?:discord\.gg|discord(?:app)?\.com\/invite)\//i,
+  antitwitch: /twitch\.tv\//i,
   antilinktutti: /(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]{2,}\.(?:com|it|net|org|me|gg|io|app|link|shop|xyz|online|site|info|ly|tv|eu)(?:\/\S*)?(?=\s|$)/i,
 }
+const VOLGARI = / (?:cazz\w*|coglion\w*|stronz\w*|vaffan\w*|affanculo|fanculo|fancul\w*|puttan\w*|troi[ae]|zoccol[ae]|merd[ae]\w*|minchi\w*|figli[oa] di puttana|bastard[oaie]|porco d+io|dio cane|dio porco|porca madonna|froci[oa]?|ricchion[ei]|pompin\w*|rottincul\w*|testa di cazzo) /
 const TIPI = { antiaudio: 'audioMessage', antisticker: 'stickerMessage', antifoto: 'imageMessage', antivideo: 'videoMessage', antifile: 'documentMessage' }
 // toglie i trucchi per nascondere i link: caratteri invisibili, spazi attorno ai punti, "punto"
 const smaschera = t => t.normalize('NFKC').replace(/[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g, '')
@@ -49,8 +55,9 @@ export default bot => {
     }
     const url = [m.cont?.extendedTextMessage?.matchedText, m.cont?.groupInviteMessage && 'chat.whatsapp.com/invite/xxxxxxxxxxxx'].filter(Boolean).join(' ')
     if (on.antiadulti && ADULTI.test(t + ' ' + url)) return 'link a siti per adulti'
-    if (!m.c.esenti?.includes(m.chi)) for (const k of ['antilink', 'antitiktok', 'antiinsta', 'antitelegram', 'antilinktutti'])
-      if (on[k] && (LINK[k].test(t + ' ' + url) || k !== 'antilinktutti' && LINK[k].test(strizza(t)))) return { antilink: 'link di un altro gruppo', antitiktok: 'link TikTok', antiinsta: 'link Instagram', antitelegram: 'link Telegram', antilinktutti: 'i link non sono ammessi' }[k]
+    if (!m.c.esenti?.includes(m.chi)) for (const k of ['antilink', 'antitiktok', 'antiinsta', 'antitelegram', 'antiyoutube', 'antifacebook', 'antitwitter', 'antidiscord', 'antitwitch', 'antilinktutti'])
+      if (on[k] && (LINK[k].test(t + ' ' + url) || k !== 'antilinktutti' && LINK[k].test(strizza(t)))) return { antilink: 'link di un altro gruppo', antitiktok: 'link TikTok', antiinsta: 'link Instagram', antitelegram: 'link Telegram', antilinktutti: 'i link non sono ammessi' }[k] || 'link ' + { antiyoutube: 'YouTube', antifacebook: 'Facebook', antitwitter: 'di X', antidiscord: 'Discord', antitwitch: 'Twitch' }[k]
+    if (on.antiparolacce && VOLGARI.test(' ' + pulisci(t).replace(/[0@1!34$5]/g, c => ({ 4: 'a', 0: 'o', '@': 'a', 1: 'i', '!': 'i', 3: 'e', $: 's', 5: 's' })[c]).replace(/[^a-z]+/g, ' ').replace(/([a-z])\1{2,}/g, '$1$1') + ' ')) return 'parolaccia'
     if (on.antiparole && m.c.parole.length) { const p = ' ' + pulisci(t).replace(/[^a-z0-9]+/g, ' ') + ' '; if (m.c.parole.some(x => p.includes(' ' + x + ' '))) return 'parola vietata' }
     if (on.antitagall && (m.tuttiTaggati || m.citati.length > 15)) return 'troppi tag insieme'
     if (on.antibot && /^(BAE5|3EB0(?=.{0,14}$)|B24E|FELZ|NEK0|SUKI)/.test(m.raw.key.id || '') && !m.raw.key.fromMe) return 'altro bot'

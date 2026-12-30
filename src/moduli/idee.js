@@ -1,4 +1,4 @@
-// Idee nate guardando gli altri bot, rifatte a modo nostro: blocchi, sogni, smorfia, telefono senza fili, sticker che comandano, moderatori.
+// Blocchi, sogni, smorfia, telefono senza fili, sticker che comandano, moderatori.
 import { stop } from '../core.js'
 import { BRUTTE } from '../giudizio.js'
 import { DELICATO } from './animatore.js'

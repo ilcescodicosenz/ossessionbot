@@ -1,4 +1,4 @@
-// Idee prese dagli ultimi bot guardati: comandi bloccabili, statistiche, giochi gratis, sticker parlanti, reazioni a sorpresa.
+// Comandi bloccabili, statistiche, giochi gratis, sticker parlanti, reazioni a sorpresa.
 import { stop } from '../core.js'
 import { tag, tra, caso, scegli, num, pulisci, taglia, distanza, durata, barra } from '../util.js'
 const SONDAGGI = 'Una cosa che non può mancare in frigo|Un motivo per arrivare in ritardo|Una cosa che si perde sempre|Un cibo calabrese|Una scusa per non uscire|Una cosa che si fa in spiaggia|Un regalo che non vuole nessuno|Una cosa che fanno tutte le nonne'.split('|')

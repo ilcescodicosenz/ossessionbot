@@ -1,4 +1,4 @@
-// Idee viste in giro e rifatte da capo a modo nostro: cercaparole, guerre tra clan, palestre delle bestie, mercato delle carte, premi della settimana, limite ai comandi, video tondi e quotazioni.
+// Cercaparole, guerre tra clan, palestre delle bestie, mercato delle carte, premi della settimana, limite ai comandi, video tondi e quotazioni.
 import { stop } from '../core.js'
 import { tag, tra, caso, scegli, mescola, num, durata, pulisci, taglia, barra } from '../util.js'
 import { ffmpeg } from './strumenti.js'

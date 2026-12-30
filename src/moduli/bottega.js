@@ -1,4 +1,4 @@
-// Idee viste nei bot italiani (333, Elixir, ChatUnity, Varebot, Karma), rifatte da zero: permessi su misura, scadenza del gruppo, vero o falso, lettura del pensiero, cartellone, telefono vecchio e altro.
+// Permessi su misura, scadenza del gruppo, vero o falso, lettura del pensiero, cartellone, telefono vecchio e altro.
 import { createHash } from 'node:crypto'
 import { stop } from '../core.js'
 import { tag, scegli, num, durata, pulisci, taglia, barra } from '../util.js'

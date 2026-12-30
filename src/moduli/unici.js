@@ -1,4 +1,4 @@
-// Le cose che gli altri bot non hanno: il giornale del gruppo, il tuo riassunto, la conquista delle zone, il boss, la spia.
+// Il giornale del gruppo, il tuo riassunto, la conquista delle zone, il boss, la spia.
 import { CITTA } from '../domande.js'
 import { stop } from '../core.js'
 import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, durata, leggiDurata, istante, quando, vuole } from '../util.js'

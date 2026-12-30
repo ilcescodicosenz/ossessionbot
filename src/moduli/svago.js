@@ -1,4 +1,4 @@
-// I comandi che negli altri bot c'erano e qui mancavano: film dalla trama, calciatore misterioso, chimica, serpente, sticker automatici, timer, quaderno, foto di un sito e scorciatoie.
+// Film dalla trama, calciatore misterioso, chimica, serpente, sticker automatici, timer, quaderno, foto di un sito e scorciatoie.
 import { createHash } from 'node:crypto'
 import { stop } from '../core.js'
 import { tag, tra, caso, scegli, num, durata, pulisci, taglia, barra, distanza } from '../util.js'
@@ -25,10 +25,10 @@ export default bot => {
     if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.'); const x = uno(m.chat, chiave, lista), vera = x[0], aiuti = x.slice(1), T = bot.attesaIndizi ?? 25; let k = 0, orologio
     const chiudi = () => { clearInterval(orologio); g.via() }, g = bot.gara(m, T * (aiuti.length + 1), () => { chiudi(); return bot.manda(m.chat, `⌛ Tempo finito. Era *${vera}*.`) }), premio = () => [300, 200, 120][Math.min(k, 2)]; g.nome = nomi[0]; bot.dritta?.(m.chat, titolo, `*${vera}*`)
     orologio = setInterval(() => { if (!g.vivo()) return clearInterval(orologio); if (k >= aiuti.length - 1) return; k++; bot.manda(m.chat, `${emo} *Altro indizio:* ${aiuti[k]}\nAdesso vale *${premio()}* ${d}`, { auto: true }).catch(() => { }) }, T * 1000); orologio.unref?.()
-    g.testo = async (y, t) => { const ok = giusta(t, vera) || chiave === 'calciatori' && giusta(t, vera.split(' ').at(-1)); if (!ok || !g.vivo()) return; const n = premio(); chiudi(); y.u.soldi += n; y.u.xp += 20; salva(y.chi); await bot.emetti('vittoria', y); await y.rispondi(`✅ *${vera}!* +${n} ${d}`) }
+    g.testo = async (y, t) => { const ok = giusta(t, vera) || ['calciatori', 'personaggi'].includes(chiave) && giusta(t, vera.split(' ').at(-1)); if (!ok || !g.vivo()) return; const n = premio(); chiudi(); y.u.soldi += n; y.u.xp += 20; salva(y.chi); await bot.emetti('vittoria', y); await y.rispondi(`✅ *${vera}!* +${n} ${d}`) }
     return m.scrivi(`${emo} *${titolo.toUpperCase()}*\n${cosa}\n\n${aiuti[0]}\n\nChi risponde subito prende *300* ${d}. Ogni ${T} secondi do un aiuto, ma vale meno.`)
   })
-  indizi(['indovinafilm', 'trama'], 'Che film è?', 'Ti racconto la trama, tu dici il titolo del film', 'trame', FILM, '🎬', 'Scrivete il titolo.')
+  bot.indizi = indizi; indizi(['indovinafilm', 'trama'], 'Che film è?', 'Ti racconto la trama, tu dici il titolo del film', 'trame', FILM, '🎬', 'Scrivete il titolo.')
   indizi(['calciatore', 'indovinacalciatore'], 'Calciatore misterioso', 'Tre indizi per indovinare il calciatore', 'calciatori', CALCIATORI, '⚽', 'Chi è?')
   bot.cmd(['chimica', 'elemento', 'elementi'], { ...G, pausa: 5, desc: 'Dal simbolo all’elemento: vince chi risponde per primo' }, m => { if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.'); const [s, n] = uno(m.chat, 'elementi', ELEMENTI), g = bot.gara(m, 30, () => { g.via(); return bot.manda(m.chat, `⌛ *${s}* è *${n}*.`) }); g.nome = 'chimica'; bot.dritta?.(m.chat, 'Chimica', `*${n}*`); g.testo = async (x, t) => { if (!(pulisci(t) === pulisci(n) || n.length > 5 && distanza(pulisci(t), pulisci(n)) <= 1) || !g.vivo()) return; g.via(); x.u.soldi += 120; x.u.xp += 15; salva(x.chi); await bot.emetti('vittoria', x); await x.rispondi(`✅ *${n}!* +120 ${d}`) }; return m.scrivi(`🧪 *CHIMICA*\nChe elemento è *${s}*?\n\n⏱️ 30 secondi`) })
 

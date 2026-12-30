@@ -1,4 +1,4 @@
-// Giochi visti nei bot spagnoli, brasiliani, indonesiani e di Discord, rifatti da zero: dadi zombie, numero a memoria, spegni le luci, pentolone, sequestro, elemosina, premio dell'ora, braille e codici.
+// Giochi di compagnia: dadi zombie, numero a memoria, spegni le luci, pentolone, sequestro, elemosina, premio dell'ora, braille e codici.
 import { stop } from '../core.js'
 import { tag, tra, caso, scegli, mescola, num, durata, pulisci, taglia, barra } from '../util.js'
 /* sei verdi, quattro gialli, tre rossi: più è rosso e più spara */
@@ -7,7 +7,7 @@ const PIATTI = ['Zuppa del pentimento', 'Sformato della suocera', 'Pasta del cor
 const LIMOSINA = [['Una signora ti dà gli spicci e un santino', 40, 90], ['Un turista ti scambia per un’attrazione e ti fotografa', 60, 120], ['Tua nonna ti vede. Ti dà i soldi, ma pure la ramanzina', 80, 150], ['Ti danno un buono per un caffè. Lo rivendi', 20, 50], ['Passa un altro bot e ti guarda con pena', 0, 0], ['Ti lanciano una moneta. Rotola nel tombino', 0, 0]]
 const PUNTI = 'a⠁b⠃c⠉d⠙e⠑f⠋g⠛h⠓i⠊j⠚k⠅l⠇m⠍n⠝o⠕p⠏q⠟r⠗s⠎t⠞u⠥v⠧w⠺x⠭y⠽z⠵', BR = Object.fromEntries([...PUNTI.matchAll(/([a-z])(.)/gu)].map(x => [x[1], x[2]])), RB = Object.fromEntries(Object.entries(BR).map(([a, b]) => [b, a]))
 export default bot => {
-  const P = () => bot.cfg.prefisso, d = '💎', G = { cat: 'giochi', gruppo: 1 }, salva = i => bot.db.tocca('utente', i), manda = (m, t, men = []) => bot.manda(m.chat, t, { menziona: men, auto: true }), dopo = (f, ms) => { const t = setTimeout(() => Promise.resolve(f()).catch(e => bot.guasto('stranieri', e)), ms); t.unref?.(); return t }
+  const P = () => bot.cfg.prefisso, d = '💎', G = { cat: 'giochi', gruppo: 1 }, salva = i => bot.db.tocca('utente', i), manda = (m, t, men = []) => bot.manda(m.chat, t, { menziona: men, auto: true }), dopo = (f, ms) => { const t = setTimeout(() => Promise.resolve(f()).catch(e => bot.guasto('combriccola', e)), ms); t.unref?.(); return t }
 
   /* ---------- dadi zombie: tiri finché hai coraggio ---------- */
   bot.cmd(['dadizombie', 'zombiedadi', 'cervelli'], { ...G, pausa: 20, desc: 'Dadi zombie: mangia 13 cervelli, ma con tre spari perdi tutto. Si gioca anche contro il bot' }, async m => {
