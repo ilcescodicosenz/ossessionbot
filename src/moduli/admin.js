@@ -76,7 +76,7 @@ export default bot => {
     if (ids.length) await bot.sock.groupRequestParticipantsUpdate(m.chat, ids, a === 'rifiuta' ? 'reject' : 'approve')
     await m.rispondi(`${a === 'rifiuta' ? '❌ Rifiutate' : '✅ Accettate'} ${ids.length} richieste.`)
   })
-  bot.su('richiesta', async r => { const c = bot.chat(r.id); bot.collega(r.participant, r.participantPn); if (!c.autoaccetta || r.action !== 'created' || !bot.ioAdmin(r.id)) return; const n = bot.numero(r.participant), i = bot.id(r.participant); if (n && c.prefissi.some(p => n.startsWith(p)) && !c.ban?.[i] && !bot.db.leggi('bandito', i)) await bot.sock.groupRequestParticipantsUpdate(r.id, [r.participant], 'approve') })
+  bot.su('richiesta', async r => { const c = bot.chat(r.id); bot.collega(r.participant, r.participantPn); if (!c.autoaccetta || c.blindato?.porta || r.action !== 'created' || !bot.ioAdmin(r.id)) return; const n = bot.numero(r.participant), i = bot.id(r.participant); if (n && c.prefissi.some(p => n.startsWith(p)) && !c.ban?.[i] && !bot.db.leggi('bandito', i)) await bot.sock.groupRequestParticipantsUpdate(r.id, [r.participant], 'approve') })
   bot.cmd(['programma', 'agenda'], { ...A, desc: 'Manda un messaggio più tardi, anche ogni giorno', uso: '18:30 testo (oppure: ogni 18:30 testo)' }, m => {
     const ogni = pulisci(m.arg[0]) === 'ogni', r = m.resto.replace(/^ogni\s+/i, ''), x = /^([01]?\d|2[0-3])[:.]([0-5]\d)\s+([\s\S]+)/.exec(r)
     const mie = bot.db.tutti('programma').filter(([, v]) => v.chat === m.chat)
