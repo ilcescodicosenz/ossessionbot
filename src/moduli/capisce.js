@@ -16,6 +16,7 @@ const G = 1, R = [
 ]
 const SALUTI = new Set('come storia amore odio bene grazie scusa basta allora ciao buongiorno buonanotte parola numero voce testo luogo mano fine carta stai mossa sfida regalo verita famiglia guarda leggi errore idea ultimo pace fuori animale vero cesco bravo bella bello'.split(' '))
 const NOIA = /\b(ci annoiamo|mi annoio|che noia|che facciamo|cosa facciamo|qualcosa da fare|proponi qualcosa|un gioco|a qualcosa|giochiamo|qualche gioco|un altro gioco)\b/, PROPOSTE = ['inedito', 'inedito', 'ombra', 'sfocato', 'villa', 'ruotamatta', 'navale', 'tombola', 'quiz', 'nonhomai', 'palio', 're', 'emojifilm', 'nomicosecitta', 'thriller', 'indagine', 'fazioni', 'minoranza', 'bottiglia', 'chidivoi', 'catena', 'riflessi']
+const GIOCHI_BOT = ['scacchi', 'dama', 'othello', 'navale'], CONTRO = /\b(?:partit\w*|gioc\w*|sfid\w*)\b.*\b(?:contro|con)(?: di)?(?: (?:te|il|l))?$|\b(?:ti sfido|sfidiamoci|sfidami)$/
 export default bot => {
   const P = () => bot.cfg.prefisso
   /** la frase, senza il nome del bot e i convenevoli; '' se non sta parlando con lui */
@@ -30,6 +31,8 @@ export default bot => {
       const x = re.exec(t); if (!x || serve && !chiede || !c(nome) || !m.gruppo && c(nome).gruppo) continue; const chi = m.citati.find(i => !bot.isIo(i)); if (arg === 'chi!' && !chi) continue; if (arg === 'misura') { if (!chi && !/\bsono\b/.test(t)) continue; return { cmd: nome, resto: x[1] + (chi ? ' @' + chi.split('@')[0] : '') } }
       return { cmd: nome, resto: arg === 1 ? (x[1] || '').replace(/\b(stasera|oggi|domani|adesso|subito)\b/g, '').trim() : arg === 'resto' ? t.slice(x.index).replace(/^.*?\b(film|serie)\b/, '$1') : /^chi/.test(arg || '') && chi ? '@' + chi.split('@')[0] : '' }
     }
+    /* «voglio fare una partita contro di te»: senza dire quale, sceglie tra quelli in cui gioca anche lui */
+    if (m.gruppo && CONTRO.test(t) && !GIOCHI_BOT.some(n => new RegExp(`\\b${n}\\b`).test(t))) return { scelte: GIOCHI_BOT.filter(c), testo: '😏 Contro di me? Accetto. A cosa? Rispondi col numero:' }
     if (m.gruppo && NOIA.test(t)) return { scelte: [...new Set(mescola(PROPOSTE.filter(c)))].slice(0, 4), testo: '🎲 Scegli tu, rispondi col numero:' }
     /* il nome preciso di un comando, anche scritto un po' male: «facciamo la staffetta» */
     if (!chiede) return null; const w = t.split(' ').filter(x => x.length > 4 && !/^(partir\w*|partita|parte|fammi|facciamo|gioco|vedere)$/.test(x)), l = []; for (const x of w) for (const [a, k] of bot.alias) { if (a.length < 5 || !c(k.nome) || !(['giochi', 'serate', 'unici', 'classifiche', 'community', 'utilita', 'effetti'].includes(k.cat) || capo && k.cat !== 'divertimento') || SALUTI.has(a) || !m.gruppo && k.gruppo) continue; const q = x === a ? 0 : a.length > 6 && distanza(x, a) === 1 ? 1 : 9; if (q < 9 && !l.some(y => y[1] === k.nome)) l.push([q, k.nome]) }
