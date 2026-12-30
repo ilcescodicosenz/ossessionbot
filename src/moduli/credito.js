@@ -87,7 +87,7 @@ export default bot => {
 
   /* ---------- la banca che fa da sola: «deposita» era il comando più scritto del bot ---------- */
   bot.cmd(['autodeposito', 'autobanca', 'depositoautomatico'], { ...S, desc: 'Le gemme vanno in banca da sole, senza scrivere ogni volta deposita', uso: 'on' }, m => { const a = pulisci(m.arg[0] || ''); if (!['on', 'off'].includes(a)) return m.rispondi(`🏦 Deposito automatico: *${m.u.autodep ? 'acceso' : 'spento'}*\n\nQuando in tasca superi 1.000 ${d}, il resto va in banca da solo. In tasca te ne lascio *500* per giocare.\nLa banca si tiene il 2%.\n\n*${P()}autodeposito on* · *${P()}autodeposito off*`); m.u.autodep = a === 'on' ? 1 : 0; salva(m.chi); return m.rispondi(a === 'on' ? `🏦 *Acceso.* Da adesso ci penso io: in tasca restano 500 ${d}, il resto va al sicuro.\nSe fai *${P()}preleva*, per mezz’ora non tocco niente.` : '🏦 Spento. Torni a depositare a mano, come i nostri nonni.') })
-  bot.ogniMessaggio(m => { const u = m.u; if (!u?.autodep || m.raw.key.fromMe || u.soldi <= 1000 || (u.depFermo || 0) > Date.now() || bot.infinito?.(m.chi) || m.gruppo && bot.partite.has(m.chat)) return; if (m.testo?.startsWith(P())) return; const q = u.soldi - 500, tassa = Math.ceil(q * .02); u.soldi = 500; u.banca += q - tassa; salva(m.chi) })
+  bot.ogniMessaggio(m => { const u = m.u; if (!u?.autodep || m.raw.key.fromMe || u.soldi <= 1000 || (u.depFermo || 0) > Date.now() || bot.infinito?.(m.chi) || m.gruppo && bot.partite.has(m.chat)) return; if (m.testo?.startsWith(P())) return; const q = u.soldi - 500, tassa = Math.ceil(q * .02); u.soldi = 500; u.banca += q - tassa; salva(m.chi) }, true)
 
   /* dopo ogni comando: rate dei debiti scaduti, prelievi, consigli */
   const esegui = bot.esegui.bind(bot); bot.esegui = async m => {
