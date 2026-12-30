@@ -30,12 +30,14 @@ export default bot => {
     return bot.manda(chat, `⚠️ ${tag(id)} avvertimento *${w.warn.length}/${c.maxwarn}*\n📝 ${motivo}`, { menziona: [id] })
   }
   const punisci = async (m, motivo) => {
+    /* chi pubblica nello stato del gruppo in chat non lascia traccia: va detto, se no sembra che il bot se lo sia inventato */
+    const dove = m.raw.isGroupStatus ? ', messo nello stato del gruppo: in chat non si vede' : ''
     bot.conta.bloccati++; bot.log('protezione', `${m.nome} in ${bot.gruppi.get(m.chat)?.subject || 'gruppo'}: ${motivo}`)
     await bot.cancella(m)
     /* chi è appena entrato e pubblicizza un altro gruppo è uno spammer: fuori subito, senza i tre avvertimenti */
-    if (motivo === 'link di un altro gruppo' && m.c.punizione !== 'elimina' && bot.pattoAttivo?.(m.chat) && Date.now() - (m.mb.entrato || 0) < 864e5) { const fatto = await bot.azione(m.chat, m.chi, 'remove', 'entrato/a per spammare link').then(() => true, () => false); if (fatto) return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link: tolto/a dal bot.`, { menziona: [m.chi] }) }
-    if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove', motivo).catch(() => { }); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}`, { menziona: [m.chi] }) }
-    if (m.c.punizione === 'warn') return bot.ammonisci(m.chat, m.chi, motivo)
+    if (motivo === 'link di un altro gruppo' && m.c.punizione !== 'elimina' && bot.pattoAttivo?.(m.chat) && Date.now() - (m.mb.entrato || 0) < 864e5) { const fatto = await bot.azione(m.chat, m.chi, 'remove', 'entrato/a per spammare link' + dove).then(() => true, () => false); if (fatto) return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link${dove}. Tolto/a dal bot.`, { menziona: [m.chi] }) }
+    if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove', motivo + dove).catch(() => { }); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}${dove}`, { menziona: [m.chi] }) }
+    if (m.c.punizione === 'warn') return bot.ammonisci(m.chat, m.chi, motivo + dove)
   }
   const raffica = bot.raffica = new Map()
   /** ritorna il motivo se il messaggio va fermato */
