@@ -297,7 +297,7 @@ await T('IA: un modello finito, usa il successivo', async () => {
   globalThis.fetch = async (u, o) => { if (u.endsWith('/models')) return Response.json({ data: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'openai/gpt-oss-safeguard-20b', 'qwen/qwen3.8-27b', 'whisper-large-v3'].map(id => ({ id })) }); const b = JSON.parse(o.body); usati.push(b.model); if (tutti || b.model.includes('120b')) return new Response('', { status: 429, headers: { 'retry-after': '3000' } }); return Response.json({ choices: [{ message: { content: 'ok' } }] }, { headers: { 'x-ratelimit-remaining-requests': resta } }) }
   assert.equal(await bot.ai.chiedi([{ role: 'user', content: 'x' }]), 'ok'); assert.equal(usati.length, 2); assert(!usati.some(x => x.includes('safeguard'))); await bot.ai.chiedi([{ role: 'user', content: 'x' }]); assert.equal(usati.length, 3, 'riprova quello finito')
   resta = '5'; await bot.ai.chiedi([{ role: 'user', content: 'x' }]); const n = usati.length; await bot.ai.chiedi([{ role: 'user', content: 'x' }], { extra: true }); assert.notEqual(usati[n], usati[n - 1], 'consuma la riserva'); await assert.rejects(bot.ai.chiedi([{ role: 'user', content: 'x' }], { extra: true }), e => e.piena); assert.equal(await bot.ai.chiedi([{ role: 'user', content: 'x' }]), 'ok')
-  tutti = true; bot.cd.clear(); ha(await di(12, '.ia spiegami i buchi neri'), /fuma|cotto/); bot.cd.clear(); ha(await di(12, '.ia spiegami i buchi neri'), /😴/)
+  tutti = true; bot.cd.clear(); ha(await di(12, '.ia spiegami i buchi neri'), /tutte occupate/); bot.cd.clear(); ha(await di(12, '.ia che mi racconti'), /fuma|cotto/); bot.cd.clear(); ha(await di(12, '.ia che mi racconti'), /😴/)
   globalThis.fetch = vero; cfg.ia = { groq: '', gemini: '', openrouter: '' }; bot.ai.riparti('groq')
 })
 await T('solo italiano e risposte pronte', async () => {
@@ -2049,6 +2049,25 @@ await T('menu come un telefono: dati veri, icone che esistono, e si torna all’
     const f = await bot.carta.testata('Ossession Bot', '7 comandi'), dai = n => bot.carta.telefono({ bot: 'Ossession Bot', testata: f.ferma, nome: n, livello: 99, gemme: '999.999.999', comandi: '1.234 comandi', ora: '23:59' }); for (const n of ['<b>&"', '😀😀', 'x'.repeat(80), '']) assert((await dai(n)).length > 2e4); const t0 = Date.now(); await dai('Marco'); assert(Date.now() - t0 < 4000)
     ha(await di(10, '.stilemenu occhio', { dm: 1 }), /occhio che gira/); bot.cd.clear(); await di(12, '.menu'); const v = out.find(x => x.video || x.image); if (v.image) { const m = await sh.default(v.image).metadata(); assert(m.height < m.width) } ha(await di(10, '.stilemenu telefono', { dm: 1 }), /schermo del telefono/); assert(!/schermo/.test(await di(12, '.stilemenu occhio') || '')); assert.equal(bot.cfg.stileMenu, 'telefono')
   } finally { bot.salvaCfg = sv; bot.cfg.stileMenu = st }
+})
+await T('internet: ricette e domande vere hanno la risposta intera, e cerca davvero', async () => {
+  const pf = globalThis.fetch, cfgIa = bot.cfg.ia, p0 = bot.iaPausa, d0 = bot.attesaDue, w0 = bot.attesaWeb, on = { ...bot.chat(G).on }, a = bot.ai, visti = []; let google = 200, groqOk = true
+  const tx = () => out.map(o => o.text || o.caption || '').join('\n')
+  globalThis.fetch = async (u, o) => { u = String(u); const b = typeof o?.body === 'string' ? o.body : ''
+    if (/generateContent/.test(u)) { visti.push('google'); assert(!/§PRIVATO|Ultimi messaggi/.test(b)); return google === 200 ? Response.json({ candidates: [{ content: { parts: [{ text: '**Domenica** alle 15 [1]' }] }, groundingMetadata: { groundingChunks: [{ web: { title: 'gazzetta.it', uri: 'https://x' } }] } }] }) : new Response('{}', { status: google }) }
+    if (/news\.google/.test(u)) { visti.push('news'); return new Response('<rss><item><title><![CDATA[Il Cosenza vince 2-0]]></title><pubDate>Mon, 28 Dec 2026 10:00:00 GMT</pubDate></item></rss>') }
+    if (/wikipedia/.test(u)) return Response.json({ query: { pages: {} } })
+    if (/models$/.test(u)) return Response.json({ data: [{ id: 'llama-3.3-70b-versatile' }] })
+    if (/browser_search/.test(b)) { visti.push('groq'); return groqOk ? Response.json({ choices: [{ message: { content: 'Alle 15【1†L1】.' } }] }) : new Response('{}', { status: 429 }) }
+    if (/completions/.test(u)) { visti.push('ia'); return Response.json({ choices: [{ message: { content: /TITOLI DEI GIORNALI/.test(b) ? 'Il 28 dicembre ha vinto 2-0' : '*Carbonara* per 2\n1. Metti l’acqua' } }] }) } throw Error('fetch failed') }
+  try {
+    bot.cfg.ia = { groq: 'k', gemini: 'k' }; bot.iaPausa = 0; bot.attesaDue = 500; bot.attesaWeb = 2000; bot.chat(G).on.ia = true; a.modelli = {}; a.fermo = {}; bot.partite.delete(G); const di2 = async t => { out.length = 0; visti.length = 0; await di(31, t) }
+    await di2('bot mi dai la ricetta della carbonara?'); ha(tx(), /Carbonara\* per 2/); assert(!visti.includes('google'))
+    await di2('bot quando gioca il Cosenza?'); ha(tx(), /\*Domenica\* alle 15/); ha(tx(), /gazzetta\.it/); assert(!/\[1\]/.test(tx())); assert(!visti.includes('groq'))
+    google = 429; await di2('.web quando gioca il Cosenza'); ha(tx(), /Alle 15\./); assert(visti.includes('groq'))
+    groqOk = false; bot.cd.clear(); await di2('.web risultato del Cosenza'); ha(tx(), /28 dicembre/); assert(visti.includes('news'))
+    const X = { gruppo: true, chat: G, chi: 'z' }; for (const t of ['bot come stai?', 'bot come si gioca a tombola', 'bot chi ha vinto la partita', 'bot perché non parli', 'bot come si fa ad avere più gemme']) assert.equal(bot.internet.tipo(t, X), '', t); for (const t of ['bot quanto costa un iphone', 'bot chi era Garibaldi']) assert.equal(bot.internet.tipo(t, X), 'web', t)
+  } finally { globalThis.fetch = pf; bot.cfg.ia = cfgIa; bot.iaPausa = p0; bot.attesaDue = d0; bot.attesaWeb = w0; Object.assign(bot.chat(G).on, on); a.modelli = {}; a.fermo = {} }
 })
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
