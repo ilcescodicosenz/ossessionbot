@@ -24,6 +24,7 @@ import { insegne } from './carta20.js'
 import { cercaparole } from './carta21.js'
 import { testata } from './occhio.js'
 import { telefono } from './telefono.js'
+import { creaSchermate } from './schermate.js'
 import { scacchiera } from './scacchiera.js'
 import { cerca } from './ffmpeg.js'
 const FONT = "'Segoe UI', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif"
@@ -44,8 +45,11 @@ export function Carta(bot) {
   const facce = new Map(), faccia = async (n, lato) => { const k = n.toLowerCase() + lato; if (!facce.has(k)) facce.set(k, (async () => { try { return await (await S())(readFileSync(new URL(`../media/r-${n.toLowerCase()}.jpg`, import.meta.url))).resize(lato, lato).png().toBuffer() } catch { return null } })()); return facce.get(k) }
   const adatta = (t, max, dim) => Math.min(dim, max / (Math.max(1, t.length) * .56))
   const marchio = esc(puro(bot.cfg.nome).toUpperCase())
+  /* profilo, classifiche e banca come schermate del telefono: stessa cornice del menu, testo di riserva sempre pronto */
+  const schermate = creaSchermate({ S, esc, puro, FONT, tondo, marchio: puro(bot.cfg.nome) + ' · di Cesco', ora: () => bot.oraLocale?.().ora })
   return {
     ...insegne({ S, esc, puro, adatta, FONT }),
+    ...schermate,
     telefono: telefono({ S, esc, puro, FONT }),
     cercaparole: cercaparole({ S, esc, puro, FONT }),
     testata: testata({ S, cerca, log: (...a) => bot.log(...a), opzioni: () => ({ limite: 18e4 }) }),
@@ -75,9 +79,15 @@ export function Carta(bot) {
       const n = taglia(puro(bot.nome(id)), 20), gr = taglia(puro(g?.subject || 'gruppo'), 32), dim = adatta(n, 620, 92)
       return fai(1200, 620, `${sfondo(1200, 620, t)}<g fill="none"><circle cx="270" cy="265" r="176" stroke="${t}" stroke-width="9"/><circle cx="270" cy="265" r="206" stroke="${t}" stroke-opacity=".45" stroke-width="4" stroke-dasharray="4 15"/><path d="M96 97a242 242 0 0 1 348 0" stroke="${t}" stroke-opacity=".8" stroke-width="6" stroke-linecap="round"/></g><text x="530" y="170" font-size="46" font-weight="600" fill="${t}">${esc(su)}</text><text x="527" y="${180 + dim}" font-size="${dim}" font-weight="800" fill="#fff">${esc(n)}</text><text x="530" y="${240 + dim}" font-size="${adatta(gr, 620, 36)}" fill="#a9c0cb">${esc(gr)}</text>${celle.map(([v, k], i) => { const x = 530 + i * 316; return `<path d="M${x + 22} 426h278v98l-22 22h-278v-98z" fill="#0a141a"/><path d="M${x + 22} 426h278v98l-22 22h-278v-98z" fill="${t}" fill-opacity=".12" stroke="${t}" stroke-opacity=".55" stroke-width="2.5"/><text x="${x + 28}" y="${488}" font-size="${adatta(puro(v), 240, 52)}" font-weight="800" fill="#fff">${esc(puro(v))}</text><text x="${x + 28}" y="524" font-size="25" fill="#a9c0cb">${esc(k)}</text>` }).join('')}<text x="270" y="535" font-size="26" font-weight="600" fill="${t}" text-anchor="middle">${marchio}</text>`, [{ input: await tondo(foto, 330, id, n), left: 105, top: 100 }])
     },
-    async profilo(id, u, L, foto) {
-      const t = COLORI[u.profilo?.x?.colore] || tinta(id), n = taglia(puro(bot.nome(id)), 22), f = Math.max(.02, Math.min(1, L.fatti / L.serve))
-      return fai(1200, 460, `${sfondo(1200, 460, t)}<circle cx="220" cy="215" r="132" fill="none" stroke="${t}" stroke-width="7"/><text x="410" y="140" font-size="${adatta(n, 480, 64)}" fill="#fff" font-weight="800">${esc(n)}</text><text x="412" y="188" font-size="29" fill="${t}" font-weight="600">${esc(L.titolo)}</text><text x="1140" y="150" font-size="110" fill="#fff" font-weight="800" text-anchor="end">${L.n}</text><text x="1140" y="190" font-size="25" fill="#7d96a3" text-anchor="end">livello</text><rect x="410" y="232" width="730" height="30" rx="15" fill="#16262f"/><rect x="410" y="232" width="${730 * f}" height="30" rx="15" fill="${t}"/><text x="410" y="302" font-size="25" fill="#a9c0cb">${num(L.fatti)} su ${num(L.serve)} punti</text><g font-size="38" fill="#fff" font-weight="700"><text x="410" y="376">${num(u.msg)}</text><text x="680" y="376">${num(u.soldi + u.banca)}</text><text x="950" y="376">${u.ob.length}</text></g><g font-size="23" fill="#7d96a3"><text x="410" y="410">messaggi</text><text x="680" y="410">gemme</text><text x="950" y="410">trofei</text></g>`, [{ input: await tondo(foto, 240, id, n), left: 100, top: 95 }])
+    /* la scheda come schermata del telefono; extra porta badge e ruolo già pubblici, niente dati nuovi */
+    async profilo(id, u, L, foto, extra = {}) {
+      const p = u.profilo || {}, adulto = p.eta >= 18
+      return schermate.profiloTelefono({
+        id, foto, nome: bot.nome(id), titolo: L.titolo, livello: L.n, fatti: L.fatti, serve: L.serve,
+        gemme: (u.soldi || 0) + (u.banca || 0), messaggi: u.msg || 0, trofei: u.ob?.length || 0,
+        interessi: p.interessi || [], zona: adulto ? p.zona : '', colore: COLORI[p.x?.colore] || tinta(id),
+        badge: extra.badge || [], ruolo: extra.ruolo || '', extra: extra.righe || [], piede: extra.piede || ''
+      })
     },
     async coppia(a, b, p, fa, fb) {
       const t = '#ff6fa5', na = taglia(puro(bot.nome(a)), 16), nb = taglia(puro(bot.nome(b)), 16)

@@ -1,4 +1,4 @@
-OSSESSION BOT 7.12.1
+OSSESSION BOT 7.13.0
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,42 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.13.0
+- Protezioni piu' precise: .protezioni mostra i link vietati per piattaforma
+  (Instagram, Telegram, TikTok, WhatsApp, YouTube, Facebook, X, Discord,
+  Twitch). Esempio: .attiva antiinstagram oppure .disattiva antiinstagram.
+  Il link del proprio gruppo resta sempre permesso.
+- anticall rifiuta le chiamate private al numero del bot. L'antiflood
+  distingue messaggi e comandi. Il captcha dei nuovi membri chiede solo un
+  numero, con 5 minuti e 3 tentativi.
+- .logadmin mostra le ultime azioni admin con motivo, senza numeri di
+  telefono. Chi prende warn, silenzio, rimozione o ban puo' scrivere
+  .contesta motivo; gli admin decidono con .contesta accetta/respingi.
+- Anti-porno/gore sulle foto: e' spento e non si accende finche' non viene
+  collegato un vero servizio di controllo immagini. Senza quel servizio il
+  bot lo dice e suggerisce antifoto/antiadulti; non finge di controllare.
+- Se sbagli un comando, il bot propone "Forse intendevi...?" senza eseguirlo
+  da solo. Esempio: .bancaa propone .banca.
+- Banca sicura: in privato .pinbanca imposta 2468 scegli un PIN di 4-6 cifre.
+  Sopra 5.000 gemme il bot chiede conferma in privato con .conferma PIN; il
+  PIN non va mai nel gruppo e non viene salvato in chiaro. Senza PIN non si
+  muovono piu' di 10.000 gemme in una volta finche' non lo imposti. Verso
+  altre persone non c'e' nessun limite giornaliero: con il PIN mandi quanto
+  vuoi, saldo permettendo. Dopo 3 PIN sbagliati scatta un blocco; il
+  proprietario puo' azzerarlo senza vederlo.
+- Profilo, banca e classifiche principali arrivano come schermata telefono
+  verticale; se l'immagine non riesce, arriva il testo completo.
+- Giochi: .forza4 bot, .forza4 @persona, .navale @persona, .navale bot,
+  .paroladelgiorno, .paroladelgiorno treno, .paroladelgiorno classifica,
+  .lettereatempo (iscrizione 1 minuto e 20).
+- Album del gruppo: un admin salva con .ricordo salva la sera della pizza;
+  tutti vedono .ricordigruppo; un admin toglie con .ricordo togli 2. Chi non
+  vuole finirci scrive .ricordo no. .anniversari mostra i ricordi di oggi
+  negli anni passati, solo se erano stati salvati.
+- Report admin: .reportsettimana mostra attivita', nuovi membri,
+  avvertimenti e giochi. L'invio automatico del lunedi' e' spento di base;
+  un admin lo accende con .reportsettimana on.
 
 PROTEZIONI NEI GRUPPI
 Un admin scrive .proteggi per accendere quelle consigliate.

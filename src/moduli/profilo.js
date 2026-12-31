@@ -60,5 +60,27 @@ export default bot => {
   bot.cmd(['visite', 'chimiguarda'], { ...C, pausa: 5, desc: 'Chi ha aperto il tuo profilo nel gruppo' }, m => { const l = m.u.vis || []; return m.rispondi(l.length ? `👀 *HANNO GUARDATO IL TUO PROFILO*\n\n${l.map(([i, t]) => `▸ ${bot.nome(i)} · ${durata(Date.now() - t)} fa`).join('\n')}\n\nIn tutto: ${num(m.u.visN || 0)} visite` : '👀 Ancora nessuno. Aggiungi qualcosa di interessante: *' + P() + 'modifica*') })
   bot.visita = (m, i) => { if (!m.gruppo || i === m.chi) return; const u = bot.utente(i); u.visN = (u.visN || 0) + 1; u.vis = [[m.chi, Date.now()], ...(u.vis || []).filter(x => x[0] !== m.chi)].slice(0, 10) }
   bot.cmd(['conosci', 'incontra'], { ...C, gruppo: 1, pausa: 20, desc: 'Ti presenta una persona a caso del gruppo' }, m => { if (!adulto(mia(m))) stop('Disponibile dai 18 anni.'); const l = bot.membri(m.chat).filter(i => i !== m.chi && adulto(prof(i)) && !bot.db.leggi('utente', i)?.noTag); if (!l.length) stop('Non c’è ancora nessun altro profilo. Convinci gli altri a presentarsi!'); const nuovi = l.filter(i => !(m.u.conosciuti || []).includes(i)), i = scegli(nuovi.length ? nuovi : l), p = prof(i); m.u.conosciuti = [...(nuovi.length ? m.u.conosciuti || [] : []), i].slice(-60); return m.scrivi(`🫱 ${m.tag}, ti presento *${p.nome}*, ${p.eta} anni\n📍 ${p.zona || '—'}\n✨ ${p.interessi?.join(', ') || '—'}${p.bio ? '\n💬 ' + p.bio : ''}${bot.extraProfilo(i)}${bot.linkProfilo(i)}\n\n🧊 ${scegli(GHIACCIO)}`) })
-  bot.cmd(['toplike', 'toppiaciuti'], { cat: 'classifiche', gruppo: 1, desc: 'I profili più apprezzati' }, m => { const l = bot.membri(m.chat).map(i => [i, bot.db.leggi('utente', i)?.like?.n || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 10); return m.rispondi(l.length ? `❤️ *I PIÙ APPREZZATI*\n\n${l.map(([i, n], k) => `${k + 1}. *${bot.nome(i)}* · ${n}`).join('\n')}` : `❤️ Ancora nessun mi piace. Comincia tu: *${P()}like @persona*`) })
+  bot.cmd(['toplike', 'toppiaciuti'], { cat: 'classifiche', gruppo: 1, pausa: 4, desc: 'I profili più apprezzati' }, async m => {
+    const tutti = bot.membri(m.chat).map(i => [i, bot.db.leggi('utente', i)?.like?.n || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), l = tutti.slice(0, 10), io = tutti.findIndex(x => x[0] === m.chi)
+    if (!l.length) return m.rispondi(`❤️ Ancora nessun mi piace. Comincia tu: *${P()}like @persona*`)
+    const t = `❤️ *I PIÙ APPREZZATI*\n\n${l.map(([i, n], k) => `${k + 1}. *${bot.nome(i)}* · ${n}${i === m.chi ? ' 👈 tu' : ''}`).join('\n')}${io > 9 ? `\n…\n${io + 1}. *${bot.nome(m.chi)}* · ${tutti[io][1]} 👈 tu` : ''}`
+    const f = await bot.carta?.classificaTelefono?.({ titolo: 'I più apprezzati', sottotitolo: 'I profili con più mi piace del gruppo', icona: 'cuore', tema: 'rosa', unita: 'mi piace', voci: l.map(([i, n]) => ({ nome: bot.nome(i), valore: n, evidenza: i === m.chi })), posizione: io > 9 ? { posto: io + 1, nome: bot.nome(m.chi), valore: tutti[io][1] } : null, piede: `Metti mi piace con ${P()}like e tagga la persona.` }).catch(e => { bot.log('errore', 'toplike: ' + e.message); return null })
+    return m.rispondi(f ? { image: f, caption: `❤️ *I più apprezzati*${io >= 0 ? ` · tu sei ${io + 1}°` : ''}\n*${P()}like @persona* · *${P()}profilo @persona*`, riserva: t, svelta: 20000 } : t)
+  })
+
+  /* la scheda profilo come schermata del telefono: didascalia breve, testo completo di riserva.
+     Sostituisce il comando di community.js (caricato prima) senza cambiare nomi, alias o dati mostrati. */
+  bot.comandi.delete('profilo'); for (const [k, v] of [...bot.alias]) if (v.nome === 'profilo') bot.alias.delete(k)
+  bot.cmd(['profilo', 'scheda', 'userinfo', 'infoutente'], { ...C, pausa: 4, desc: 'La tua scheda o quella di un altro', uso: '@persona' }, async m => {
+    const i = m.persona(false) || m.chi, u = bot.utente(i), p = u.profilo, L = bot.livello(u.xp); bot.visita?.(m, i)
+    const scheda = p ? `🪪 *${p.nome}*${adulto(p) ? `, ${p.eta} anni\n📍 ${p.zona || '—'}` : ''}\n✨ ${p.interessi?.join(', ') || '—'}${p.bio ? '\n💬 ' + p.bio : ''}${bot.extraProfilo?.(i) || ''}\n🔖 Codice: *${p.codice}*` : `🪪 *${bot.nome(i)}*\n(non si è ancora presentato/a)`
+    const t = `${scheda}\n\n⭐ Livello *${L.n}* · ${L.titolo}\n${barra(L.fatti, L.serve)} ${num(L.fatti)}/${num(L.serve)}\n💬 Messaggi: *${num(u.msg)}*\n💎 Patrimonio: *${num(u.soldi + u.banca)}*${u.sposo ? `\n💍 Con: ${bot.nome(u.sposo)}` : ''}${u.clan ? `\n🏰 Clan: ${bot.db.leggi('clan', u.clan)?.nome}` : ''}${m.gruppo ? `\n⚠️ Avvertimenti: ${bot.membro(m.chat, i).warn.length}/${m.c.maxwarn}` : ''}${bot.linkProfilo?.(i) || ''}`
+    const completo = i === m.chi ? `${t}\n\n✏️ *${P()}modifica* per cambiarlo` : t
+    const ruolo = bot.isOwner?.(i) ? 'Proprietario del bot' : m.gruppo ? (bot.isAdmin(m.chat, i) ? 'Admin del gruppo' : 'Membro del gruppo') : ''
+    const righe = [...(u.sposo ? [{ etichetta: 'Con', valore: bot.nome(u.sposo) }] : []), ...(u.clan && bot.db.leggi('clan', u.clan)?.nome ? [{ etichetta: 'Clan', valore: bot.db.leggi('clan', u.clan).nome }] : [])]
+    const foto = await Promise.resolve(bot.foto?.(i)).catch(() => null)
+    const img = await bot.carta?.profilo?.(i, u, L, foto, { ruolo, righe, badge: u.profPieno ? ['Profilo completo'] : [], piede: i === m.chi ? `Cambialo con ${P()}modifica` : `Mi piace con ${P()}like` }).catch(e => { bot.log('errore', 'profilo: ' + e.message); return null })
+    const breve = `🪪 *${bot.nome(i)}* · livello *${L.n}* ${L.titolo}${bot.extraProfilo?.(i) || ''}${i === m.chi ? `\n✏️ *${P()}modifica* · 🏆 *${P()}toplike*` : `\n❤️ *${P()}like @persona* · 🏆 *${P()}toplike*`}${bot.linkProfilo?.(i) || ''}`
+    return m.rispondi(img ? { image: img, caption: breve, riserva: completo, svelta: 20000 } : completo)
+  })
 }

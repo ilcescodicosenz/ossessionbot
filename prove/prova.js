@@ -56,7 +56,7 @@ await T('nozze', async () => { bot.utente(LID(12)).inv.anello = 1; await di(12, 
 await T('note e risposte', async () => { ha(await di(12, '.nota orari 9-18'), /admin/); await di(11, '.nota orari dalle 9 alle 18'); ha(await di(11, '.nota orari'), /./); await di(10, '.nota orari dalle 9'); ha(await di(12, '.nota orari'), /dalle 9/); await di(10, '.impara buongiorno | Buongiorno a te!'); ha(await di(12, 'Buongiorno!'), /a te/); ha(await di(12, '.nota toString'), /non esiste|❓/) })
 await T('programma e notte', async () => { const l = bot.oraLocale(); await di(10, '.programma ogni 23:59 ciao'); const [id, p] = db.tutti('programma')[0]; p.ora = l.ora; p.fatto = ''; out.length = 0; await bot.battito(); ha(out.map(o => o.text).join(), /ciao/); out.length = 0; await bot.battito(); assert(!out.some(o => o.text === 'ciao')); db.elimina('programma', id); const c = bot.chat(G); c.notte = { chiudi: '00:00', apri: '23:59', dorme: false }; az.length = 0; await bot.battito(); assert.deepEqual(az, l.ora === '23:59' ? [] : [['announcement']]); delete c.notte })
 await T('richieste, chiamate', async () => { ha(await di(10, '.richieste italia'), /Accettate 1/); az.length = 0; await bot.emetti('chiamata', { status: 'offer', id: 'c1', from: LID(12) }); assert.deepEqual(az, [['rifiuta', 'c1']]) })
-await T('comando sbagliato, vecchio, spento', async () => { ha(await di(12, '.bandierra'), /Di che paese/); { const g = bot.partite.get(G); clearTimeout(g.timer); bot.partite.delete(G) } ha(await di(12, '.bonifco'), /Volevi/); assert.equal(await di(12, '.ping', { eta: -600 }), ''); assert.equal(await di(12, '...'), ''); await di(10, '.spegni'); assert.equal(await di(12, '.ping'), ''); await di(10, '.accendi') })
+await T('comando sbagliato, vecchio, spento', async () => { ha(await di(12, '.bandierra'), /Forse intendevi[\s\S]*\.bandiera/); assert(!bot.partite.has(G)); ha(await di(12, '.bonifco'), /Forse intendevi[\s\S]*\.bonifico/); assert.equal(await di(12, '.ping', { eta: -600 }), ''); assert.equal(await di(12, '...'), ''); await di(10, '.spegni'); assert.equal(await di(12, '.ping'), ''); await di(10, '.accendi') })
 await T('IA: passa al servizio successivo', async () => { ha(await di(12, '.ia ciao'), /😴/); const vero = fetch; let giri = 0; cfg.ia = { groq: 'a', gemini: 'b', openrouter: '' }; const chiamate = []; globalThis.fetch = async (u, o) => { chiamate.push(u); if (u.endsWith('/models')) return Response.json({ data: u.includes('groq') ? [{ id: 'whisper-large-v3' }, { id: 'openai/gpt-oss-120b' }] : [{ id: 'models/gemini-9-flash' }, { id: 'models/gemini-9-flash-image' }] }); if (u.includes('groq')) return new Response('', { status: 429 }); assert.equal(JSON.parse(o.body).model, 'gemini-9-flash'); return Response.json({ choices: [{ message: { content: ++giri > 1 ? 'Stavolta ti dico un’altra cosa' : '**Ciao** a te' } }] }) }; bot.cd.clear(); ha(await di(12, '.ia ciao'), /^\*Ciao\* a te$/); const k = chiamate.length; bot.cd.clear(); await di(12, '.ia ancora'); assert.equal(chiamate.length, k + 1); globalThis.fetch = vero; cfg.ia = { groq: '', gemini: '', openrouter: '' } })
 await T('musica: play senza anteprima automatica', async () => {
   const vero = fetch, og = 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg'
@@ -163,7 +163,7 @@ await T('fondatore senza punto', async () => {
   assert.equal(await di(12, 'ban ' + tag(13)[0], tag(13)[1]), ''); assert.equal(await di(15, 'ban ' + tag(13)[0], tag(13)[1]), ''); assert.equal(await di(10, 'ban a tutti ahah'), ''); assert.equal(await di(10, 'amore mio'), '')
   await di(10, 'kick', { cit: { t: 'ciao', da: LID(13) } }); await di(10, 'ok'); assert.deepEqual(az, [['remove', LID(13)]]); await di(10, 'chiudi'); await di(10, 'si'); assert.deepEqual(az, [['announcement']]); ha(await di(10, 'menu'), /Scrivi uno di questi/); delete bot.gruppi.get(G).announce; delete bot.chat(G).chiusoFino
 })
-await T('comandi vecchi e interruttori diretti', async () => { bot.chat(G).on.antitelegram = false; ha(await di(10, '.antilinktg'), /🟢 \*antitelegram/); await aspetta(5); ha(await di(10, '.antitelegram'), /🔴/); ha(await di(12, '.antilink'), /solo per gli admin/); ha(await di(12, '.boooh'), /non esiste|❓/); ha(await di(12, '.quanto romantico ' + tag(13)[0], tag(13)[1]), /romantico/); ha(await di(12, '.adotta ' + tag(13)[0], tag(13)[1]), /adottarti/); ha(await di(13, '.vabene'), /famiglia/); ha(await di(12, '.famiglia'), /Figli/); ha(await di(10, '.provaia'), /AGGIUNGIAMO GROQ/) })
+await T('comandi vecchi e interruttori diretti', async () => { bot.chat(G).on.antitelegram = false; ha(await di(10, '.antilinktg'), /🟢 \*antitelegram/); await aspetta(5); ha(await di(10, '.antitelegram'), /🔴/); ha(await di(12, '.antilink'), /solo per gli admin/); ha(await di(12, '.boooh'), /Forse intendevi|non esiste|❓/); ha(await di(12, '.quanto romantico ' + tag(13)[0], tag(13)[1]), /romantico/); ha(await di(12, '.adotta ' + tag(13)[0], tag(13)[1]), /adottarti/); ha(await di(13, '.vabene'), /famiglia/); ha(await di(12, '.famiglia'), /Figli/); ha(await di(10, '.provaia'), /AGGIUNGIAMO GROQ/) })
 await T('musica tua, vocali, ritorni', async () => {
   mkdirSync(bot.cartella + '/musica', { recursive: true }); writeFileSync(bot.cartella + '/musica/Artista - Canzone Mia.mp3', 'x'); await di(12, '.play canzone mia'); assert(out.some(o => o.audio && o.mimetype === 'audio/mpeg')); ha(await di(12, '.brani'), /Canzone Mia/)
   globalThis.FOTO = Buffer.from('voce'); await di(10, '.salvaaudio Ciao!', { cit: { da: LID(12), m: { audioMessage: { seconds: 3, ptt: true, mimetype: 'audio/ogg' } } } }); await di(12, '.audio ciao'); assert(out[0].audio.toString() === 'voce' && out[0].ptt); ha(await di(12, '.audio ../../x'), /Non c’è/)
@@ -541,7 +541,7 @@ await T('il gruppo resta aperto a tutti', async () => {
   pulito(); g.announce = true; bot.vistoChiuso(G, LID(11)); await aspetta(30); assert.deepEqual(az, [['not_announcement']]); assert.equal(g.announce, false); ha(tx(), /non si chiude mai/); assert(out[0].mentions.includes(LID(11)))
   pulito(); g.announce = true; await bot.riapriGruppo(G); assert.equal(az.length, 1); assert.equal(out.length, 0)
   ha(await di(11, '.chiudi'), /non si chiude mai/); assert.equal(az.length, 0); assert(!g.announce); ha(await di(11, '.notte 00:30 07:30'), /non si chiude mai/); assert(!c.notte)
-  ha(await di(10, '.chiudi'), /finché non scrivi/); assert(c.chiusoFino > Date.now() + 36e8); pulito(); bot.vistoChiuso(G, LID(11)); await aspetta(20); assert.equal(az.length, 0, 'chiuso da lui resta chiuso'); g.announce = true; assert(g.announce); pulito(); await bot.battito(); assert.equal(az.filter(x => /announcement/.test(x[0])).length, 0); c.chiusoFino = Date.now() - 1; await bot.riapriGruppo(G); assert(!g.announce)
+  ha(await di(10, '.chiudi'), /Lo riapri solo tu|finché non scrivi/); assert(c.chiusoFino > Date.now() + 36e8); pulito(); bot.vistoChiuso(G, LID(11)); await aspetta(20); assert.equal(az.length, 0, 'chiuso da lui resta chiuso'); g.announce = true; assert(g.announce); pulito(); await bot.battito(); assert.equal(az.filter(x => /announcement/.test(x[0])).length, 0); c.chiusoFino = Date.now() - 1; await bot.riapriGruppo(G); assert(!g.announce)
   delete c.chiusoFino; g.announce = true; pulito(); bot.vistoChiuso(G, LID(10)); await aspetta(20); assert.equal(az.length, 0, 'chiuso a mano da lui'); assert(g.announce); await di(10, '.aperto'); assert(!c.chiusoFino);
   ha(await di(10, '.sempreaperto off'), /Spento/); g.announce = true; pulito(); await bot.riapriGruppo(G); assert.equal(az.length, 0); ha(await di(11, '.chiudi'), /Gruppo chiuso/); await di(10, '.sempreaperto on'); assert(!g.announce); ha(await di(11, '.regoleadmin'), /4\. Il gruppo non si chiude mai/)
   const io0 = bot.ioAdmin; bot.ioAdmin = () => false; g.announce = true; pulito(); const vo = bot.oraLocale; bot.oraLocale = (...a) => ({ ...vo.apply(bot, a), h: 10 }); await bot.riapriGruppo(G); assert.equal(az.length, 0); ha(tx(), /non posso riaprirlo/); bot.oraLocale = vo; bot.ioAdmin = io0
@@ -2466,6 +2466,68 @@ await T('pacchetto fiducia: +18 sicuro, chiuso del capo, scopa carte, crediti, i
     await di(10, '.chiuso'); assert.equal(c.chiusoDa, 'proprietario'); ha(await di(11, '.aperto'), /proprietario/); ha(await di(10, '.aperto'), /aperto/i); assert(!c.chiusoDa)
   } finally { [12, 13, 14].forEach((n, i) => bot.utente(LID(n)).profilo = prof[i]); c.hotOn = hot0; c.ragazzi = ragazzi0; c.tipo = tipo0; c.citta = citta0; delete c.chiusoDa; delete c.chiusoFino; for (const n of [12, 13, 14]) delete bot.utente(LID(n)).hotConsenso }
 })
+
+await T('novità 7.13: protezioni, banca sicura, schermate, giochi e memoria', async () => {
+  const c = bot.chat(G), pun0 = c.punizione, spam0 = c.on.antispam
+  try {
+    c.punizione = 'elimina'; c.on.antispam = false
+    ha(await di(11, '.attiva antiinsta antitwitter'), /🟢/)
+    ha(await di(12, 'guarda instagram.com'), /CANCELLA/)
+    assert.equal(await di(12, 'evilinstagram.com'), '')
+    ha(await di(12, 't.co/abc'), /CANCELLA/)
+    assert.equal(await di(12, 'https://chat.whatsapp.com/AbCdEfGhIjKlMnOp'), '')
+    ha(await di(11, '.protezioni'), /antiinsta[\s\S]*anticall/)
+    ha(await di(11, '.attiva antiporno'), /non si può accendere/)
+    c.registro = []; bot.membro(G, LID(12)).warn = []
+    ha(await di(11, '.warn ' + tag(12)[0] + ' prova motivo', tag(12)[1]), /contesta/)
+    ha(await di(11, '.logadmin'), /avvertimento[\s\S]*prova motivo/)
+    ha(await di(12, '.contesta era un errore'), /CONTESTAZIONE/)
+    ha(await di(11, '.contesta accetta'), /accolta[\s\S]*avvertimento tolto/)
+    ha(await di(12, '.bancaa'), /Forse intendevi[\s\S]*\.banca/)
+    await di(11, '.disattiva antiinsta antitwitter')
+  } finally { c.punizione = pun0; c.on.antispam = spam0 }
+
+  const a = bot.utente(LID(12)), b = bot.utente(LID(13)), saldi = [a.soldi, a.banca, b.soldi]
+  try {
+    a.soldi = 100000; a.banca = 50000; b.soldi = 0; delete a.pinbanca; delete a.uscite
+    ha(await di(12, '.pinbanca imposta 2468'), /in privato/); assert(!a.pinbanca)
+    ha(await di(12, '.pinbanca imposta 2468', { dm: 1 }), /PIN impostato/)
+    assert(!JSON.stringify(a.pinbanca).includes('2468')); assert(a.ob.includes('cassaforte'))
+    ha(await di(12, '.bonifico ' + tag(13)[0] + ' 6000', tag(13)[1]), /Serve il tuo PIN/); assert.equal(b.soldi, 0)
+    ha(await di(12, '.conferma 9999', { dm: 1 }), /PIN sbagliato/); assert.equal(b.soldi, 0)
+    ha(await di(12, '.conferma 2468', { dm: 1 }), /mandati/); assert.equal(b.soldi, 6000)
+    ha(await di(12, '.pinbanca stato'), /nessun limite giornaliero/)
+    ha(await di(12, '.bonifico ' + tag(13)[0] + ' 25000', tag(13)[1]), /Serve il tuo PIN/); assert.equal(b.soldi, 6000)
+    ha(await di(12, '.conferma 2468', { dm: 1 }), /mandati/); assert.equal(b.soldi, 31000, 'sopra 30.000 in un giorno passa col PIN: nessun limite giornaliero')
+    ha(await di(12, '.preleva 6000'), /Serve il tuo PIN/)
+    for (let i = 0; i < 3; i++) await di(12, '.conferma 1112', { dm: 1 })
+    ha(await di(12, '.conferma 2468', { dm: 1 }), /bloccato/)
+    ha(await di(10, '.pinbanca recupero 393330000012', { dm: 1 }), /azzerato/); assert(!a.pinbanca)
+  } finally { delete a.pinbanca; delete a.uscite; [a.soldi, a.banca, b.soldi] = saldi }
+
+  const { svgSchermata, testoSchermata, datiBancaSchermata, creaSchermate } = await import('../src/schermate.js')
+  const svg = svgSchermata({ titolo: 'Titolo lunghissimo '.repeat(6), righe: [{ etichetta: 'Gemme', valore: 1234 }] })
+  assert(svg.startsWith('<svg') && svg.includes('…'))
+  const bancaSchermata = datiBancaSchermata({ nome: 'Marco', tasca: 1, banca: 2, limitePrestito: 2000, pin: '1234' })
+  assert(!svgSchermata(bancaSchermata).includes('1234') && !testoSchermata(bancaSchermata).includes('1234'))
+  assert.equal(await creaSchermate({}).bancaTelefono({ nome: 'Marco' }), null)
+  ha(await di(12, '.profilo'), /Marco|Profilo|Livello/)
+  ha(await di(12, '.topgruppi'), /CLASSIFICA|gruppi|punti/i)
+  ha(await di(12, '.banca'), /BANCA|Banca Ossession/)
+
+  assert.equal(bot.novita.indizi('treno', 'torta'), '🟩⬛🟨⬛🟨')
+  const parola = bot.novita.parolaDelGiorno(bot.oraLocale().giorno, G)
+  ha(await di(12, '.paroladelgiorno ' + parola), /Trovata in 1/)
+  ha(await di(12, '.paroladelgiorno classifica'), /classifica di oggi/)
+  ha(await di(12, '.forza4 bot'), /FORZA 4/)
+  ha(await di(12, 'resa'), /resa|arrend|chiusa/i)
+  ha(await di(11, '.ricordo salva la sera della pizza'), /salvat|album/i)
+  ha(await di(12, '.ricordigruppo'), /sera della pizza/)
+  ha(await di(12, '.ricordo no'), /fuori|non.*salvat|opt/i)
+  ha(await di(12, '.ricordo sì'), /dentro|salvat|ripensamento/i)
+  ha(await di(11, '.reportsettimana'), /REPORT|settimana/i)
+})
+
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }

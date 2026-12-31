@@ -19,6 +19,8 @@ export const INTERRUTTORI = {
   antiparolacce: ['Cancella le parolacce, senza doverle elencare', false],
   antiadulti: ['Cancella i link a siti per adulti', true],
   antispam: ['Avvisa chi manda troppi messaggi di fila, poi lo silenzia 5 minuti', true],
+  anticall: ['Rifiuta le chiamate al numero del bot (vale per tutto il bot, non solo per questo gruppo)', true],
+  antiporno: ['Cancella le foto non adatte, solo se c’è un controllo immagini affidabile già configurato', false],
   antitrava: ['Blocca i messaggi che fanno impallare il telefono', true],
   antiparole: ['Cancella le parole vietate che scegli tu', false],
   antibot: ['Rimuove gli altri bot', false],
@@ -96,10 +98,25 @@ export class Bot {
   utente(id) { return this.db.doc('utente', this.id(id), BASE_UTENTE) }
   membro(chat, id) { return this.db.doc('membro', chat + '|' + this.id(id), BASE_MEMBRO) }
   /* interprete acceso solo nei gruppi nuovi (nessuna scheda salvata): chi ce l'ha già e l'ha spento, o non l'ha mai avuto acceso, se lo ritrova com'era */
-  chat(id) { const prima = this.db.leggi('chat', id), nuovo = !prima, scelto = prima?.on?.interprete, c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.conInterprete) { c.conInterprete = 1; c.on.interprete = nuovo ? true : !!c.on.animatore } else if (!nuovo && scelto === undefined) c.on.interprete = false; if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } /* Cesco lo vuole vivo in tutti i gruppi: acceso una volta dappertutto, poi chi non lo vuole lo spegne con .animatore off */ if (!c.parlaOvunque) { c.parlaOvunque = 1; c.on.animatore = true; if (!c.anima || c.anima === 'medio') c.anima = 'sempre' } return c }
+  chat(id) { const prima = this.db.leggi('chat', id), nuovo = !prima, scelto = prima?.on?.interprete, c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; { const chiamate = this.db.leggi('sistema', 'chiamate')?.anticall; if (typeof chiamate === 'boolean') c.on.anticall = chiamate } /* anticall è del numero del bot, non del singolo gruppo: la scelta vale ovunque */ if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.conInterprete) { c.conInterprete = 1; c.on.interprete = nuovo ? true : !!c.on.animatore } else if (!nuovo && scelto === undefined) c.on.interprete = false; if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } /* Cesco lo vuole vivo in tutti i gruppi: acceso una volta dappertutto, poi chi non lo vuole lo spegne con .animatore off */ if (!c.parlaOvunque) { c.parlaOvunque = 1; c.on.animatore = true; if (!c.anima || c.anima === 'medio') c.anima = 'sempre' } return c }
   /** i messaggi che partono da soli: solo dove un admin li ha accesi, mai nelle bacheche delle community */
   daSolo(id, k) { const c = this.chat(id), g = this.gruppi.get(id); return !!(c.on[k] && !c.spento && !(Date.now() - (c.sospeso || 0) < 864e5) && !c.on.modoadmin && g && !this.bacheca(id) && !g.announce) }
   nome(id) { const u = this.db.leggi('utente', this.id(id)); return u?.profilo?.nome || u?.nome || (this.numero(id) ? '+' + this.numero(id).slice(0, -4) + '••••' : 'utente') }
+  /** registro del gruppo, quello che si legge con .logadmin: chi ha fatto cosa a chi, e perché. Massimo 80 righe, niente numeri di telefono nel motivo.
+      La stessa azione arriva spesso due volte (il comando e la notizia di WhatsApp): entro 15 secondi diventa una riga sola, tenendo il motivo più completo. */
+  registraAdmin(chat, a, v, action, motivo = '') {
+    const c = this.chat(chat); v = [v].flat().filter(Boolean).slice(0, 5)
+    motivo = String(motivo || '').replace(/@\d{6,}/g, '').replace(/\+?\d[\d\s]{8,}\d/g, '').replace(/\s+/g, ' ').trim().slice(0, 160)
+    const ora = Date.now(), reg = c.registro ??= [], famiglia = x => ['kick', 'ban', 'remove'].includes(x) ? 'fuori' : x
+    if (['fuori', 'promote', 'demote', 'chiusura', 'apertura'].includes(famiglia(action))) {
+      const vecchio = reg.find(r => ora - r.t < 15000 && famiglia(r.action) === famiglia(action) && (v.length ? v.length === (r.v || []).length && v.every(i => r.v.includes(i)) : !(r.v || []).length))
+      if (vecchio) { if (action !== 'remove') vecchio.action = action; if (motivo) vecchio.motivo = motivo; if (a && a !== 'bot' && !this.isIo(a)) vecchio.a = a; vecchio.t = ora; this.db.tocca('chat', chat); return vecchio }
+    }
+    /* la stessa protezione automatica sulla stessa persona, dieci volte in dieci minuti, è una riga sola */
+    if (action === 'protezione') { const vecchio = reg.find(r => ora - r.t < 6e5 && r.action === 'protezione' && r.motivo === motivo && v.length === (r.v || []).length && v.every(i => r.v.includes(i))); if (vecchio) { vecchio.t = ora; this.db.tocca('chat', chat); return vecchio } }
+    const r = { t: ora, a: a || 'bot', v, action, ...(motivo ? { motivo } : {}) }
+    reg.unshift(r); reg.length = Math.min(reg.length, 80); this.db.tocca('chat', chat); return r
+  }
 
   /* ---------- gruppi ---------- */
   mettiGruppo(g) { if (!g?.id) return; for (const p of g.participants || []) { this.collega(p.id, p.phoneNumber); this.collega(p.id, p.lid) } this.gruppi.set(g.id, g) }
@@ -341,7 +358,7 @@ export class Bot {
     if (dove !== 'messaggio' && m) await m.rispondi('😵 Qualcosa è andato storto. L’ho segnato nel registro del pannello.' + (m.owner ? `\n\nMotivo: ${String(e?.message || e).slice(0, 200)}` : '')).catch(() => { })
   }
   async esegui(m) {
-    const corpo = m.testo.slice(this.cfg.prefisso.length).trimStart(), parola = corpo.split(/\s/, 1)[0], nome = pulisci(parola)
+    const corpo = m.testo.slice(this.cfg.prefisso.length).trimStart(), parola = corpo.split(/\s/, 1)[0], nome = pulisci(parola).replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '')
     if (!/^[a-z0-9]/.test(nome)) return
     m.arg = corpo.slice(parola.length).trim().split(/\s+/).filter(Boolean); m.resto = corpo.slice(parola.length).trim(); m.usato = nome
     const c = this.alias.get(nome)
@@ -351,22 +368,32 @@ export class Bot {
       if (nome.length < 2 || !/^[a-z]/.test(nome)) return
       const q = 'boh' + m.chat; if ((this.cd.get(q) || 0) > Date.now()) return; this.cd.set(q, Date.now() + 5000)
       this.log('sconosciuto', this.cfg.prefisso + nome.slice(0, 30))
-      const v = nome.length < 4 ? null : [...this.alias].filter(([a, c]) => a.length > 3 && (m.owner || !c.owner)).map(x => x[0]).map(a => [distanza(nome, a), a]).sort((a, b) => a[0] - b[0])[0]
-      /* sbagliato di una lettera sola e comando innocuo: si capisce e si fa */
-      if (v && v[0] === 1 && nome.length > 4) { const k = this.alias.get(v[1]); if (!k.admin && !k.owner && !['soldi', 'relazioni'].includes(k.cat) && !/^(cancella|annulla|dimentica|lascia)/.test(k.nome)) { m.testo = this.cfg.prefisso + v[1] + corpo.slice(parola.length); return this.esegui(m) } }
-      if (m.gruppo && !(v && v[0] <= (nome.length > 6 ? 2 : 1))) return m.reagisci('❓')
-      if (v && v[0] <= (nome.length > 6 ? 2 : 1) && this.proponi) { const k = this.alias.get(v[1]); return this.proponi(m, k, corpo.slice(parola.length).trim()) }
-      return m.rispondi(v && v[0] <= (nome.length > 6 ? 2 : 1) ? `🤔 Forse volevi *${this.cfg.prefisso}${v[1]}*?` : `❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
+      /* «forse intendevi…»: al massimo tre comandi vicini, con la spiegazione. Non si esegue mai da solo:
+         chi ha sbagliato riscrive quello giusto. I comandi del proprietario non si suggeriscono agli altri. */
+      const limite = nome.length <= 3 ? 1 : nome.length <= 6 ? 2 : 3, migliori = new Map()
+      for (const [a, k] of this.alias) {
+        if (a.length < 3 || !m.owner && (k.owner || k.cat === 'proprietario') || k.gruppo && !m.gruppo && !m.owner || k.privato && m.gruppo) continue
+        if (m.gruppo && k.admin && !m.vip && !(this.MOD?.has(k.nome) && this.isMod?.(m.chat, m.chi))) continue
+        let d = distanza(nome, a)
+        if ((a.startsWith(nome) || nome.startsWith(a)) && Math.abs(a.length - nome.length) <= 3) d = Math.min(d, 1)
+        if (d > limite) continue
+        const prima = migliori.get(k.nome); if (!prima || d < prima[0]) migliori.set(k.nome, [d, k])
+      }
+      const v = [...migliori.values()].sort((x, y) => x[0] - y[0] || Math.abs(x[1].nome.length - nome.length) - Math.abs(y[1].nome.length - nome.length)).slice(0, 3)
+      if (!v.length) return m.gruppo ? m.reagisci('❓') : m.rispondi(`❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
+      return m.rispondi(`🤔 Forse intendevi uno di questi?\n${v.map(([, k]) => `▸ *${this.cfg.prefisso}${k.nome}*${k.desc ? ' — ' + k.desc[0].toLowerCase() + k.desc.slice(1) : ''}`).join('\n')}\n\nScrivi tu quello giusto: non lo faccio da solo.`)
     }
     /* chi copia l'esempio alla lettera lascia dentro «codice», «nome» o «link»: se dopo c'è altro, quella parola si toglie */
     if (m.arg.length > 1 && (c.owner || SEGNAPOSTO.has(c.nome)) && /^(codice|nome|link|token|numero)[:=]?$/i.test(m.arg[0]) && !/^(nome|codice|numero) (?!GitHub|di BotFather|della|scheda|del )/i.test(c.uso || '')) { m.arg = m.arg.slice(1); m.resto = m.resto.replace(/^\S+\s*/, '') }
     const ora = Date.now()
     if (this.scudo && await this.scudo(m, c)) return
     if (!m.vip) {
+      /* anti-flood dei comandi (quello dei messaggi sta in protezioni): prima un avviso, poi una pausa breve. Admin e proprietario sono esenti */
       const f = this.flood.get(m.chi) || { t: [], fino: 0 }; this.flood.set(m.chi, f)
       if (f.fino > ora) return
       f.t = f.t.filter(x => ora - x < 12000); f.t.push(ora)
-      if (f.t.length > 6) { f.fino = ora + 40000; return m.reagisci('🥵') }
+      if (f.t.length === 5) { const q = 'floodcmd' + m.chi; if ((this.cd.get(q) || 0) <= ora) { this.cd.set(q, ora + 6e5); m.rispondi('🐢 Piano coi comandi: troppi insieme e mi fermo un attimo.').catch(() => { }) } }
+      if (f.t.length > 6) { f.fino = ora + 40000; f.t = []; return m.rispondi('🥵 Troppi comandi insieme: pausa di 40 secondi, poi riprova con calma.').catch(() => { }) }
     }
     if (m.gruppo && m.c.bloccati?.includes(c.nome) && !m.owner) return m.rispondi('🚫 Questo comando è bloccato in questo gruppo.')
     const no = this.vietato?.(c, m); if (no) return m.rispondi(no)

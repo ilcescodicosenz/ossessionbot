@@ -23,7 +23,7 @@ const nomi = t => new Set(t.split(' '))
 const c1 = (...k) => c => k.includes(c.cat), MENU = `
 giocare|🧩|QUIZ|menuquiz|domande veloci|domande|quiz matematica quizcalcio centopersone patente proverbio stima verifica intruso capitali chimica indovinapartite derby eliminazione chilhadetto scalata
 giocare|🔎|INDOVINA|menuindovina|film, canzoni|indovina indovinelli|indovinacanzone emojifilm indovinafilm calciatore sfocato vocemisteriosa indovinello rebus leggimente chisono luogo bandiera numero
-giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
+giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola paroladelgiorno lettereatempo catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
 giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova serpente cassaforte 2048 mine labirinto memory
 giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola setteemezzo briscola altobasso scopa scopetta rubamazzo uno scf mercante seiprende congiura
 giocare|♟️|TAVOLO|menutavolo|scacchi, dama|tavolo scacchi dama|tris forza4 navale dama scacchi othello blocchi domino serpenti dadizombie
@@ -52,7 +52,7 @@ ridere|📊|QUANTO SEI…|menuquanto|percentuali|percentuali|
 ridere|📏|MISURE E CLASSIFICHE BUFFE|menumisura|aura, sfiga|misure|capocchia capocchie amore odio quanto altezza eta aura cornuto infame sfigato sottone cringe figo tossico permaloso logorroico intelligenza simpatia falso personalita identita nomeninja chiepiu topgay topbelli topsexy toppigri topgeni
 ridere|🔞|PER MAGGIORENNI|menuvietati|solo adulti|adulti hot|menu18 hot hotconsenso pene tette culo figa ditalino sega pompino lecca scopahot threesome classificahot complimentohot domandahot votobacio rimorchiohot sfidasguardo
 racconta|📰|GIORNALE DEL GRUPPO|menustorie|notizie, film|giornale racconti|giornale notiziario rivista palinsesto puntata telecronaca trailer filmsettimana incopertina storia citta
-racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula frasi incornicia censimento parallelo indole fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
+racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula ricordigruppo anniversari frasi incornicia censimento parallelo indole fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
 racconta|📈|BORSA E PRONOSTICI|menuborsa|azioni, fanta|borsa pronostici fanta|borsa azioni pronostico punto esito fanta
 racconta|🏆|CLASSIFICHE|menuclassifiche|podio|podio||classifiche
 persone|💍|COPPIE E FAMIGLIA|menucoppie|nozze, adozioni|amore relazioni matrimonio||relazioni
@@ -65,7 +65,7 @@ persone|🗳️|ELEZIONI|menuelezioni|sindaco|elezioni sindaco|elezioni candidam
 persone|⏰|PROMEMORIA|menupromemoria|timer|promemoria compleanni|promemoria mieipromemoria countdown compleanno compleanni auguri afk timer pomodoro turni
 gemme|💎|LAVORO E NEGOZIO|menusoldi|lavoro, negozio|gemme lavoro negozio||soldi
 gemme|🎁|PREMI|menupremi|ogni giorno|premi missioni|paghetta oraria settimanale mensile annuale regalounico premio missioni obiettivi ruota
-gemme|🏦|BANCA|menubanca|il tuo conto|banca conto|banca deposita preleva autodeposito estratto iban vincolo salvadanaio miglioraconto fondo prestito ripaga
+gemme|🏦|BANCA|menubanca|il tuo conto|banca conto|banca pinbanca conferma deposita preleva autodeposito estratto iban vincolo salvadanaio miglioraconto fondo prestito ripaga
 gemme|💸|TRA DI VOI|menuprestiti|regali|prestiti regali|bonifico regala busta presta salda debiti condona sollecita cercoprestito affidabilita
 gemme|🦹|FURTI E GALERA|menufurti|ruba e scappa|rubare furti|crimine ruba scassina colpo arresta cauzione antifurto taglia cattura
 gemme|🚜|CUCINA E FATTORIA|menufattoria|ricette|cucina orto animali ricette|cucina dispensa faispesa ricettario fattoria orto raccogli annaffia pentolone
@@ -89,7 +89,7 @@ gestione|🤖|IL BOT|menubot|aiuto, novità|bot aiuto|menu aiuto cerca percorso 
 gestione|🛡️|PERSONE DEL GRUPPO|menuadmin|kick, warn, muto|menuadm admin gestire||admin|vip
 gestione|📣|MESSAGGI E TAG|menutag|tag a tutti|tag messaggi|tagall hidetag elimina clear fissa defissa programma impara cronologia giveaway autoreazioni stickercomando statogruppo nonadmin||vip
 gestione|⚙️|IMPOSTAZIONI|menuimpostazioni|regole|impostazioni configurare|aperto chiuso notte slowmode nuovolink nomegruppo fotogruppo ripristinafoto setregole setbenvenuto setaddio provabenvenuto provaaddio richieste accettane effimeri bloccainfo cittagruppo configura regoleadmin sempreaperto spengo riapro||vip
-gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida logadmin bloccacomando sbloccacomando animatore radiosera programmagioco nientegiochi cancellabot azzeracoppie ragazzi squadra limitacomandi permesso permessi ignora ignorati ospita||vip
+gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida logadmin reportsettimana bloccacomando sbloccacomando animatore radiosera programmagioco nientegiochi cancellabot azzeracoppie ragazzi squadra limitacomandi permesso permessi ignora ignorati ospita||vip
 gestione|🔐|PROTEZIONI|menuprotezioni|antilink|antilink sicurezza||protezioni|vip
 tuoi|👑|IMPOSTAZIONI TUE|menuowner|solo tuoi|proprietario||proprietario|owner
 tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno community approva scarta puliscicommunity||owner

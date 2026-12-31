@@ -62,8 +62,52 @@ export default bot => {
   }
   bot.ogniMessaggio(async m => { const R = m.gruppo && regni.get(m.chat); if (!R || m.raw.key.fromMe || m.tipo && !/^(conversation|extendedTextMessage)$/.test(m.tipo) || !lettere(m.testo) && !m.testo.trim() || m.testo.startsWith(P()) || m.chi === R.re || bot.partite.has(m.chat) || !fresco(m)) return; R.parlato[m.chi] = (R.parlato[m.chi] || 0) + 1; const t = m.testo.replace(/@\d+/g, '').replace(/https?:\/\/\S+/g, '').trim(); if (!t || R.legge[1](t) || (R.multe[m.chi] || 0) >= 10) return; const q = Math.min(20, m.u.soldi); R.multe[m.chi] = (R.multe[m.chi] || 0) + 1; m.u.soldi -= q; bot.utente(R.re).soldi += q; R.cassa += q; if (Date.now() - R.react > 5000) { R.react = Date.now(); await m.reagisci('🚨') } })
 
+  /* ========== BATTAGLIA NAVALE: UNO CONTRO UNO O CONTRO IL BOT ==========
+     Mare 8×8, quattro navi a testa piazzate dal bot (niente fase di piazzamento:
+     in gruppo le posizioni si vedrebbero). Se colpisci spari ancora. Le navi
+     avversarie non si vedono: si vedono solo i colpi. Contro il bot si vede
+     anche la propria flotta. */
+  const navaleSfida = async (m, avversario) => {
+    const LATI = 8, NAVI = [[4, 'ammiraglia'], [3, 'incrociatore'], [3, 'cacciatorpediniere'], [2, 'pattugliatore']], solo = avversario === 'bot'
+    const giocatori = [m.chi, avversario], nome = i => i === 'bot' ? (bot.cfg.nome || 'Ossession') : bot.nome(i), chi = i => i === 'bot' ? `*${nome(i)}*` : tag(i)
+    const flotta = () => { const mare = Array(LATI * LATI).fill(-1), navi = []; for (const [k, [L]] of NAVI.entries()) for (; ;) { const o = tra(0, 1), x = tra(0, o ? LATI - L : LATI - 1), y = tra(0, o ? LATI - 1 : LATI - L), c = Array.from({ length: L }, (_, i) => o ? y * LATI + x + i : (y + i) * LATI + x); if (c.some(i => mare[i] >= 0)) continue; c.forEach(i => { mare[i] = k }); navi.push({ c, vive: L, nome: NAVI[k][1] }); break } return { mare, navi } }
+    const flotte = [flotta(), flotta()], spari = [new Map(), new Map()], coord = i => 'ABCDEFGH'[i % LATI] + (Math.floor(i / LATI) + 1)
+    let turno = 0, finita = false
+    const restano = k => flotte[k].navi.filter(x => x.vive).length
+    /* vista dei colpi del giocatore k sul mare avversario; con leNavi mostra anche le navi sane (solo la propria flotta) */
+    const vista = (k, leNavi) => { const f = flotte[1 - k], s = spari[k]; return '⬛' + 'ABCDEFGH'.split('').map(c => c).join('') + '\n' + Array.from({ length: LATI }, (_, y) => `${y + 1}️⃣` + Array.from({ length: LATI }, (_, x) => { const i = y * LATI + x, v = s.get(i); if (v === 'affondata') return '💥'; if (v === 'preso') return '🔥'; if (v === 'acqua') return '💧'; return leNavi && f.mare[i] >= 0 ? '🚢' : '⬜' }).join('')).join('\n') }
+    const quadro = () => solo ? `🌊 *Il mare di ${nome('bot')}*\n${vista(0)}\n\n🚢 *Le tue navi*\n${vista(1, true)}` : `🎯 *Colpi di ${nome(giocatori[0])}*\n${vista(0)}\n\n🎯 *Colpi di ${nome(giocatori[1])}*\n${vista(1)}`
+    const g = bot.gara(m, 600, () => chiudi('⌛ Tempo finito: la battaglia resta senza vincitore.')); g.nome = 'navale'; g.g = giocatori.filter(i => i !== 'bot')
+    const chiudi = async testo => { if (finita) return; finita = true; g.via(); await dice(m, `${quadro()}\n\n${testo}`, g.g) }
+    const vinci = async k => { const w = giocatori[k], premio = solo ? 250 : 300; if (w !== 'bot') { const u = bot.utente(w); u.soldi += premio; u.xp += 25; bot.db.tocca('utente', w); await bot.emetti('vittoria', { ...m, chi: w, u, nome: nome(w) }) } await chiudi(w === 'bot' ? `😎 *Ho affondato tutta la tua flotta.* Rivincita: *${P()}navale bot*` : `🏆 *${nome(w)} affonda tutta la flotta avversaria!* +${premio} ${d}`) }
+    /* un colpo del giocatore k: torna 'acqua', 'preso' o 'affondata' */
+    const spara = (k, i) => { const f = flotte[1 - k], n = f.mare[i]; if (n < 0) { spari[k].set(i, 'acqua'); return 'acqua' } const nave = f.navi[n]; nave.vive--; if (nave.vive) { spari[k].set(i, 'preso'); return 'preso' } nave.c.forEach(j => spari[k].set(j, 'affondata')); return 'affondata' }
+    /* il bot spara a caso, ma dopo un colpo cerca intorno finché non affonda */
+    const bersagli = []
+    const colpoBot = () => { for (; ;) { let i; if (bersagli.length) i = bersagli.shift(); else { const libere = Array.from({ length: LATI * LATI }, (_, j) => j).filter(j => !spari[1].has(j)); i = scegli(libere) } if (i === undefined || spari[1].has(i)) continue; const esito = spara(1, i); if (esito === 'preso') for (const j of [i - 1, i + 1, i - LATI, i + LATI]) if (j >= 0 && j < LATI * LATI && Math.abs(j % LATI - i % LATI) <= 1 && !spari[1].has(j)) bersagli.push(j); if (esito === 'affondata') bersagli.length = 0; return { i, esito } } }
+    g.testo = async (x, t) => {
+      if (finita || !g.vivo() || !giocatori.includes(x.chi)) return
+      if (/^(resa|mi arrendo|arrendo)$/.test(t)) { const k = giocatori.indexOf(x.chi); await chiudi(`🏳️ ${nome(x.chi)} si arrende: vince ${nome(giocatori[1 - k])}.`); return }
+      if (x.chi !== giocatori[turno]) return x.reagisci('✋')
+      const r = /^([a-h])\s?([1-8])$/.exec(t); if (!r) return
+      const i = (r[2] - 1) * LATI + r[1].charCodeAt(0) - 97; if (spari[turno].has(i)) return x.reagisci('🔁')
+      fra(g, 600, () => chiudi('⌛ Tempo finito: la battaglia resta senza vincitore.'))
+      const esito = spara(turno, i), affondata = esito === 'affondata' ? flotte[1 - turno].navi.find(n => !n.vive && n.c.includes(i)) : null
+      if (!restano(1 - turno)) return vinci(turno)
+      if (!solo) { if (esito === 'acqua') turno ^= 1; return dice(m, `${quadro()}\n\n${esito === 'acqua' ? `💧 ${nome(x.chi)}: acqua in *${coord(i)}*.` : esito === 'preso' ? `🔥 ${nome(x.chi)} colpisce in *${coord(i)}*! Spara ancora.` : `💥 ${nome(x.chi)} affonda ${affondata.nome} in *${coord(i)}*! Spara ancora.`}\nTocca a ${chi(giocatori[turno])}: scrivi la casella, per esempio *B7*. Navi rimaste: ${nome(giocatori[0])} ${restano(0)}, ${nome(giocatori[1])} ${restano(1)}.`, giocatori) }
+      if (esito !== 'acqua') return dice(m, `${quadro()}\n\n${esito === 'preso' ? `🔥 Colpita in *${coord(i)}*! Spara ancora.` : `💥 Hai affondato ${affondata.nome} in *${coord(i)}*! Spara ancora.`}\nMi restano *${restano(1)}* navi.`, [m.chi])
+      const miei = []; for (; ;) { const c = colpoBot(); miei.push(`${coord(c.i)} ${c.esito === 'acqua' ? '💧' : c.esito === 'preso' ? '🔥' : '💥'}`); if (!restano(0)) return vinci(1); if (c.esito === 'acqua') break }
+      return dice(m, `${quadro()}\n\n💧 Acqua in *${coord(i)}*. Io sparo: ${miei.join(' · ')}\nTocca a te: scrivi la casella. Le tue navi rimaste: *${restano(0)}*, le mie: *${restano(1)}*.`, [m.chi])
+    }
+    return dice(m, `🚢 *BATTAGLIA NAVALE* ${solo ? `contro ${nome('bot')}` : `${nome(giocatori[0])} contro ${nome(giocatori[1])}`}\n\n${quadro()}\n\nQuattro navi a testa (${NAVI.map(n => `${n[1]} da ${n[0]}`).join(', ')}), già piazzate e nascoste.\n${chi(giocatori[0])} inizia: scrivi la casella, per esempio *B7*. Se colpisci spari ancora. Per arrenderti scrivi *resa*.`, g.g)
+  }
+
   /* ========== BATTAGLIA NAVALE: TUTTI CONTRO IL BOT ========== */
-  bot.cmd(['navale', 'battaglianavale'], { ...G, pausa: 30, desc: 'Affondate insieme le navi del bot: 45 colpi in tutto' }, async m => {
+  bot.cmd(['navale', 'battaglianavale', 'navalesolo'], { ...G, pausa: 30, desc: 'Battaglia navale: tutti insieme, contro qualcuno o contro il bot', uso: '@persona, oppure bot' }, async m => {
+    const resto = pulisci(m.resto)
+    if (m.usato === 'navalesolo' || /^(bot|solo|contro (il )?bot|contro di te)$/.test(resto) || m.citati?.some(i => bot.isIo(i))) return navaleSfida(m, 'bot')
+    const av = m.persona(false)
+    if (av) { if (av === m.chi || bot.isIo(av)) stop('🚢 Scegli un avversario vero.'); if (!bot.parte(m.chat, av)) stop('🚢 Non è nel gruppo.'); if (bot.db.leggi('utente', av)?.noTag) stop('🚢 Ha chiesto di non essere taggato/a.'); return navaleSfida(m, av) }
     const NAVI = [4, 3, 3, 2, 2], mare = Array(100).fill(-1), navi = [], px = Array(100).fill(''), colpi = new Map(), cd = new Map(); let n = 0
     for (const [k, L] of NAVI.entries()) for (; ;) { const o = tra(0, 1), x = tra(0, o ? 10 - L : 9), y = tra(0, o ? 9 : 10 - L), c = Array.from({ length: L }, (_, i) => o ? y * 10 + x + i : (y + i) * 10 + x); if (c.some(i => mare[i] >= 0)) continue; c.forEach(i => { mare[i] = k }); navi.push({ c, vive: L }); break }
     const vista = t => img(bot.carta?.tela(breve(m.chat), 10, 10, px, n, { sotto: t, piede: 'Scrivete per esempio: B7', fondo: '#dcecf5' })), restano = () => navi.filter(x => x.vive).length

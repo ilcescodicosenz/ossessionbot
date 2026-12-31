@@ -1,6 +1,7 @@
 // La banca: conto con gli interessi, prestiti, salvadanaio, gemme vincolate, antifurto e colpi in banca. Solo gemme finte.
 import { stop } from '../core.js'
 import { ATTESA, manca, tag, tra, caso, num, durata, pulisci, taglia, barra } from '../util.js'
+import { haPin, impostaPin, togliPin, sbloccaPin, verificaPin, soglie, confermaPin, annullaConferma, confermaInAttesa } from '../pinbanca.js'
 const GIORNO = 864e5
 /* nome, quanto costa, interessi al giorno in millesimi, massimo di interessi al giorno, prestito massimo, sicurezza contro gli scassi */
 export const CONTI = [['🟤 Base', 0, 10, 300, 2000, 0], ['⚪ Argento', 5000, 14, 800, 5000, 6], ['🟡 Oro', 25000, 18, 2000, 12000, 12], ['💠 Diamante', 100000, 22, 5000, 30000, 18]]
@@ -25,9 +26,23 @@ export default bot => {
 
   const quadro = m => {
     const u = m.u, n = matura(m.chi), c = C(u), t = tipo(u), dopo = CONTI[c.g + 1], v = (c.vincoli || []), s = c.salva, domani = Math.min(t[3], Math.floor(u.banca * t[2] / 1000))
-    return `🏦 *BANCA OSSESSION*\nConto *${t[0]}* di ${m.nome}\n\n👛 In tasca: *${num(u.soldi)}* ${d}${u.soldi >= 500 ? ' ⚠️ te le possono rubare' : ''}\n🏦 In banca: *${num(u.banca)}* ${d}\n📈 Interessi: *${(t[2] / 10).toString().replace('.', ',')}%* al giorno${domani ? `, domani *+${num(domani)}*` : ''}${n ? `\n✨ Appena maturati: *+${num(n)}*` : ''}${s ? `\n🐷 Salvadanaio «${s.n}»: *${num(s.q)}* su ${num(s.m)}\n${barra(s.q, s.m)}` : ''}${v.length ? `\n🔒 Vincolate: *${num(v.reduce((a, x) => a + x.q, 0))}* ${d}` : ''}${c.prestito ? `\n📄 Da restituire: *${num(c.prestito.q)}* ${d} ${c.prestito.fino > Date.now() ? `entro ${durata(c.prestito.fino - Date.now())}` : '⚠️ *scaduto*'}` : ''}${c.anti > Date.now() ? `\n🚨 Antifurto acceso ancora per ${durata(c.anti - Date.now())}` : ''}\n\n*Cosa puoi fare*\n▸ *${P()}deposita tutto* · al sicuro e con gli interessi\n▸ *${P()}prestito 1000* · fino a ${num(t[4])}\n▸ *${P()}vincolo 1000 7* · fermi una settimana, rendono di più\n▸ *${P()}salvadanaio 5000 motorino*\n▸ *${P()}antifurto* · protegge tasca e banca\n▸ *${P()}autodeposito on* · le gemme vanno in banca da sole\n▸ *${P()}presta @persona 1000* · presti tu, con gli interessi\n▸ *${P()}cercoprestito 1000* · lo chiedi al gruppo\n▸ *${P()}debiti* · chi deve a chi\n▸ *${P()}regala @persona 500* · un regalo con la dedica\n▸ *${P()}scassina @persona* · colpo al suo conto\n▸ *${P()}estratto* · dove vanno le tue gemme${dopo ? `\n▸ *${P()}miglioraconto* · passi a ${dopo[0]} con ${num(dopo[1])} ${d}` : ''}`
+    return `🏦 *BANCA OSSESSION*\nConto *${t[0]}* di ${m.nome}\n\n👛 In tasca: *${num(u.soldi)}* ${d}${u.soldi >= 500 ? ' ⚠️ te le possono rubare' : ''}\n🏦 In banca: *${num(u.banca)}* ${d}\n📈 Interessi: *${(t[2] / 10).toString().replace('.', ',')}%* al giorno${domani ? `, domani *+${num(domani)}*` : ''}${n ? `\n✨ Appena maturati: *+${num(n)}*` : ''}${s ? `\n🐷 Salvadanaio «${s.n}»: *${num(s.q)}* su ${num(s.m)}\n${barra(s.q, s.m)}` : ''}${v.length ? `\n🔒 Vincolate: *${num(v.reduce((a, x) => a + x.q, 0))}* ${d}` : ''}${c.prestito ? `\n📄 Da restituire: *${num(c.prestito.q)}* ${d} ${c.prestito.fino > Date.now() ? `entro ${durata(c.prestito.fino - Date.now())}` : '⚠️ *scaduto*'}` : ''}${c.anti > Date.now() ? `\n🚨 Antifurto acceso ancora per ${durata(c.anti - Date.now())}` : ''}\n\n*Cosa puoi fare*\n▸ *${P()}deposita tutto* · al sicuro e con gli interessi\n▸ *${P()}prestito 1000* · fino a ${num(t[4])}\n▸ *${P()}vincolo 1000 7* · fermi una settimana, rendono di più\n▸ *${P()}salvadanaio 5000 motorino*\n▸ *${P()}antifurto* · protegge tasca e banca\n▸ *${P()}autodeposito on* · le gemme vanno in banca da sole\n▸ *${P()}presta @persona 1000* · presti tu, con gli interessi\n▸ *${P()}cercoprestito 1000* · lo chiedi al gruppo\n▸ *${P()}debiti* · chi deve a chi\n▸ *${P()}regala @persona 500* · un regalo con la dedica\n▸ *${P()}scassina @persona* · colpo al suo conto\n▸ *${P()}pinbanca* · PIN di sicurezza, nessun limite giornaliero\n▸ *${P()}estratto* · dove vanno le tue gemme${dopo ? `\n▸ *${P()}miglioraconto* · passi a ${dopo[0]} con ${num(dopo[1])} ${d}` : ''}`
   }
-  bot.cmd(['banca', 'conto', 'mioconto', 'interessi', 'bancaossession'], { ...S, pausa: 4, desc: 'Il tuo conto: interessi, prestiti, salvadanaio e sicurezza' }, m => m.rispondi(quadro(m)))
+  bot.cmd(['banca', 'conto', 'mioconto', 'interessi', 'bancaossession'], { ...S, pausa: 4, desc: 'Il tuo conto: interessi, prestiti, salvadanaio e sicurezza' }, async m => {
+    const t = quadro(m), u = m.u, c = C(u), tp = tipo(u)
+    const f = await bot.carta?.bancaTelefono?.({
+      nome: m.nome, conto: tp[0], tasca: u.soldi, banca: u.banca, totale: u.soldi + u.banca,
+      interessi: `${(tp[2] / 10).toString().replace('.', ',')}% al giorno`,
+      domani: Math.min(tp[3], Math.floor(u.banca * tp[2] / 1000)),
+      prestito: c.prestito ? { q: c.prestito.q, scaduto: c.prestito.fino <= Date.now(), scadenza: durata(Math.max(0, c.prestito.fino - Date.now())) } : null,
+      limitePrestito: tp[4], pin: haPin(u),
+      vincolate: (c.vincoli || []).reduce((a, x) => a + x.q, 0),
+      salvadanaio: c.salva || null,
+      antifurto: c.anti > Date.now() ? durata(c.anti - Date.now()) : '',
+      piede: `Deposita: ${P()}deposita tutto · Prestito: ${P()}prestito 1000 · Estratto: ${P()}estratto`
+    }).catch(e => { bot.log('errore', 'banca: ' + e.message); return null })
+    return m.rispondi(f ? { image: f, caption: `🏦 *Banca Ossession* · ${num(u.soldi + u.banca)} ${d}\n*${P()}deposita tutto* · *${P()}prestito* · *${P()}estratto*`, riserva: t, svelta: 20000 } : t)
+  })
   bot.cmd(['estratto', 'estrattoconto', 'miemosse'], { ...S, pausa: 4, desc: 'Le ultime gemme entrate e uscite' }, m => { matura(m.chi); const l = (C(m.u).mov || []).slice(-14).reverse(); if (!l.length) return m.rispondi(`🧾 Ancora nessun movimento.\nComincia da qui: *${P()}paghetta*`); const s = Date.now() - 7 * GIORNO, z = (C(m.u).mov || []).filter(x => x[0] > s), e = z.filter(x => x[2] > 0).reduce((a, x) => a + x[2], 0), u = z.filter(x => x[2] < 0).reduce((a, x) => a - x[2], 0); return m.rispondi(`🧾 *I TUOI MOVIMENTI*\n\n${l.map(([t, c, q]) => `${q > 0 ? '🟢 +' : '🔴 −'}${num(Math.abs(q))} · ${c} · _${Date.now() - t < 6e4 ? 'adesso' : durata(Date.now() - t) + ' fa'}_`).join('\n')}\n\nUltimi movimenti: entrate *${num(e)}*, uscite *${num(u)}* ${d}`) })
 
   bot.cmd(['prestito', 'prestitobanca'], { ...S, pausa: 5, desc: 'La banca ti presta gemme: tre giorni per ridarle', uso: '1000' }, m => {
@@ -62,5 +77,47 @@ export default bot => {
     m.u.cd.scassina = Date.now() + ATTESA; const t = { menziona: [i] }, off = spegne(m); if (bot.antifurto(i)) { const n = Math.min(300, m.u.soldi + m.u.banca), b = Math.min(n, m.u.soldi); m.u.soldi -= b; m.u.banca -= n - b; salva(m.chi); return m.rispondi(`🚨 *SUONA L’ALLARME!* ${tag(i)} aveva l’antifurto.\nScappi e perdi *${num(n)}* ${d}.${off}`, t) }
     if (caso(100) < 32 - tipo(v)[5]) { const n = Math.min(5000, Math.floor(v.banca * tra(4, 10) / 100)); v.banca -= n; m.u.soldi += n; bot.segnaConto(i, 'colpo in banca', -n); return m.rispondi(`🧨 *COLPO RIUSCITO!* Hai aperto la cassetta di ${tag(i)} e preso *${num(n)}* ${d}.\nSono in tasca tua: mettile al sicuro.${off}`, t) }
     const n = Math.min(m.u.soldi + m.u.banca, tra(300, 800)), b = Math.min(n, m.u.soldi); m.u.soldi -= b; m.u.banca -= n - b; v.banca += n; bot.segnaConto(i, 'risarcimento', n); salva(m.chi); return m.rispondi(`🚓 *Preso!* La cassaforte di ${tag(i)} non si è aperta.\nGli paghi *${num(n)}* ${d} di danni.${off}`, t)
+  })
+
+  /* ---------- banca sicura: PIN personale, conferma in privato, recupero del proprietario ---------- */
+  const aiutoPin = m => {
+    const { soglia, obbligo } = soglie(bot), p = m.u.pinbanca
+    return `🔐 *BANCA SICURA*\nPIN: *${haPin(m.u) ? 'impostato' : 'non impostato'}*${p?.fino > Date.now() ? ` · 🔒 bloccato ancora per ${durata(p.fino - Date.now())}` : ''}\n\nSopra *${num(soglia)}* ${d} (bonifici, regali, prestiti a persone e prelievi) ti chiedo il PIN *in privato*: in gruppo non va mai scritto.\nSenza PIN, sopra *${num(obbligo)}* ${d} in una volta non si muove niente finché non lo imposti.\nVerso altre persone: *nessun limite giornaliero*, con il PIN mandi quanto vuoi, saldo permettendo.\n\nIn privato con me:\n▸ *${P()}pinbanca imposta 1234* · scegli il PIN (4-6 cifre)\n▸ *${P()}pinbanca cambia 1234 5678* · vecchio e nuovo\n▸ *${P()}pinbanca togli 1234* · lo togli col PIN attuale\n▸ *${P()}pinbanca stato* · come sei messo\n\nIl PIN non lo vedo e non lo salvo in chiaro: se lo dimentichi, il proprietario può azzerarlo e ne scegli uno nuovo.`
+  }
+  bot.cmd(['pinbanca', 'bancasicura', 'sicurezzabanca'], { ...S, pausa: 3, desc: 'PIN della banca: imposta, cambia, togli e stato (in privato)', uso: 'imposta 1234' }, async m => {
+    const a = pulisci(m.arg[0] || 'stato')
+    /* recupero del proprietario: solo lui, solo in privato, senza mai vedere il PIN di nessuno */
+    if (a === 'recupero' || a === 'azzera' || a === 'sblocca') {
+      if (!m.owner) stop('🔒 Questo lo può fare solo il proprietario del bot.')
+      if (m.gruppo) stop('🔐 Fallo in privato con me, non nel gruppo.')
+      const i = m.persona(false); if (!i) stop(`Chi? *${P()}pinbanca ${a} @persona* oppure il suo numero.`)
+      if (!haPin(bot.utente(i))) return m.rispondi(`🔐 ${bot.nome(i)} non ha nessun PIN impostato.`)
+      if (a === 'sblocca') { sbloccaPin(bot, i); return m.rispondi(`🔓 Sbloccato il PIN di *${bot.nome(i)}*: il PIN resta il suo, può riprovare subito.`) }
+      togliPin(bot, i)
+      return m.rispondi(`🔐 PIN di *${bot.nome(i)}* azzerato. Non l'ho mai visto e non te lo posso dire: digli di impostarne uno nuovo in privato con *${P()}pinbanca imposta*.`)
+    }
+    if (a === 'stato' || a === 'aiuto' || !m.arg.length) return m.rispondi(aiutoPin(m))
+    if (!['imposta', 'cambia', 'togli', 'rimuovi'].includes(a)) stop(`Non ho capito. Guarda *${P()}pinbanca stato*`)
+    if (m.gruppo) stop('🔐 Il PIN si imposta, si cambia e si toglie solo *in privato* con me, mai nel gruppo dove lo vedono tutti.\nSe hai appena scritto il tuo PIN qui, cambialo in privato appena puoi.')
+    if (a === 'imposta') {
+      if (haPin(m.u)) stop(`🔐 Hai già un PIN. Per cambiarlo: *${P()}pinbanca cambia* seguito dal PIN vecchio e da quello nuovo.`)
+      impostaPin(bot, m, m.arg[1])
+      await m.rispondi('🔐 *PIN impostato.* Da adesso, sopra la soglia, bonifici, regali, prestiti e prelievi si confermano qui in privato.\nNon dirlo a nessuno: nemmeno a me serve saperlo.')
+      await bot.emetti?.('traguardo', m, 'cassaforte')
+      return
+    }
+    if (!haPin(m.u)) stop(`🔐 Non hai nessun PIN. Impostalo con *${P()}pinbanca imposta* seguito da 4-6 cifre tue.`)
+    verificaPin(bot, m, m.arg[1]) // sbagliato = tentativo contato, come per le conferme
+    if (a === 'cambia') { impostaPin(bot, m, m.arg[2]); return m.rispondi('🔐 *PIN cambiato.* Quello vecchio non vale più.') }
+    togliPin(bot, m.chi)
+    return m.rispondi(`🔓 PIN tolto. Occhio: sopra *${num(soglie(bot).obbligo)}* ${d} in una volta ti chiederò di rimetterlo.`)
+  })
+  bot.cmd(['conferma'], { ...S, pausa: 2, desc: 'Confermi in privato, col PIN, un\'operazione sopra la soglia', uso: '1234' }, async m => {
+    if (m.gruppo) stop('🔐 La conferma col PIN si fa *in privato* con me, mai nel gruppo.\nSe hai appena scritto il tuo PIN qui, cambialo in privato: *' + P() + 'pinbanca cambia*')
+    const a = pulisci(m.arg[0] || '')
+    if (a === 'annulla') return m.rispondi(annullaConferma(m) ? '🚫 Operazione annullata. Non si è mosso niente.' : 'Non c\'era niente da annullare.')
+    if (!confermaInAttesa(m)) stop('🔐 Non c\'è nessuna operazione in attesa di conferma, o sono passati più di 5 minuti.\nRifai l\'operazione nel gruppo e poi conferma subito qui.')
+    if (!/^\d{4,6}$/.test(m.arg[0] || '')) stop(`🔐 Scrivi *${P()}conferma* seguito dal tuo PIN di 4-6 cifre. Per annullare: *${P()}conferma annulla*`)
+    return m.rispondi(await confermaPin(bot, m, m.arg[0]))
   })
 }

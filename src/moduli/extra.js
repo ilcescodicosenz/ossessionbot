@@ -42,12 +42,70 @@ export default bot => {
     bot.dritta(m.chat, 'Canzone', `*${tit}*`); await m.scrivi('🎧 Che canzone è? Scrivete il titolo, avete 60 secondi!'); await m.scrivi({ audio: a, mimetype: 'audio/mp4' })
   })
   /* ---------- guida e protezione in un colpo ---------- */
-  bot.cmd(['guida', 'istruzioni'], { cat: 'admin', desc: 'Come si usa il bot, passo per passo' }, m => m.rispondi(`📘 *GUIDA PER GLI ADMIN*\n\n*1.* Fai admin il bot, altrimenti non può cancellare né rimuovere.\n*2.* Scrivi *${P()}proteggi*: accende le protezioni consigliate.\n*3.* Per una funzione alla volta:\n   *${P()}attiva antilink*\n   *${P()}disattiva antilink*\n*4.* *${P()}funzioni* mostra cosa è acceso 🟢 e spento 🔴\n\n🌍 *Interprete*: nei gruppi nuovi è già acceso e traduce da solo chi scrive in un’altra lingua. Per spegnerlo: *${P()}lingue off*\n\n👤 *Sulle persone* (taggala o rispondi a un suo messaggio)\n   *${P()}warn* avvertimento, al terzo è fuori\n   *${P()}muta @persona 10m* non può scrivere\n   *${P()}kick* la rimuove · *${P()}ban* non rientra più\n   *${P()}p* la fa admin · *${P()}r* toglie admin\n\n👋 *Benvenuto*\n   *${P()}setbenvenuto Ciao {nome}!*\n   *${P()}provabenvenuto* per vederlo\n\n🌙 *${P()}notte 00:30 07:30* chiude e riapre da solo\n\nTutto il resto: *${P()}menu admin* e *${P()}menu protezioni*`))
+  bot.cmd(['guida', 'istruzioni'], { cat: 'admin', desc: 'Come si usa il bot, passo per passo' }, m => m.rispondi(`📘 *GUIDA PER GLI ADMIN*\n\n*1.* Fai admin il bot, altrimenti non può cancellare né rimuovere.\n*2.* Scrivi *${P()}proteggi*: accende le protezioni consigliate.\n*3.* Per una funzione alla volta:\n   *${P()}attiva antilink*\n   *${P()}disattiva antilink*\n*4.* *${P()}funzioni* mostra cosa è acceso 🟢 e spento 🔴\n   *${P()}protezioni* riepilogo anti-link per piattaforma\n   *${P()}logadmin* chi ha fatto cosa, col motivo\n   *${P()}contesta* per chi vuole contestare warn, silenzio o rimozione\n\n🌍 *Interprete*: nei gruppi nuovi è già acceso e traduce da solo chi scrive in un’altra lingua. Per spegnerlo: *${P()}lingue off*\n\n👤 *Sulle persone* (taggala o rispondi a un suo messaggio)\n   *${P()}warn* avvertimento, al terzo è fuori\n   *${P()}muta @persona 10m* non può scrivere\n   *${P()}kick* la rimuove · *${P()}ban* non rientra più\n   *${P()}p* la fa admin · *${P()}r* toglie admin\n\n👋 *Benvenuto*\n   *${P()}setbenvenuto Ciao {nome}!*\n   *${P()}provabenvenuto* per vederlo\n\n🌙 *${P()}notte 00:30 07:30* chiude e riapre da solo\n\nTutto il resto: *${P()}menu admin* e *${P()}menu protezioni*`))
   bot.cmd(['proteggi'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Accende tutte le protezioni consigliate' }, m => { const l = ['antilink', 'anticanali', 'antiadulti', 'antitelegram', 'antispam', 'antitrava', 'antibot', 'antinuke', 'antitagall', 'benvenuto', 'avvisi']; l.forEach(k => { m.c.on[k] = true }); return m.rispondi(`🔐 *GRUPPO PROTETTO*\n\n${l.map(k => `🟢 ${k}: ${INTERRUTTORI[k][0].toLowerCase()}`).join('\n')}${bot.ioAdmin(m.chat) ? '' : '\n\n⚠️ Manca una cosa: *fammi admin*, se no non posso intervenire.'}`) })
   bot.cmd(['whitelist', 'esente'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Persona esente da link, canali e troppi tag (rifallo per toglierla)', uso: '@persona' }, m => { const l = m.c.esenti ??= [], i = m.persona(false); if (!i) return m.rispondi(l.length ? '✅ Esenti da link, canali e troppi tag:\n' + l.map(x => '▸ ' + bot.nome(x)).join('\n') + '\n\nRestano valide le altre protezioni: siti per adulti, parolacce, parole vietate e spam.' : 'Nessuna persona esente.'); const x = l.indexOf(i); x < 0 ? l.push(i) : l.splice(x, 1); return m.rispondi(`${x < 0 ? '✅ Ora è esente da link, canali e troppi tag' : '🚫 Non è più esente'}: ${tag(i)}${x < 0 ? '\nRestano valide le altre protezioni: siti per adulti, parolacce, parole vietate e spam.' : ''}`, { menziona: [i] }) })
   /* ---------- registro admin ---------- */
-  bot.su('membri', ({ id, author, participants, action }) => { if (!author || !['remove', 'promote', 'demote'].includes(action)) return; const a = bot.id(author), v = participants.map(p => bot.id(p.id)); if (v.length === 1 && v[0] === a) return; const c = bot.chat(id); (c.registro ??= []).unshift({ t: Date.now(), a, v: v.slice(0, 5), action }); c.registro.length = Math.min(c.registro.length, 40) })
-  bot.cmd(['logadmin', 'registro'], { cat: 'admin', gruppo: 1, admin: 1, desc: 'Chi ha rimosso o promosso chi' }, m => m.rispondi((m.c.registro || []).slice(0, 15).map(r => `${{ remove: '🚪', promote: '👑', demote: '📉' }[r.action]} ${bot.oraLocale(r.t).g}/${bot.oraLocale(r.t).m} ${bot.oraLocale(r.t).ora} · *${bot.nome(r.a)}* → ${r.v.map(i => bot.nome(i)).join(', ')}`).join('\n') || 'Registro ancora vuoto.'))
+  /* le notizie di WhatsApp (rimosso/promossa/retrocesso) finiscono nello stesso registro dei comandi: registraAdmin unisce i doppioni */
+  bot.su('membri', ({ id, author, participants, action }) => { if (!author || !['remove', 'promote', 'demote'].includes(action)) return; const a = bot.id(author), v = participants.map(p => bot.id(p.id)); if (v.length === 1 && v[0] === a) return; bot.registraAdmin(id, a, v, action) })
+  const AZIONI = { warn: ['⚠️', 'avvertimento'], kick: ['🚪', 'rimozione'], remove: ['🚪', 'rimozione'], ban: ['⛔', 'ban'], unban: ['✅', 'ban tolto'], mute: ['🔇', 'silenzio'], smuta: ['🔊', 'silenzio tolto'], unwarn: ['🕊️', 'avvertimento tolto'], promote: ['👑', 'promozione ad admin'], demote: ['📉', 'admin tolto'], chiusura: ['🔒', 'gruppo chiuso'], apertura: ['🔓', 'gruppo aperto'], protezione: ['🧹', 'protezione'], appello: ['⚖️', 'contestazione'] }
+  bot.cmd(['logadmin', 'registro'], { cat: 'admin', gruppo: 1, admin: 1, desc: 'Chi ha fatto cosa a chi, e perché', uso: '20' }, m => {
+    const n = Math.max(1, Math.min(30, Math.floor(+m.arg[0]) || 15)), l = (m.c.registro || []).slice(0, n)
+    if (!l.length) return m.rispondi('Registro ancora vuoto.')
+    return m.rispondi(`🧾 *REGISTRO ADMIN* · ultime ${l.length}\n\n${l.map(r => { const [e, nome] = AZIONI[r.action] || ['▸', r.action], o = bot.oraLocale(r.t), chi = !r.a || r.a === 'bot' || bot.isIo(r.a) ? bot.cfg.nome : bot.nome(r.a); return `${e} ${o.g}/${o.m} ${o.ora} · *${chi}* · ${nome}${r.v?.length ? ' → ' + r.v.map(i => bot.nome(i)).join(', ') : ''}${r.motivo ? `\n     📝 ${taglia(r.motivo, 120)}` : ''}` }).join('\n')}`)
+  })
+  /* ---------- contestazioni ---------- .appello e .ricorso esistono già (presenze e multa del gioco): qui si chiama .contesta */
+  const contestabile = r => ['warn', 'kick', 'remove', 'ban', 'mute'].includes(r.action) || r.action === 'protezione' && /^antiporno:/.test(r.motivo || '')
+  const sanzioneIn = (chat, chi) => {
+    const c = bot.db.leggi('chat', chat); if (!c) return null
+    const r = (c.registro || []).find(x => Date.now() - x.t < 7 * 864e5 && (x.v || []).includes(chi) && contestabile(x))
+    if (r) return { chat, t: r.t, action: r.action, motivo: r.motivo || '' }
+    const w = bot.db.leggi('membro', chat + '|' + chi)?.warn?.filter(x => Date.now() - x.t < 7 * 864e5).at(-1)
+    return w ? { chat, t: w.t, action: 'warn', motivo: w.motivo || '' } : null
+  }
+  const aperte = c => { const l = c.appelli ??= []; for (const a of l) if (a.stato === 'aperto' && Date.now() - a.t > 48 * 36e5) a.stato = 'scaduto'; return l.filter(a => a.stato === 'aperto') }
+  const descrivi = a => `*${a.id}.* ${tag(a.chi)} contesta: ${AZIONI[a.action]?.[1] || a.action}${a.motivo ? ` (${taglia(a.motivo, 80)})` : ''}${a.testo ? `\n     «${taglia(a.testo, 120)}»` : ''}\n     Voti: ${Object.values(a.voti).filter(v => v === 'accetta').length} accetta · ${Object.values(a.voti).filter(v => v === 'respingi').length} respingi`
+  bot.cmd(['contesta', 'contestazione'], { cat: 'protezioni', pausa: 5, desc: 'Contesta un avvertimento, un silenzio o una rimozione recente', uso: 'motivo (admin: accetta/respingi numero)' }, async m => {
+    const primo = pulisci(m.arg[0])
+    if (['accetta', 'respingi', 'lista', 'annulla'].includes(primo)) {
+      if (!m.gruppo) stop('⚖️ I voti si danno nel gruppo. In privato puoi solo aprire la contestazione.')
+      const l = aperte(m.c)
+      if (primo === 'lista') { if (!m.vip) stop('🛡️ L’elenco lo vedono gli admin.'); return m.rispondi(l.length ? `⚖️ *CONTESTAZIONI APERTE*\n\n${l.map(descrivi).join('\n')}\n\nVotate con *${P()}contesta accetta numero* oppure *${P()}contesta respingi numero*.` : '⚖️ Nessuna contestazione aperta.') }
+      if (primo === 'annulla') { const a = l.find(x => x.chi === m.chi); if (!a) stop('Non hai contestazioni aperte.'); a.stato = 'annullato'; return m.rispondi('⚖️ Contestazione annullata.') }
+      if (!m.vip) stop('🛡️ Votano gli admin.')
+      const a = m.arg[1] ? l.find(x => x.id === m.arg[1]) : l.at(-1)
+      if (!a) stop(`⚖️ Nessuna contestazione aperta con quel numero. Elenco: *${P()}contesta lista*`)
+      if (a.chi === m.chi) stop('⚖️ Sulla tua non voti tu.')
+      a.voti[m.chi] = primo; bot.db.tocca('chat', m.chat)
+      const voti = Object.values(a.voti).filter(v => v === primo).length, adminUmani = bot.admin(m.chat).filter(i => !bot.isIo(i) && i !== a.chi).length, soglia = adminUmani <= 1 ? 1 : 2
+      if (!m.owner && voti < soglia) return m.rispondi(`⚖️ Voto registrato (${primo}): ${voti}/${soglia}. Serve un altro admin.`, { menziona: [a.chi] })
+      const accolto = primo === 'accetta'; a.stato = accolto ? 'accolto' : 'respinto'; a.decisoT = Date.now(); a.decisoDa = m.chi
+      let esito = ''
+      if (accolto) {
+        if (a.action === 'warn') { const w = bot.membro(m.chat, a.chi).warn, k = w.map((x, i) => [x, i]).filter(([x]) => x.motivo === a.motivo).at(-1)?.[1] ?? w.length - 1; if (k >= 0) w.splice(k, 1); esito = `avvertimento tolto (ora ${w.length}/${m.c.maxwarn})` }
+        else if (a.action === 'mute') { delete m.c.muti[a.chi]; esito = 'silenzio tolto: può scrivere' }
+        else if (['kick', 'remove', 'ban'].includes(a.action)) { if (m.c.ban) delete m.c.ban[a.chi]; esito = `può rientrare, ma non lo riaggiungo da solo: WhatsApp spesso non lo permette. Un admin gli mandi il link del gruppo (con *${P()}link*) o lo aggiunga con *${P()}aggiungi numero*` }
+        else esito = 'la protezione resta accesa, ma questa volta era un errore: nessun avvertimento'
+      } else esito = 'la decisione resta com’era'
+      bot.registraAdmin(m.chat, m.chi, a.chi, 'appello', `contestazione ${a.id} ${accolto ? 'accolta' : 'respinta'} (${AZIONI[a.action]?.[1] || a.action})`)
+      const testo = `⚖️ *Contestazione ${a.id} ${accolto ? 'accolta' : 'respinta'}* per ${tag(a.chi)}: ${esito}.`
+      await m.scrivi(testo, { menziona: [a.chi] })
+      if (!bot.parte(m.chat, a.chi)) await bot.manda(a.chi, testo).catch(() => { })
+      return
+    }
+    /* aprire: nel gruppo per warn/silenzio, in privato per chi è fuori (rimozione/ban) */
+    let s = m.gruppo ? sanzioneIn(m.chat, m.chi) : null
+    if (!s && !m.gruppo) s = [...bot.db.tutti('chat')].map(([chat]) => sanzioneIn(chat, m.chi)).filter(Boolean).sort((x, y) => y.t - x.t)[0]
+    if (!s) stop('⚖️ Non trovo niente da contestare: vale per avvertimenti, silenzi e rimozioni degli ultimi 7 giorni.')
+    const c = bot.chat(s.chat), l = aperte(c)
+    if (l.some(a => a.chi === m.chi)) stop('⚖️ Hai già una contestazione aperta: aspetta il voto degli admin (massimo 48 ore).')
+    if ((c.appelli || []).some(a => a.chi === m.chi && a.sanzioneT === s.t && ['accolto', 'respinto'].includes(a.stato))) stop('⚖️ Su questa gli admin hanno già deciso.')
+    const a = { id: String(c.appelloN = (c.appelloN || 0) + 1), t: Date.now(), chi: m.chi, action: s.action, motivo: s.motivo, testo: taglia(m.resto, 200), sanzioneT: s.t, stato: 'aperto', voti: {} }
+    c.appelli.push(a); c.appelli = c.appelli.filter(x => x.stato === 'aperto' || Date.now() - x.t < 30 * 864e5).slice(-30); bot.db.tocca('chat', s.chat)
+    const admin = bot.admin(s.chat).filter(i => !bot.isIo(i)).slice(0, 10), gruppo = bot.gruppi.get(s.chat)?.subject || 'il gruppo'
+    await bot.manda(s.chat, `⚖️ *CONTESTAZIONE ${a.id}*\n${tag(m.chi)} contesta: ${AZIONI[a.action]?.[1] || a.action}${a.motivo ? `\n📝 Motivo registrato: ${taglia(a.motivo, 120)}` : ''}${a.testo ? `\n💬 Dice: «${taglia(a.testo, 160)}»` : ''}\n\nAdmin, votate entro 48 ore:\n*${P()}contesta accetta ${a.id}* · *${P()}contesta respingi ${a.id}*\nServono 2 voti uguali (il proprietario decide da solo).${admin.length ? '\n' + admin.map(tag).join(' ') : ''}`, { menziona: [m.chi, ...admin] })
+    if (!m.gruppo) return m.rispondi(`⚖️ Contestazione ${a.id} aperta in *${gruppo}*. Decidono gli admin entro 48 ore: se l’accolgono, per rientrare ti serve il link del gruppo, non ti riaggiungo da solo.`)
+  })
   bot.cmd(['staff'], { cat: 'gruppo', gruppo: 1, desc: 'Elenco degli admin, senza disturbarli' }, m => m.rispondi('🛡️ *STAFF*\n\n' + bot.admin(m.chat).map(i => `▸ ${bot.isIo(i) ? bot.cfg.nome + ' 🤖' : bot.nome(i)}`).join('\n')))
   const fissa = si => async m => { if (!m.cit) stop('Rispondi al messaggio.'); await m.scrivi({ pin: m.cit.raw.key, type: si ? 1 : 2, time: si ? 604800 : undefined }); await m.reagisci('📌') }
   bot.cmd(['fissa', 'pin'], { cat: 'admin', gruppo: 1, admin: 1, ioAdmin: 1, desc: 'Fissa in alto un messaggio per 7 giorni (rispondendo)' }, fissa(true))

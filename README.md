@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.12.1** (branch `v3`).
+Versione attuale: **7.13.0** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -31,6 +31,19 @@ In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.13.0
+
+- Protezioni più precise: `.protezioni` mostra i link vietati per piattaforma (Instagram, Telegram, TikTok, WhatsApp, YouTube, Facebook, X, Discord, Twitch). Esempio: `.attiva antiinstagram` oppure `.disattiva antiinstagram`. Il link del proprio gruppo resta sempre permesso.
+- `anticall` rifiuta le chiamate private al numero del bot; l'antiflood distingue messaggi e comandi. Il captcha dei nuovi membri chiede solo un numero, con 5 minuti e 3 tentativi.
+- `.logadmin` mostra le ultime azioni admin con motivo, senza numeri di telefono. Chi prende warn, silenzio, rimozione o ban può scrivere `.contesta motivo`; gli admin decidono con `.contesta accetta` o `.contesta respingi`.
+- Anti-porno/gore sulle foto: è spento e non si può accendere finché non viene collegato un vero servizio di controllo immagini. Senza quel servizio il bot lo dice chiaramente e suggerisce `antifoto`/`antiadulti`; non finge di controllare le foto da solo.
+- Se sbagli un comando, il bot propone “Forse intendevi…?” senza eseguirlo da solo. Esempio: `.bancaa` propone `.banca`.
+- Banca sicura: in privato `.pinbanca imposta 2468` scegli un PIN di 4–6 cifre. Sopra 5.000 gemme (bonifici, regali, prestiti a persone e prelievi) il bot chiede conferma in privato con `.conferma PIN`; il PIN non va mai scritto nel gruppo e non viene salvato in chiaro. Senza PIN non si muovono più di 10.000 gemme in una volta finché non lo imposti. Verso altre persone non c'è nessun limite giornaliero: con il PIN mandi quanto vuoi, saldo permettendo. Dopo 3 PIN sbagliati scatta un blocco temporaneo; il proprietario può azzerare il PIN senza vederlo.
+- Profilo, banca e classifiche principali arrivano come schermata telefono verticale; se l'immagine non riesce, arriva il testo completo.
+- Giochi nuovi o migliorati: `.forza4 bot`, `.forza4 @persona`, `.navale @persona`, `.navale bot`, `.paroladelgiorno`, `.paroladelgiorno treno`, `.paroladelgiorno classifica`, `.lettereatempo` (iscrizione 1 minuto e 20, poi parole con le lettere date).
+- Album del gruppo: un admin salva un momento con `.ricordo salva la sera della pizza`; tutti lo vedono con `.ricordigruppo`, un admin lo toglie con `.ricordo togli 2`. Chi non vuole finirci scrive `.ricordo no`. `.anniversari` mostra i ricordi di oggi negli anni passati, solo se erano stati salvati.
+- Report admin: `.reportsettimana` mostra attività, nuovi membri, avvertimenti e giochi della settimana. L'invio automatico del lunedì è spento di base; un admin lo accende con `.reportsettimana on`.
 
 ## Protezioni nei gruppi
 
@@ -65,7 +78,7 @@ Controlla ogni notte questo ramo: qualsiasi modifica al codice viene provata e i
 - Musica: `.play artista titolo` oppure `.play link Spotify` è il comando unico: cerca il brano anche su Spotify, manda la card con link Spotify e YouTube e invia l'audio intero quando una fonte (YouTube, SoundCloud, archivio libero o API) lo restituisce. Spotify riconosce brano, artista e durata; l'audio intero non arriva da Spotify, che non lo fornisce via API. `.sp` e `.playsp` restano come alias che partono da Spotify. `.play` non invia anteprime da 30 secondi: controlla la durata attesa di Spotify/YouTube e quella dell'audio trovato, scarta gli audio troppo corti e prova la fonte successiva; se nessuna fonte dà l'audio intero, lo dice e lascia i link Spotify/YouTube. `.playlibera artista titolo` invia il brano intero solo se trova un MP3 con licenza Creative Commons BY, BY-SA o CC0. `.anteprima artista titolo` invia l'estratto breve ufficiale solo su richiesta. In gruppo: `.richiedibrano`, `.coda`, `.prossimabrano`, `.branoattuale`, `.votabrano 1-5`. Le conversioni audio non tagliano il contenuto in base alla durata; restano i limiti pratici di dimensione e invio di WhatsApp.
 - Canzoni tue: pannello, scheda **Musica**. Arrivano intere con `.play`.
 - Prove: `npm test`
-- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.12.1 "cosa cambia"` e carica anche `versione.json`.
+- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.13.0 "cosa cambia"` e carica anche `versione.json`.
 
 ## Attenzione
 
