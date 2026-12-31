@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.14.0** (branch `v3`).
+Versione attuale: **7.15.0** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -31,6 +31,17 @@ In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.15.0
+
+Niente anti-porno/gore in questa versione, per scelta del proprietario.
+
+- **Affidabilità:** se un modulo si rompe in caricamento, il bot parte lo stesso e lo segna (`.modulistato`). Se WhatsApp cade, riprova con attese crescenti e avvisa il proprietario quando cade e quando torna. `.velocita` mostra comandi lenti, tempi IA, coda e gruppi pesanti. `.realme` ricorda wake-lock, guardia Termux:Boot, batteria senza ottimizzazione e avvio sul telefono.
+- **Backup cifrato:** in privato il proprietario scrive `.backupcifrato password-lunga` e riceve un documento cifrato dei dati (niente sessione WhatsApp, niente chiavi IA). Per ripristinare risponde al documento con `.ripristinacifrato password`, vede il riepilogo e conferma con un codice entro 5 minuti. Senza password il backup non si riapre.
+- **Identità e registro:** `.controllalid` conta quanti partecipanti hanno LID e numero collegati, senza mostrare numeri. `.logadminesporta` manda il registro admin come documento di testo con numeri e link mascherati. `.pannellofile` manda una fotografia HTML del pannello; il pannello web vero resta solo su `127.0.0.1`, non da internet.
+- **Economia e RPG:** `.raidboss apri/entra/attacca` boss di gruppo con premi divisi per danno e clan in mostra. `.proprieta` case, auto e oggetti da comprare, affittare, riscuotere e rivendere. `.collezioneitalia` carte originali di città, animali, mestieri e leggende, con pacchetti, doppioni e scambi. `.mercatoserio` annunci di carte e proprietà con deposito a garanzia, offerte, aste a tempo e storico prezzi.
+- **Giochi:** `.floodcolori` allarga la zona dall'angolo in poche mosse. `.tombolabot` tombola col bot seduto al tavolo e cartella pubblica: se vince lui, la sua quota torna nel piatto. `.torneogruppi iscrivi` solo con consenso admin, punti da flood, tombola e raid, senza messaggi ad altri gruppi. Restano 2048, memory e labirinto già presenti.
+- **IA:** `.personaggio crea Nome | carattere` e `.parlacon Nome testo` personaggi inventati dichiarati del bot. `.riassumidocumento` riassume testo o documento senza salvarlo (PDF scansionati come foto possono non leggersi). `.studioguidato argomento` piano e domande. `.chevedi` descrive una foto come `.leggi`, se c'è la chiave Gemini gratuita; senza chiave lo dice.
 
 ## Novità 7.14.0
 
@@ -101,7 +112,7 @@ Controlla ogni notte questo ramo: qualsiasi modifica al codice viene provata e i
 - Musica: `.play artista titolo` oppure `.play link Spotify` è il comando unico: cerca il brano anche su Spotify, manda la card con link Spotify e YouTube e invia l'audio intero quando una fonte (YouTube, SoundCloud, archivio libero o API) lo restituisce. Spotify riconosce brano, artista e durata; l'audio intero non arriva da Spotify, che non lo fornisce via API. `.sp` e `.playsp` restano come alias che partono da Spotify. `.play` non invia anteprime da 30 secondi: controlla la durata attesa di Spotify/YouTube e quella dell'audio trovato, scarta gli audio troppo corti e prova la fonte successiva; se nessuna fonte dà l'audio intero, lo dice e lascia i link Spotify/YouTube. `.playlibera artista titolo` invia il brano intero solo se trova un MP3 con licenza Creative Commons BY, BY-SA o CC0. `.anteprima artista titolo` invia l'estratto breve ufficiale solo su richiesta. In gruppo: `.richiedibrano`, `.coda`, `.prossimabrano`, `.branoattuale`, `.votabrano 1-5`. Le conversioni audio non tagliano il contenuto in base alla durata; restano i limiti pratici di dimensione e invio di WhatsApp.
 - Canzoni tue: pannello, scheda **Musica**. Arrivano intere con `.play`.
 - Prove: `npm test`
-- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.14.0 "cosa cambia"` e carica anche `versione.json`.
+- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.15.0 "cosa cambia"` e carica anche `versione.json`.
 
 ## Attenzione
 

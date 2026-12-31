@@ -24,8 +24,8 @@ const c1 = (...k) => c => k.includes(c.cat), MENU = `
 giocare|🧩|QUIZ|menuquiz|domande veloci|domande|quiz matematica quizcalcio centopersone patente proverbio stima verifica intruso capitali chimica indovinapartite derby eliminazione chilhadetto scalata
 giocare|🔎|INDOVINA|menuindovina|film, canzoni|indovina indovinelli|indovinacanzone emojifilm indovinafilm calciatore sfocato vocemisteriosa indovinello rebus leggimente chisono luogo bandiera numero
 giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola paroladelgiorno lettereatempo catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
-giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova serpente cassaforte 2048 mine labirinto memory
-giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola setteemezzo briscola altobasso scopa scopetta rubamazzo uno scf mercante seiprende congiura
+giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova serpente cassaforte 2048 mine labirinto memory floodcolori
+giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola tombolabot setteemezzo briscola altobasso scopa scopetta rubamazzo uno scf mercante seiprende congiura
 giocare|♟️|TAVOLO|menutavolo|scacchi, dama|tavolo scacchi dama|tris forza4 navale dama scacchi othello blocchi domino serpenti dadizombie
 giocare|👻|HORROR|menuhorror|case stregate|paura horror|villa thriller nascondino spirito ombra infezione disinnesco fuga saga avventura
 giocare|🕵️|MISTERI|menumisteri|spie, lupi|misteri lupo spie|spia delitto indagine talpa lupus lupo tamburo rouletteban sequestro
@@ -33,8 +33,8 @@ giocare|🏎️|CORSE|menucorse|gare in pista|macchine corse gare|garage granpre
 giocare|⚽|SPORT|menusport|rigori, basket|sport|rigore basket freccette bowling garapesca pallate fune staffetta
 giocare|🏁|SFIDE VELOCI|menugare|riflessi e duelli|riflessi sfide|duello bomba trappola ultimo pacchi fazioni minoranza ruotamatta arena tastiera sequenza riflessi cronometro fuochi
 giocare|🐾|BESTIE|menubestie|da catturare|bestie mostri|esplora bestie evolvi squadrabestie sfidabestie regalabestia palestre mascotte creatura
-giocare|⚔️|EROI E BOSS|menueroi|eroi, boss, isola|eroi boss|eroe fabbro sotterraneo sfidaeroi boss conquista isola tesoro
-giocare|🎴|ALBUM E CARTE RARE|menualbum|collezione|album figurine collezione|pacchetto album regalacarta vendicarte duellocarte mercatocarte figurina torneo trofei montepremi
+giocare|⚔️|EROI E BOSS|menueroi|eroi, boss, isola|eroi boss|eroe fabbro sotterraneo sfidaeroi boss raidboss conquista isola tesoro
+giocare|🎴|ALBUM E CARTE RARE|menualbum|collezione|album figurine collezione|pacchetto album regalacarta vendicarte duellocarte mercatocarte collezioneitalia mercatoserio proprieta figurina torneo torneogruppi trofei montepremi
 giocare|🎁|SORPRESE|menusorprese|pacchi e aste|sorprese|scrigno asta inedito giraruota lottoanimali amicosegreto pianob
 giocare|🎆|ANNO NUOVO|menuannonuovo|solo adesso|capodanno anno nuovo feste befana|mezzanotte primati calza lenticchie falo oscar titoli abitudine proposito mioanno
 giocare|💬|PER CONOSCERSI|menudomande|conoscersi|conoscersi domande|giro nonhomai quantomiconosci intervistadoppia chidivoi accoppiata trovate albuio lasciabuio segnalabuio bluff preferisci interrogatorio stasera
@@ -56,7 +56,7 @@ racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula ricordi
 racconta|📈|BORSA E PRONOSTICI|menuborsa|azioni, fanta|borsa pronostici fanta|borsa azioni pronostico punto esito fanta
 racconta|🏆|CLASSIFICHE|menuclassifiche|podio|podio||classifiche
 persone|💍|COPPIE E FAMIGLIA|menucoppie|nozze, adozioni|amore relazioni matrimonio||relazioni
-persone|🏰|CLAN|menuclan|guerre tra clan|clan|clan guerraclan esciclan classificaclan
+persone|🏰|CLAN|menuclan|guerre tra clan|clan|clan guerraclan esciclan classificaclan raidboss torneogruppi
 persone|🪪|PROFILO|menuprofilo|la tua scheda|profilo scheda|iosono cancellascheda bioscheda profilo modifica setig settiktok ig like visite umore miotitolo
 persone|🤝|AMICIZIE|menuamici|trova e conosci|amici amicizie|trova affini cotta confessa conosci legame legami fiamme galassia portaamico miporta ambasciatori coinvolgi missionegruppo
 persone|🚗|USCITE|menuuscite|uscire insieme|uscire eventi|uscita uscite vengo nonvengo annullauscita usciamo sabato eventowa passaggio sonodi atlante regioni cero

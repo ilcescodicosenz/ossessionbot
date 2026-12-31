@@ -2603,6 +2603,45 @@ await T('novità 7.14: dashboard, congela, filtri, cestino, fantacalcio, cirulla
   bot.partite.clear()
 })
 
+await T('novità 7.15: affidabilità, raid, proprietà, collezione, mercato, flood, tombola bot', async () => {
+  const A715 = await import('../src/moduli/affidabilita715.js'), E715 = await import('../src/moduli/economia715.js'), G715 = await import('../src/moduli/giochi715.js')
+  const cifrato = A715.cifraBackup715({ prova: 715 }, 'password-lunga')
+  assert.equal(A715.decifraBackup715(cifrato, 'password-lunga').prova, 715)
+  assert.throws(() => A715.decifraBackup715(cifrato, 'password-sbagliata'))
+  assert.equal(A715.normalizzaId715('123:4@s.whatsapp.net').id, '123@s.whatsapp.net')
+  assert.equal(E715.dividiPremi715({ a: 75, b: 25 }, 100).find(x => x.id === 'a').premio, 75)
+  assert(E715.CARTE_ITALIA715.length >= 20)
+  const griglia = G715.creaGriglia715('prova715')
+  assert.equal(griglia.length, 6)
+  assert(G715.collegate715(G715.flood715(griglia, (griglia[0][0] + 1) % 6)) >= G715.collegate715(griglia))
+  assert.match(G715.riassuntoLocale715('Il gruppo gioca insieme. Il gruppo vince insieme. Domani si ripete.').frasi.join(' '), /gruppo/i)
+  ha(await di(10, '.velocita', { dm: 1 }), /VELOCIT|Tempi|comandi/i)
+  ha(await di(10, '.modulistato', { dm: 1 }), /Moduli|safe-mode|caricati/i)
+  ha(await di(10, '.realme', { dm: 1 }), /Realme|Termux|wake-lock/i)
+  ha(await di(11, '.controllalid'), /LID|conteggi|collegati/i)
+  ha(await di(11, '.logadminesporta'), /registro|LOG|document/i)
+  ha(await di(12, '.raidboss apri'), /RAID|boss/i)
+  ha(await di(13, '.raidboss entra'), /raid|boss|dentro/i)
+  bot.attesaRaid715 = 0
+  ha(await di(12, '.raidboss attacca'), /danni|vita|boss/i)
+  ha(await di(12, '.proprieta'), /PROPRIET|monolocale|catalogo/i)
+  ha(await di(12, '.collezioneitalia pacchetto'), /COLLEZIONE|pacchetto|carta/i)
+  ha(await di(12, '.mercatoserio lista'), /MERCATO|annunci|vuoto/i)
+  ha(await di(11, '.torneogruppi iscrivi'), /torneo|iscritt/i)
+  ha(await di(12, '.floodcolori'), /FLOOD|mosse/i)
+  ha(await di(12, '.floodcolori resa'), /arrende|resa|finita|mosse/i)
+  bot.partite.clear()
+  ha(await di(11, '.personaggio crea Prova715 | allegro e breve'), /personaggio|Prova715/i)
+  ha(await di(12, '.parlacon Prova715 ciao'), /Prova715|personaggio del bot/i)
+  ha(await di(12, '.riassumidocumento Il gruppo gioca insieme e vince insieme. Domani il gruppo si ritrova per giocare ancora.'), /RIASSUNTO|gruppo/i)
+  ha(await di(12, '.studioguidato storia romana'), /STUDIO|piano|domande/i)
+  bot.attesaTombola715 = 0.01; bot.pausaTombola715 = 1
+  ha(await di(12, '.tombolabot'), /TOMBOLA|bot|cartella/i)
+  await finche(() => !bot.partite.has(G), 5000)
+  bot.partite.clear()
+})
+
+
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }

@@ -1,4 +1,4 @@
-OSSESSION BOT 7.14.0
+OSSESSION BOT 7.15.0
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,33 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.15.0
+Niente anti-porno/gore in questa versione, per scelta del proprietario.
+- Affidabilita': un modulo rotto non spegne tutto il bot (.modulistato).
+  Se WhatsApp cade, riprova con attese crescenti e avvisa il proprietario.
+  .velocita mostra comandi lenti, IA, coda e gruppi pesanti.
+  .realme ricorda wake-lock, guardia Termux, batteria e avvio telefono.
+- Backup cifrato: in privato .backupcifrato password-lunga.
+  Niente sessione WhatsApp e niente chiavi IA nel file.
+  Ripristino: rispondi al documento con .ripristinacifrato password,
+  poi conferma col codice entro 5 minuti.
+- .controllalid conta LID/numeri collegati senza mostrare numeri.
+  .logadminesporta manda il registro admin mascherato.
+  .pannellofile manda una fotografia HTML; il pannello web vero resta
+  solo su questo computer (127.0.0.1), non da internet.
+- .raidboss apri/entra/attacca: boss di gruppo, premi per danno.
+  .proprieta: case, auto e oggetti da comprare/affittare/rivendere.
+  .collezioneitalia: carte originali italiane, pacchetti e scambi.
+  .mercatoserio: annunci con deposito a garanzia, offerte e aste.
+- .floodcolori: allarga la zona dall'angolo in poche mosse.
+  .tombolabot: tombola col bot seduto, cartella pubblica; se vince lui,
+  la sua quota torna nel piatto. .torneogruppi solo con consenso admin.
+- .personaggio crea Nome | carattere e .parlacon Nome testo:
+  personaggi inventati dichiarati del bot.
+  .riassumidocumento senza salvare il documento; PDF scansionati
+  come foto possono non leggersi. .studioguidato argomento.
+  .chevedi descrive una foto se c'e' la chiave Gemini gratuita.
 
 NOVITA' 7.14.0
 - Dashboard proprietario: in privato .dashboard (anche .pannello) mostra

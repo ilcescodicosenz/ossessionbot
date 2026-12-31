@@ -139,6 +139,9 @@ import fondatore from './moduli/fondatore.js'
 import info from './moduli/info.js'
 import proprietario from './moduli/proprietario.js'
 import hot from './moduli/hot.js'
+import economia715 from './moduli/economia715.js'
+import giochi715 from './moduli/giochi715.js'
+import affidabilita715 from './moduli/affidabilita715.js'
 import { Uso } from './uso.js'
 import { pulisciVecchi } from './pulizia.js'
 /* la slitta e i pacchi di Natale ci sono solo in stagione: tornano da soli a dicembre */
@@ -146,7 +149,15 @@ export const inStagione = (t = new Date()) => t.getMonth() === 11 && t.getDate()
 export function carica(bot) {
   new Uso(bot); fresco(bot)
   bot.carta = Carta(bot); FotoScena(bot); FotoIA(bot)
-  for (const f of [guardiano, nomi, sapere, internet, protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, pannello714, giochi714, carte714, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte, novita, ruotamatta, spalla, archivio, mondo, ombre, interprete, atteggiamenti, promesse, ...(inStagione() ? [natale] : []), facce, pista, campionato, rapina, film, capisce, inedito, usciamo, isola, chiepiu, scherzi, ossessione, ego, posta, aiutogioco, trasloco, arena, botti, briscola, idee, mimica, bestie, servizi, extra2, cuore, telecomando, banca, manifesto, collaudo, italia, piccante, ritrovati, taverna, vetrina, bar, impresa, lupus, congiura, cortile, caricamenti, diario, rete, luci, scenette, tavoloverde, manuel, trucchi, scudo, utili, rispetto, obbedisci, assistente, ripresa, ragazzi, ascolto, hot, gruppi, autoadmin, penitenza, intelligenti, spedisci, dispositivo, forziere, blindato, squadra, credito, spunti, svago, bottega, combriccola, giostra, cassetta, fattoria, arnesi, raffica, annonuovo, vivo, casa, doveia, scacchi, scalata, mano]) f(bot)
+  /* Safe-mode: un modulo che si rompe in caricamento non spegne tutto il bot.
+     Resta segnato in bot.moduliRotti (.modulistato) e il resto parte lo stesso. */
+  bot.moduliRotti = []
+  for (const f of [guardiano, nomi, sapere, internet, protezioni, admin, soldi, community, giochi, divertimento, strumenti, extra, musica, ia, info, proprietario, fondatore, vecchi, pannello714, giochi714, carte714, ritorni, unici, altri, nuovi, serate, percorso, animatore, profilo, memoria, saluti, salotto, cronologia, tombola, legami, piazza, calamita, festa, notti, misteri, comitiva, patto, movimenti, piazzagrande, corte, novita, ruotamatta, spalla, archivio, mondo, ombre, interprete, atteggiamenti, promesse, ...(inStagione() ? [natale] : []), facce, pista, campionato, rapina, film, capisce, inedito, usciamo, isola, chiepiu, scherzi, ossessione, ego, posta, aiutogioco, trasloco, arena, botti, briscola, idee, mimica, bestie, servizi, extra2, cuore, telecomando, banca, manifesto, collaudo, italia, piccante, ritrovati, taverna, vetrina, bar, impresa, lupus, congiura, cortile, caricamenti, diario, rete, luci, scenette, tavoloverde, manuel, trucchi, scudo, utili, rispetto, obbedisci, assistente, ripresa, ragazzi, ascolto, hot, gruppi, autoadmin, penitenza, intelligenti, spedisci, dispositivo, forziere, blindato, squadra, credito, spunti, svago, bottega, combriccola, giostra, cassetta, fattoria, arnesi, raffica, annonuovo, vivo, casa, doveia, scacchi, scalata, mano, economia715, giochi715, affidabilita715]) {
+    try { f(bot) } catch (e) {
+      bot.moduliRotti.push({ nome: f.name || 'modulo', msg: String(e?.message || e).slice(0, 200), t: Date.now() })
+      bot.log?.('errore', `modulo ${f.name || ''} non caricato, vado avanti: ${e?.message || e}`, true)
+    }
+  }
   let g = ''; bot.ogniMinuto(() => { bot.pulizia(); if (bot.oraLocale().h === 12) bot.uso.manda(); const l = bot.oraLocale(); if (l.h >= 4 && g !== l.giorno) { g = l.giorno; bot.db.backup(g) } })
   /* il vecchio vocabolario stava insieme alle parole vietate: si toglie */
   for (const [id, c] of bot.db.tutti('chat')) if (c.dialetto || c.parole?.some(x => typeof x !== 'string')) { delete c.dialetto; c.parole = (c.parole || []).filter(x => typeof x === 'string'); bot.db.tocca('chat', id) }

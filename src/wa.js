@@ -47,7 +47,23 @@ export class Collegamento {
     } })
     this.collega()
   }
-  collega() { this.stato({ fase: 'collego' }); this.sock.connect().catch(() => { }) } // gli errori arrivano da connection.update
+  collega() { clearTimeout(this.timerRicollega); this.stato({ fase: 'collego' }); this.sock.connect().catch(() => { }) } // gli errori arrivano da connection.update
+  /** Ricollegamento con attesa crescente: 3s, 6s, 12s… massimo 60s. Niente raffica contro WhatsApp. */
+  ricollegaFra() {
+    clearTimeout(this.timerRicollega)
+    this.tentativi = Math.min((this.tentativi || 0) + 1, 6)
+    const attesa = Math.min(60000, 3000 * 2 ** (this.tentativi - 1))
+    this.stato({ fase: 'collego', qr: null, codice: null, ricollegaFra: attesa })
+    this.timerRicollega = setTimeout(() => { if (this.bot.stato.fase !== 'acceso' && !['connecting', 'open'].includes(this.sock.status)) this.collega() }, attesa)
+    this.timerRicollega.unref?.()
+    return attesa
+  }
+  avvisaCaduta(testo) {
+    const ora = Date.now()
+    if (ora - (this.ultimoAvvisoCaduta || 0) < 6e5) return
+    this.ultimoAvvisoCaduta = ora
+    setTimeout(() => this.bot.avvisaOwner?.(testo)?.catch?.(() => { }), 0).unref?.()
+  }
   async cambio({ connection, lastDisconnect, qr, passkeyRequired }) {
     const { bot } = this
     if (passkeyRequired) bot.log('errore', 'WhatsApp chiede una passkey: prova con un altro numero o più tardi')
@@ -56,7 +72,9 @@ export class Collegamento {
       if (!this.colCodice) { this.stato({ fase: 'qr', qr: await QR.toDataURL(qr, { width: 640, margin: 2 }), codice: null }); if (!this.detto) { this.detto = true; bot.log('collega', 'QR pronto: aprilo nel pannello') } }
     }
     if (connection === 'open') {
-      this.colCodice = false; this.stato({ fase: 'acceso', qr: null, codice: null, avviso: null, io: this.sock.user?.id?.split(/[:@]/)[0], da: Date.now() })
+      const eraCaduto = !!this.cadutoDa; this.cadutoDa = 0; this.tentativi = 0; clearTimeout(this.timerRicollega)
+      this.colCodice = false; this.stato({ fase: 'acceso', qr: null, codice: null, avviso: null, ricollegaFra: 0, io: this.sock.user?.id?.split(/[:@]/)[0], da: Date.now() })
+      if (eraCaduto) this.avvisaCaduta('✅ *Bot ricollegato a WhatsApp.* Era caduto e si è ripreso da solo.')
       const nb = this.sock.user?.id?.split(/[:@]/)[0]; if (nb && bot.cfg.numeroBot !== nb) { bot.cfg.numeroBot = nb; bot.salvaCfg() }
       if (this.sock.user?.lid) bot.collega(this.sock.user.id, this.sock.user.lid)
       bot.log('collega', '✅ Collegato a WhatsApp')
@@ -69,17 +87,21 @@ export class Collegamento {
       const c = lastDisconnect?.error?.output?.statusCode, spiega = SPIEGA[c] || 'Connessione chiusa'
       if (c !== 515) bot.log('collega', `${spiega} (${c || '?'})`)
       if (c === DisconnectReason.loggedOut) return this.ricomincia(spiega)
-      if (c === 403 || c === 411 || c === 440) return this.stato({ fase: 'fermo', avviso: spiega, qr: null, codice: null })
-      if (this.bot.stato.fase === 'acceso' && c !== 515) await bot.emetti('caduto')
-      this.stato({ fase: 'collego', qr: null, codice: null })
-      // i QR scaduti fermano la libreria: riproviamo noi
-      if (!this.auth.state.creds.account && c !== 515) { this.colCodice = false; await attendi(3000); if (this.bot.stato.fase !== 'acceso' && !['connecting', 'open'].includes(this.sock.status)) this.collega() }
+      if (c === 403 || c === 411 || c === 440) { this.avvisaCaduta(`⛔ *Bot fermo:* ${spiega}. Non riprovo da solo: serve il tuo intervento.`); return this.stato({ fase: 'fermo', avviso: spiega, qr: null, codice: null }) }
+      const eraAcceso = this.bot.stato.fase === 'acceso'
+      if (eraAcceso && c !== 515) { this.cadutoDa = Date.now(); await bot.emetti('caduto') }
+      // Caduta normale o QR scaduto: riproviamo noi, con attesa crescente.
+      if (c !== 515) {
+        if (!this.auth.state.creds.account) this.colCodice = false
+        const attesa = this.ricollegaFra()
+        if (eraAcceso) this.avvisaCaduta(`⚠️ *Connessione WhatsApp caduta:* ${spiega}. Riprovo da solo tra ${Math.round(attesa / 1000)} secondi, poi con attese più lunghe se continua.`)
+      } else this.stato({ fase: 'collego', qr: null, codice: null })
     }
   }
   /** collegamento con codice di 8 caratteri, per chi non può inquadrare il QR */
   async conCodice(n) { if (this.bot.stato.fase === 'acceso') throw Error('Già collegato'); this.numero = n; this.colCodice = false; await this.sock.disconnect().catch(() => { }); await attendi(500); if (!['connecting', 'open'].includes(this.sock.status)) this.collega() }
   /** chiude per bene prima di uscire, così WhatsApp non vede sparire il dispositivo a metà */
-  async chiudi() { try { await Promise.race([this.sock?.disconnect?.(), attendi(4000)]) } catch { } await attendi(400); try { this.auth?.close() } catch { } }
+  async chiudi() { clearTimeout(this.timerRicollega); try { await Promise.race([this.sock?.disconnect?.(), attendi(4000)]) } catch { } await attendi(400); try { this.auth?.close() } catch { } }
   async scollega() { await this.sock.logout().catch(() => { }) }
   async ricomincia(avviso) {
     if (this.rifaccio) return; this.rifaccio = true
