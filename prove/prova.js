@@ -1999,7 +1999,7 @@ await T('la voce è accesa in tutti i gruppi, e le cose dette da solo aspettano 
   const A = '555001@g.us', B = '555002@g.us', N = '555003@g.us', pf = globalThis.fetch, a = bot.ai, ia = bot.cfg.ia, loc = a.locale, lib = a.liberi, tempi = [], at = AbortSignal.timeout
   try {
     db.doc('chat', A, { on: { animatore: false, serate: false }, soloSeVuoi: 1, parlaSempre: 1, conInterprete: 1, conAddio: 1 }); db.doc('chat', B, { on: { animatore: true }, anima: 'medio', soloSeVuoi: 1, parlaSempre: 1, conInterprete: 1, conAddio: 1 })
-    for (const g of [A, B, N]) { const c = bot.chat(g); assert(c.on.animatore, g); assert.equal(c.anima, 'sempre'); assert(!c.on.interprete); assert(!c.on.serate) } bot.chat(A).on.animatore = false; assert(!bot.chat(A).on.animatore, 'chi lo spegne resta spento')
+    for (const g of [A, B, N]) { const c = bot.chat(g); assert(c.on.animatore, g); assert.equal(c.anima, 'sempre'); assert.equal(!!c.on.interprete, g === N, 'interprete acceso solo nei gruppi nuovi'); assert(!c.on.serate) } bot.chat(A).on.animatore = false; assert(!bot.chat(A).on.animatore, 'chi lo spegne resta spento')
     a.locale = false; a.liberi = false; bot.cfg.ia = { gemini: 'k', groq: 'k' }; a.fermo = {}; a.modelli = {}; a.tempi = { gemini: 25000 }; AbortSignal.timeout = ms => { tempi.push(ms); return at(ms) }; const v = []
     globalThis.fetch = async (u, o) => { u = String(u); if (/models$/.test(u)) return Response.json({ data: [{ id: /google/.test(u) ? 'gemini-flash-latest' : 'openai/gpt-oss-120b' }] }); v.push(u); return Response.json({ choices: [{ message: { content: 'ok va bene' } }] }) }
     await a.chiedi([{ role: 'user', content: 'x' }], { voce: 1, extra: true }); assert.equal(v.length, 1); assert(/google/.test(v[0]), 'da solo parla con Google, Groq resta per chi chiama'); assert(tempi.at(-1) >= 30000, 'tagliava le risposte lente')
@@ -2028,12 +2028,12 @@ await T('il gruppo del capo: a chi chiede, e da solo solo dove un admin ha detto
   const la = async (c, n, t) => { bot.cd.clear(); bot.flood.clear(); out.length = 0; const r = msg(n, t); r.key.remoteJid = c; await bot.ricevi(r); await aspetta(1); return out.map(o => o.text || o.caption || '').join('\n') }
   try {
     for (const c of [C, F]) bot.chat(c).on.animatore = true; ha(await di(10, '.miogruppo ' + L, { dm: 1 }), /Nuova casa[\s\S]*chiede di me[\s\S]*Bari[\s\S]*mai[\s\S]*𝗖/); assert(!/AbC123/.test(await di(12, '.miogruppo') || ''))
-    ha(await la(C, 12, '.creatore'), /Il suo gruppo, \*Nuova casa\*[\s\S]*AbC123/); assert(!/AbC123/.test(await la(F, 12, '.creatore')), 'vietato'); out.length = 0; await bot.presentaCapo(C, { cosa: 'nuovo' }); ha(out.map(o => o.text || '').join(), /AbC123/)
+    assert(!/AbC123/.test(await la(C, 12, '.creatore')), 'senza consenso niente link'); assert(!/AbC123/.test(await la(F, 12, '.creatore')), 'vietato'); out.length = 0; await bot.presentaCapo(C, { cosa: 'nuovo' }); assert(!/AbC123/.test(out.map(o => o.text || '').join()), 'nuovo senza consenso niente link')
     /* il sì: non dal capo se lì non è admin */
-    ha(await la(C, 10, '.ospita on'), /non sei admin/); assert(!bot.chat(C).ospita); ha(await la(C, 12, '.ospita on'), /admin/); assert(!bot.chat(C).ospita); bot.parte(C, LID(10)).admin = 'admin'; ha(await la(C, 10, '.ospita on'), /due volte al giorno/); ha(await la(F, 10, '.ospita on'), /non va messo/); assert(!bot.chat(F).ospita?.t)
-    /* due volte al giorno, parole diverse, col link; dove è vietato mai */
+    ha(await la(C, 10, '.ospita on'), /non sei admin/); assert(!bot.chat(C).ospita); ha(await la(C, 12, '.ospita on'), /admin/); assert(!bot.chat(C).ospita); bot.parte(C, LID(10)).admin = 'admin'; ha(await la(C, 10, '.ospita on'), /una volta al giorno/); ha(await la(F, 10, '.ospita on'), /non va messo/); assert(!bot.chat(F).ospita?.t)
+    /* una volta al giorno, col link; dove è vietato mai */
     let min = 690; bot.oraLocale = (...z) => ({ ...crea.apply(bot, z), giorno: '2027-03-02', h: Math.floor(min / 60), min: min % 60 }); const cr = bot.cfg.creatore; bot.cfg.creatore = 'Cesco'; let k = 0; bot.ai = { attiva: true, chiedi: async () => ['Sono il bot, dormo meno di voi e gioco meglio', 'Mi presento: quiz, scherzi e zero ferie'][k++ % 2] }; bot.manda = async (c, x) => { usc.push([c, x.text ?? x]); return { key: { id: 'Y' + usc.length } } }
-    bot.storico.set(C, ['Marco: tutto bene']); const o = bot.chat(C).ospita; for (const mm of [690, 870, 900, 1110, 1290, 1300]) { min = mm; o.n = 20; o.ult = 0; await bot.giroCasa(); await bot.giroCasa() } assert.deepEqual(usc.map(x => x[0]), [C, C]); for (const u of usc) ha(u[1], /Mi ha fatto \*Cesco\*[\s\S]*Nuova casa[\s\S]*AbC123/); assert.notEqual(usc[0][1], usc[1][1]); o.fatte = []; o.n = 3; o.ult = 0; await bot.giroCasa(); assert.equal(usc.length, 2, 'gruppo fermo'); bot.manda = man
+    bot.storico.set(C, ['Marco: tutto bene']); const o = bot.chat(C).ospita; for (const mm of [690, 870, 900, 1110, 1290, 1300]) { min = mm; o.n = 20; o.ult = 0; await bot.giroCasa(); await bot.giroCasa() } assert.deepEqual(usc.map(x => x[0]), [C]); for (const u of usc) ha(u[1], /Mi ha fatto \*Cesco\*[\s\S]*Nuova casa[\s\S]*AbC123/); o.fatte = []; o.n = 3; o.ult = 0; await bot.giroCasa(); assert.equal(usc.length, 1, 'gruppo fermo'); bot.manda = man
     ha(await di(10, '.miogruppo anteprima', { dm: 1 }), /Ecco come si vede[\s\S]*Mi ha fatto \*Cesco\*[\s\S]*AbC123[\s\S]*\.menu/); assert(!out.some(o => o.c === C), 'l’anteprima resta in privato');
     bot.passoOspita = 1; min = 700; o.ok = 0; o.tagG = ''; const giri = async () => { const t = await di(10, '.ospitatutti', { dm: 1 }); await bot.giroOspita; return t }, tutti = c => out.filter(x => x.c === c).map(x => x.text || '').join('\n'); ha(await giri(), /Mi presento adesso[\s\S]*Bari[\s\S]*Qui mai[\s\S]*𝗖/); ha(tutti(C), /Mi ha fatto \*Cesco\*[\s\S]*AbC123/); assert.equal(tutti(F), '', 'gruppo escluso'); assert(out.find(x => x.c === C).mentions.some(j => bot.id(j) === LID(12)), 'tag a tutti dove è admin'); out.length = 0; await bot.presentaCasa(C); assert(!(out[0].mentions || []).some(j => bot.id(j) === LID(12)), 'il tag una volta al giorno'); bot.parte(C, LID(10)).admin = null; delete bot.chat(C).ospita; ha(await giri(), /non sei admin[\s\S]*Bari/); assert(!bot.chat(C).ospita); ha(tutti(C), /Una domanda per gli \*admin/); assert(!/AbC123/.test(tutti(C)), 'senza il sì niente link'); assert.equal(tutti(F), ''); await giri(); assert.equal(tutti(C), '', 'chiede una volta sola');
     /* l'IA che non risponde non ferma il messaggio; se non parte lo dice; se il gruppo è sospeso non ci riprova */
@@ -2401,6 +2401,27 @@ await T('telegram', async () => {
   inv.length = 0; await T.guarda(); assert.equal(inv.length, 0); T.giu -= 40000; await T.guarda(); await T.guarda(); assert.equal(inv.length, 1); ha(inv[0].text, /non è più collegato/); bot.stato.fase = 'acceso'; await T.guarda(); await T.guarda(); assert.equal(inv.length, 2); assert(!inv.some(x => JSON.stringify(x).includes(tok))); Object.assign(bot.stato, st); globalThis.fetch = f; cfg.telegram = { token: '', chat: 0, segreto: '', nome: '' }; delete bot.telegram
 })
 await T('riavvio', async () => { db.doc('sistema', 'riavvio', { chat: G, t: Date.now() - 5000 }); out.length = 0; await bot.emetti('collegato'); ha(out[0].text, /Sono tornato/); out.length = 0; await bot.emetti('collegato'); assert.equal(out.length, 0); ha(await di(10, '.diagnosi'), /DIAGNOSI/) })
+
+await T('pacchetto fiducia: +18 sicuro, chiuso del capo, scopa carte, crediti, italiano nazionale', async () => {
+  const c = bot.chat(G), prof = [12, 13, 14].map(n => bot.utente(LID(n)).profilo), hot0 = c.hotOn, ragazzi0 = c.ragazzi, tipo0 = c.tipo, citta0 = c.citta
+  try {
+    bot.utente(LID(12)).profilo = { eta: 24 }; bot.utente(LID(13)).profilo = { eta: 25 }; bot.utente(LID(14)).profilo = { eta: 16 }
+    delete c.hotOn; delete c.ragazzi; delete c.tipo
+    ha(await di(12, '.pene ' + tag(13)[0], tag(13)[1]), /spent|admin|consenso|maggiorenni/i)
+    ha(await di(11, '.hot on'), /maggiorenni/i); assert(c.hotOn)
+    ha(await di(12, '.hotconsenso on'), /consenso|maggiorenne/i); ha(await di(14, '.hotconsenso on'), /18|maggiorenne/i)
+    ha(await di(12, '.pene ' + tag(13)[0], tag(13)[1]), /consenso/i)
+    await di(13, '.hotconsenso on'); ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /./)
+    bot.utente(LID(13)).noTag = true; ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /non essere|consenso|tag/i); delete bot.utente(LID(13)).noTag
+    c.ragazzi = true; ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /ragazzi|scuola|spent/i); delete c.ragazzi
+    assert.equal(bot.comandi.get('scopa').nome, 'scopa'); assert(!/\+18/.test(bot.comandi.get('scopa').desc)); assert(bot.comandi.has('scopahot'))
+    const cred = bot.elencoCrediti().map(x => x.nome); for (const nome of ['Manuel', 'Arianne', 'Carola', 'Chri', 'Loki']) assert(cred.includes(nome), 'credito ' + nome)
+    assert.equal(bot.ENTRATA, 80)
+    delete c.citta; assert.equal(bot.luogo(G).citta, 'Italia'); assert(!bot.luogo(G).casa); assert(!/Cosenza|Calabria|Sila|nduja/i.test(bot.adattaLuogo(G, 'Ci vediamo a Cosenza, in Sila, con la nduja')))
+    /* chiuso dal proprietario: un altro admin non riapre */
+    await di(10, '.chiuso'); assert.equal(c.chiusoDa, 'proprietario'); ha(await di(11, '.aperto'), /proprietario/); ha(await di(10, '.aperto'), /aperto/i); assert(!c.chiusoDa)
+  } finally { [12, 13, 14].forEach((n, i) => bot.utente(LID(n)).profilo = prof[i]); c.hotOn = hot0; c.ragazzi = ragazzi0; c.tipo = tipo0; c.citta = citta0; delete c.chiusoDa; delete c.chiusoFino; for (const n of [12, 13, 14]) delete bot.utente(LID(n)).hotConsenso }
+})
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }

@@ -25,7 +25,7 @@ giocare|🧩|QUIZ|menuquiz|domande veloci|domande|quiz matematica quizcalcio cen
 giocare|🔎|INDOVINA|menuindovina|film, canzoni|indovina indovinelli|indovinacanzone emojifilm indovinafilm calciatore sfocato vocemisteriosa indovinello rebus leggimente chisono luogo bandiera numero
 giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
 giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova serpente cassaforte 2048 mine labirinto memory
-giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola setteemezzo briscola altobasso scopetta rubamazzo uno scf mercante seiprende congiura
+giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola setteemezzo briscola altobasso scopa scopetta rubamazzo uno scf mercante seiprende congiura
 giocare|♟️|TAVOLO|menutavolo|scacchi, dama|tavolo scacchi dama|tris forza4 navale dama scacchi othello blocchi domino serpenti dadizombie
 giocare|👻|HORROR|menuhorror|case stregate|paura horror|villa thriller nascondino spirito ombra infezione disinnesco fuga saga avventura
 giocare|🕵️|MISTERI|menumisteri|spie, lupi|misteri lupo spie|spia delitto indagine talpa lupus lupo tamburo rouletteban sequestro
@@ -50,7 +50,7 @@ ridere|🍕|DA OFFRIRE|menuoffri|pizza, bibite|offrire mangiare|bibita energy ke
 ridere|🚨|MULTE E TRIBUNALE|menumulte|multe, processi|multe tribunale|multa multe pagamulta ricorso giuria pagella processo minaccia
 ridere|📊|QUANTO SEI…|menuquanto|percentuali|percentuali|
 ridere|📏|MISURE E CLASSIFICHE BUFFE|menumisura|aura, sfiga|misure|capocchia capocchie amore odio quanto altezza eta aura cornuto infame sfigato sottone cringe figo tossico permaloso logorroico intelligenza simpatia falso personalita identita nomeninja chiepiu topgay topbelli topsexy toppigri topgeni
-ridere|🔞|PER MAGGIORENNI|menuvietati|solo adulti|adulti hot|menu18 pene tette culo figa ditalino sega pompino lecca scopa threesome classificahot
+ridere|🔞|PER MAGGIORENNI|menuvietati|solo adulti|adulti hot|menu18 hot hotconsenso pene tette culo figa ditalino sega pompino lecca scopahot threesome classificahot complimentohot domandahot votobacio rimorchiohot sfidasguardo
 racconta|📰|GIORNALE DEL GRUPPO|menustorie|notizie, film|giornale racconti|giornale notiziario rivista palinsesto puntata telecronaca trailer filmsettimana incopertina storia citta
 racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula frasi incornicia censimento parallelo indole fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
 racconta|📈|BORSA E PRONOSTICI|menuborsa|azioni, fanta|borsa pronostici fanta|borsa azioni pronostico punto esito fanta
@@ -189,7 +189,7 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
     const t = `${f ? '' : `👁️ *${bot.cfg.nome.toUpperCase()}*\n\n`}Ciao *${taglia(m.nome, 18)}* 👋\nLivello *${L.n}* · *${num(m.u.soldi + m.u.banca)}* 💎\n\n👇 *Scrivi uno di questi:*\nsi aprono tutti i suoi comandi\n\n${corpo}\n${giorno ? `\n🎯 Oggi *+300* 💎 con *${P()}${giorno.nome}*` : ''}${adesso ? `\n${adesso}` : ''}\n🔥 Che faccio? *${P()}sfide*\n📜 Tutti: *${P()}menu tutto*\n\n👑 *${bot.cfg.creatore}*${ig ? `\ninstagram.com/${ig}` : ''}${bot.cfg.tiktok ? `\ntiktok.com/@${bot.cfg.tiktok}` : ''}`
     bot.menuVisto = t; await m.rispondi(tel ? { image: tel, caption: t, riserva: t } : f?.video ? { video: f.video, gifPlayback: true, mimetype: 'video/mp4', caption: t, riserva: t } : f ? { image: f.ferma, caption: t, riserva: t } : t)
     /* i tasti arrivano sotto, in più: se un telefono non li mostra, il menu scritto c'è già */
-    await bot.tasti?.(m.chat, '👇 *Oppure tocca*', [...fam.map(f => ({ fa: 'menu ' + f.apre, t: `${f.e} ${f.t[0] + f.t.slice(1).toLowerCase()}` })), { fa: 'sfide', t: '🎲 Scegli tu' }, { fa: 'creatore', t: '👑 Owner' }], m); return true
+    const tastiCasa = [...fam.map(f => ({ fa: 'menu ' + f.apre, t: `${f.e} ${f.t[0] + f.t.slice(1).toLowerCase()}` })), { fa: 'sfide', t: '🎲 Scegli tu' }, { fa: 'creatore', t: '👑 Owner' }]; if (await bot.tasti?.(m.chat, '👇 *Oppure tocca*', tastiCasa.slice(0, 10), m) && tastiCasa.length > 10) await bot.tasti(m.chat, '👇 *E ancora*', tastiCasa.slice(10), m); return true
   }
   /* appena collegato prepara la testata, così il primo menu la trova pronta */
   bot.su('collegato', () => { if (bot.lib.reale) setTimeout(() => { bot.carta?.testata?.(bot.cfg.nome, quanti()).then(f => bot.carta.telefono?.({ bot: bot.cfg.nome, testata: f.ferma, nome: 'x', livello: 1, gemme: '0', comandi: '', ora: '' })).catch(() => { }) }, 20000).unref?.() })

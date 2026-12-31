@@ -27,17 +27,28 @@ export default bot => {
   /* ---------- il gruppo resta aperto a tutti ---------- */
   const colpa = new Map(), prova = new Map(), detto = new Map()
   bot.sempreAperto = chat => !bot.bacheca(chat) && !bot.chat(chat).spento && (bot.chat(chat).patto?.aperto ?? bot.pattoAttivo(chat))
-  /** chi l'ha chiuso, se WhatsApp lo dice; poi si riapre dopo pochi secondi */
-  bot.vistoChiuso = (chat, da) => { if (da) colpa.set(chat, bot.id(da)); /* se l'ha chiuso il proprietario a mano, o dal telefono del bot, resta chiuso */ if (da && (bot.isOwner(da) || bot.isIo(da))) { const c = bot.chat(chat); if (!((c.chiusoFino || 0) > Date.now())) { c.chiusoFino = SINO; bot.db.tocca('chat', chat) } return } setTimeout(() => bot.riapriGruppo(chat).catch(e => bot.guasto('riapertura', e)), bot.attesaApri ?? 4000).unref?.() }
+  /** chi l'ha chiuso, se WhatsApp lo dice: si segna in chiusoDa, così .aperto sa se può riaprire un admin o solo il proprietario. Poi, se non l'ha chiuso lui, si riapre dopo pochi secondi */
+  bot.vistoChiuso = (chat, da) => {
+    if (da) colpa.set(chat, bot.id(da)); const c = bot.chat(chat)
+    /* chiuso a mano dal proprietario: resta chiuso finché non lo riapre lui (una sua chiusura a tempo già segnata resta a tempo) */
+    if (da && bot.isOwner(da)) { if (c.chiusoDa !== 'proprietario' || !((c.chiusoFino || 0) > Date.now())) c.chiusoFino = SINO; c.chiusoDa = 'proprietario'; bot.db.tocca('chat', chat); return }
+    if (da && bot.isIo(da)) {
+      /* dal numero del bot arrivano anche le chiusure su comando (chiusoDa già segnato da .chiuso), l'antinuke e l'orario notturno: quelle non sono del proprietario. Senza segni è una chiusura a mano dal suo telefono, e vale come sua */
+      if (!c.chiusoDa || ['notte', 'antinuke'].includes(c.chiusoDa)) { c.chiusoDa = c.notte?.dorme ? 'notte' : (c.chiusoFino || 0) > Date.now() && c.chiusoFino < SINO ? 'antinuke' : 'proprietario'; if (c.chiusoDa === 'proprietario') c.chiusoFino = SINO }
+      bot.db.tocca('chat', chat); return
+    }
+    if (da) { c.chiusoDa = bot.id(da); delete c.chiusoFino; bot.db.tocca('chat', chat) }
+    setTimeout(() => bot.riapriGruppo(chat).catch(e => bot.guasto('riapertura', e)), bot.attesaApri ?? 4000).unref?.()
+  }
   bot.riapriGruppo = async chat => {
     const g = bot.gruppi.get(chat), c = bot.chat(chat), ora = Date.now(); if (!g?.announce || !bot.sempreAperto(chat) || (c.chiusoFino || 0) > ora || (prova.get(chat) || 0) > ora) return false; const a = colpa.get(chat); prova.set(chat, ora + 3e4)
     if (!bot.ioAdmin(chat)) { const l = bot.oraLocale(), d = D(c); if (d.avvisoChiuso !== l.giorno && l.h >= 8) { d.avvisoChiuso = l.giorno; bot.db.tocca('chat', chat); await bot.avvisaOwner(`🔒 *${g.subject}* è chiuso: scrivono solo gli admin. Io non sono admin e non posso riaprirlo.\nFammi admin, oppure aprilo tu dalle impostazioni del gruppo.`) } return false }
     try { await bot.sock.groupSettingUpdate(chat, 'not_announcement') } catch (e) { prova.set(chat, ora + 6e5); bot.log('errore', 'riapertura gruppo: ' + e.message); return false }
-    g.announce = false; colpa.delete(chat); prova.delete(chat); delete c.chiusoFino; bot.db.tocca('chat', chat); bot.log('gruppo', 'Riaperto ' + g.subject); if ((detto.get(chat) || 0) > ora) return true; detto.set(chat, ora + 6e5)
+    g.announce = false; colpa.delete(chat); prova.delete(chat); delete c.chiusoFino; delete c.chiusoDa; bot.db.tocca('chat', chat); bot.log('gruppo', 'Riaperto ' + g.subject); if ((detto.get(chat) || 0) > ora) return true; detto.set(chat, ora + 6e5)
     const altri = a && !bot.isIo(a) && !bot.isOwner(a) ? a : null; await bot.manda(chat, altri ? `🔓 Riaperto: possono scrivere *tutti*.\n\n${tag(altri)}, il gruppo non si chiude mai ai soli admin, nemmeno di notte.` : '🔓 Il gruppo era rimasto chiuso ai soli admin. L’ho riaperto: possono scrivere *tutti*.', { menziona: altri ? [altri] : [], auto: true }); return true
   }
   bot.ogniMinuto(async () => { for (const [id, g] of bot.gruppi) if (g.announce) await bot.riapriGruppo(id) })
-  bot.cmd(['sempreaperto', 'maichiuso'], { ...A, owner: 1, desc: 'Se qualcuno chiude il gruppo ai soli admin, il bot lo riapre', uso: 'on' }, async m => { const a = pulisci(m.arg[0]); if (['on', 'off'].includes(a)) { D(m.c).aperto = a === 'on'; if (a === 'on') { delete m.c.chiusoFino; await bot.riapriGruppo(m.chat) } } return m.rispondi(bot.sempreAperto(m.chat) ? `🔓 Attivo: il gruppo resta aperto a tutti. Se qualcuno lo chiude, lo riapro.\nPer spegnerlo: *${P()}sempreaperto off*` : `🔒 Spento: se il gruppo viene chiuso, resta chiuso.\nPer accenderlo: *${P()}sempreaperto on*`) })
+  bot.cmd(['sempreaperto', 'maichiuso'], { ...A, owner: 1, desc: 'Se qualcuno chiude il gruppo ai soli admin, il bot lo riapre', uso: 'on' }, async m => { const a = pulisci(m.arg[0]); if (['on', 'off'].includes(a)) { D(m.c).aperto = a === 'on'; if (a === 'on') { delete m.c.chiusoFino; delete m.c.chiusoDa; await bot.riapriGruppo(m.chat) } } return m.rispondi(bot.sempreAperto(m.chat) ? `🔓 Attivo: il gruppo resta aperto a tutti. Se qualcuno lo chiude, lo riapro.\nPer spegnerlo: *${P()}sempreaperto off*` : `🔒 Spento: se il gruppo viene chiuso, resta chiuso.\nPer accenderlo: *${P()}sempreaperto on*`) })
 
   /* ---------- togliere qualcuno: decide il proprietario ---------- */
   const concessi = new Map(), K = (c, i) => c + '|' + i

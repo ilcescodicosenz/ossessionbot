@@ -50,7 +50,7 @@ export const INTERRUTTORI = {
   compleanni: ['Auguri automatici', true],
   resoconto: ['A fine giornata manda i numeri del gruppo', false],
   confessioni: ['Messaggi anonimi (approvati prima da te)', false],
-  interprete: ['Traduce da solo chi scrive in un’altra lingua, e chi gli risponde', false],
+  interprete: ['Traduce da solo chi scrive in un’altra lingua, e chi gli risponde in italiano. Nei gruppi nuovi è acceso: .lingue off per spegnerlo', true],
   autotrascrizione: ['Scrive da solo quello che si dice nei vocali (li legge l’IA)', false],
   soloschedati: ['I comandi li usa solo chi si è presentato con iosono', false],
   autosticker: ['Ogni foto mandata diventa anche uno sticker', false],
@@ -95,7 +95,8 @@ export class Bot {
 
   utente(id) { return this.db.doc('utente', this.id(id), BASE_UTENTE) }
   membro(chat, id) { return this.db.doc('membro', chat + '|' + this.id(id), BASE_MEMBRO) }
-  chat(id) { const c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.conInterprete) { c.conInterprete = 1; c.on.interprete = !!c.on.animatore } if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } /* Cesco lo vuole vivo in tutti i gruppi: acceso una volta dappertutto, poi chi non lo vuole lo spegne con .animatore off */ if (!c.parlaOvunque) { c.parlaOvunque = 1; c.on.animatore = true; if (!c.anima || c.anima === 'medio') c.anima = 'sempre' } return c }
+  /* interprete acceso solo nei gruppi nuovi (nessuna scheda salvata): chi ce l'ha già e l'ha spento, o non l'ha mai avuto acceso, se lo ritrova com'era */
+  chat(id) { const prima = this.db.leggi('chat', id), nuovo = !prima, scelto = prima?.on?.interprete, c = this.db.doc('chat', id, BASE_CHAT()); for (const k in INTERRUTTORI) c.on[k] ??= INTERRUTTORI[k][1]; if (!c.conAddio) { c.conAddio = 1; c.on.addio = c.on.benvenuto } if (!c.soloSeVuoi) { c.soloSeVuoi = 1; c.on.animatore = c.on.serate = false } if (!c.conInterprete) { c.conInterprete = 1; c.on.interprete = nuovo ? true : !!c.on.animatore } else if (!nuovo && scelto === undefined) c.on.interprete = false; if (!c.parlaSempre) { c.parlaSempre = 1; if (c.on.animatore) c.anima = 'sempre' } /* Cesco lo vuole vivo in tutti i gruppi: acceso una volta dappertutto, poi chi non lo vuole lo spegne con .animatore off */ if (!c.parlaOvunque) { c.parlaOvunque = 1; c.on.animatore = true; if (!c.anima || c.anima === 'medio') c.anima = 'sempre' } return c }
   /** i messaggi che partono da soli: solo dove un admin li ha accesi, mai nelle bacheche delle community */
   daSolo(id, k) { const c = this.chat(id), g = this.gruppi.get(id); return !!(c.on[k] && !c.spento && !(Date.now() - (c.sospeso || 0) < 864e5) && !c.on.modoadmin && g && !this.bacheca(id) && !g.announce) }
   nome(id) { const u = this.db.leggi('utente', this.id(id)); return u?.profilo?.nome || u?.nome || (this.numero(id) ? '+' + this.numero(id).slice(0, -4) + '••••' : 'utente') }

@@ -26,7 +26,7 @@ export function linguaDi(t, noto = '') {
   if (p.length < 3 || v.soli < 2 || v.soli <= it - (v.n - v.soli) || v.n / p.length < .34) return null; if (voti[1] && voti[1].soli === v.soli && voti[1].n === v.n) return null; return v.k
 }
 export default bot => {
-  const P = () => bot.cfg.prefisso, parlate = new Map(), code = new Map(), copie = new Map(), nome = k => LINGUE[k]?.[0] || k, da = k => /^[aeiou]/.test(nome(k)) ? 'Dall’' + nome(k) : (/^s[^aeiou]|^z|^y/.test(nome(k)) ? 'Dallo ' : 'Dal ') + nome(k), ricorda = (m, k) => { parlate.set(m.chat + '|' + m.chi, { k, t: Date.now() }); if (parlate.size > 2000) parlate.delete(parlate.keys().next().value) }, sua = (chat, chi) => { const x = parlate.get(chat + '|' + chi); return x && Date.now() - x.t < 6 * 36e5 ? x.k : '' }
+  const P = () => bot.cfg.prefisso, parlate = new Map(), code = new Map(), copie = new Map(), dette = new Map(), nome = k => LINGUE[k]?.[0] || k, da = k => /^[aeiou]/.test(nome(k)) ? 'Dall’' + nome(k) : (/^s[^aeiou]|^z|^y/.test(nome(k)) ? 'Dallo ' : 'Dal ') + nome(k), ricorda = (m, k) => { parlate.set(m.chat + '|' + m.chi, { k, t: Date.now() }); if (parlate.size > 2000) parlate.delete(parlate.keys().next().value) }, sua = (chat, chi) => { const x = parlate.get(chat + '|' + chi); return x && Date.now() - x.t < 6 * 36e5 ? x.k : '' }
   const netto = t => String(t || '').replace(/@/g, '').replace(/\s*\n\s*/g, '\n').trim()
   bot.traduci = async (t, da, a) => {
     const chiave = da + a + t; if (copie.has(chiave)) return copie.get(chiave); let r = ''
@@ -37,15 +37,17 @@ export default bot => {
   const fai = async m => {
     const c = m.c, t = taglia(m.testo.trim(), 900), scelte = c.lingue || [], k = linguaDi(t, sua(m.chat, m.chi)); let a = 'it', origine = k
     if (k) { ricorda(m, k); if (scelte.length && !scelte.includes(k)) return } else { const altra = m.cit && !m.cit.io && m.cit.chi !== m.chi ? sua(m.chat, m.cit.chi) || linguaDi(m.cit.testo) : ''; if (!altra || scelte.length && !scelte.includes(altra) || pari(t).length < 1) return; a = altra; origine = 'it' }
-    const r = await bot.traduci(t, origine, a); if (!r || pulisci(r) && pulisci(r) === pulisci(t)) return; await m.rispondi(a === 'it' ? `${LINGUE[origine][1]} _${da(origine)}:_\n${r}` : `${LINGUE[a][1]} ${r}`)
+    /* la stessa frase, nello stesso gruppo, non si ritraduce subito: la traduzione è già lì sopra */
+    const chiave = m.chat + '|' + origine + '>' + a + '|' + pulisci(t); if (Date.now() - (dette.get(chiave) || 0) < 18e4) return
+    const r = await bot.traduci(t, origine, a); if (!r || pulisci(r) && pulisci(r) === pulisci(t)) return; await m.rispondi(a === 'it' ? `${LINGUE[origine][1]} _${da(origine)}:_\n${r}` : `${LINGUE[a][1]} ${r}`); dette.set(chiave, Date.now()); if (dette.size > 500) dette.delete(dette.keys().next().value)
   }
   bot.interpreta = m => { const x = code.get(m.chat) || { n: 0, p: Promise.resolve() }; if (x.n >= 8) return x.p; x.n++; x.p = x.p.then(() => fai(m)).catch(e => bot.log('errore', 'interprete: ' + e.message)).finally(() => { if (!--x.n) code.delete(m.chat) }); code.set(m.chat, x); return x.p }
   bot.ogniMessaggio(m => {
     if (!m.gruppo || m.raw.key.fromMe || !m.testo || m.testo.startsWith(P()) || m.u.noMem || !bot.daSolo(m.chat, 'interprete') || Date.now() - Number(m.raw.messageTimestamp) * 1000 > 12e4) return; bot.interpreta(m)
   })
   const cerca = p => Object.keys(LINGUE).find(k => k === p || nome(k).startsWith(p) && p.length > 2)
-  bot.cmd(['lingue', 'interprete', 'traduttore'], { cat: 'gruppo', gruppo: 1, pausa: 3, desc: 'Traduce da solo chi scrive in un’altra lingua: scegli quali', uso: 'inglese spagnolo' }, m => {
-    const c = m.c, q = pulisci(m.resto), dimmi = () => `🌍 *INTERPRETE* ${c.on.interprete ? '🟢 acceso' : '🔴 spento'}\n\nTraduco: ${c.lingue?.length ? c.lingue.map(k => LINGUE[k][1] + ' ' + nome(k)).join(', ') : `*tutte* quelle che conosco\n${Object.values(LINGUE).map(x => x[1] + ' ' + x[0]).join(', ')}`}\n\nChi scrive in un’altra lingua viene tradotto in italiano. Se gli *rispondete* (tenendo premuto sul suo messaggio), traduco voi nella sua.\n\n*${P()}lingue inglese spagnolo* solo queste\n*${P()}lingue tutte*\n*${P()}lingue off* per spegnere`; if (!q) return m.rispondi(dimmi()); if (!m.vip) stop('🛡️ Le lingue le sceglie un admin.')
+  bot.cmd(['lingue', 'interprete', 'traduttore'], { cat: 'gruppo', gruppo: 1, pausa: 3, desc: 'Interprete automatico: traduce chi scrive in un’altra lingua. Nei gruppi nuovi è già acceso', uso: 'inglese spagnolo' }, m => {
+    const c = m.c, q = pulisci(m.resto), dimmi = () => `🌍 *INTERPRETE* ${c.on.interprete ? '🟢 acceso' : '🔴 spento'}\n\nTraduco: ${c.lingue?.length ? c.lingue.map(k => LINGUE[k][1] + ' ' + nome(k)).join(', ') : `*tutte* quelle che conosco\n${Object.values(LINGUE).map(x => x[1] + ' ' + x[0]).join(', ')}`}\n\nChi scrive in un’altra lingua viene tradotto in italiano. Se gli *rispondete* (tenendo premuto sul suo messaggio), traduco voi nella sua.\nNei gruppi nuovi è *acceso da solo*. Traduco solo frasi abbastanza chiare: l’italiano lo lascio stare e la stessa frase non la ritraduco subito.\n\n*${P()}lingue on* per accenderlo\n*${P()}lingue inglese spagnolo* solo queste\n*${P()}lingue tutte*\n*${P()}lingue off* per spegnerlo`; if (!q) return m.rispondi(dimmi()); if (!m.vip) stop('🛡️ Le lingue le sceglie un admin.')
     if (/^(off|spento|spegni|no|stop)$/.test(q)) c.on.interprete = false; else if (/^(on|acceso|accendi|si)$/.test(q)) c.on.interprete = true; else if (/^tutt[eo]$/.test(q)) { c.lingue = []; c.on.interprete = true } else { const l = [...new Set(q.split(' ').filter(p => p.length > 1 && !['solo', 'anche', 'ed'].includes(p)).map(cerca))]; if (!l.length || l.includes(undefined)) stop(`🌍 Una di queste non la conosco. Quelle che so: ${Object.values(LINGUE).map(x => x[0]).join(', ')}.`); c.lingue = l; c.on.interprete = true } bot.db.tocca('chat', m.chat); return m.rispondi(dimmi())
   })
 }

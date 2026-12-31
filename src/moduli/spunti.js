@@ -70,8 +70,8 @@ export default bot => {
 
   /* ---------- chiuso per un po' ---------- */
   const ch = bot.comandi.get('chiuso'), cf = ch.fai; ch.uso = '10 (minuti, poi si riapre da solo)'; ch.fai = async m => { const n = Math.floor(+(/^(\d{1,4})/.exec(m.arg[0] || '')?.[1] || 0) * (/or[ae]|^\d+h/i.test(m.resto) ? 60 : 1)); const r = await cf(m); if (n > 0 && n <= 1440) { m.c.riapre = Date.now() + n * 6e4; if (m.c.chiusoFino) m.c.chiusoFino = m.c.riapre; bot.db.tocca('chat', m.chat); await m.scrivi(`⏳ Lo riapro da solo tra *${durata(n * 6e4)}*.`) } else delete m.c.riapre; return r }
-  const ap = bot.comandi.get('aperto'), af = ap.fai; ap.fai = m => { delete m.c.riapre; return af(m) }
-  bot.giroRiapri = async () => { for (const [id, c] of bot.db.tutti('chat')) if (c.riapre && c.riapre < Date.now()) { delete c.riapre; bot.db.tocca('chat', id); const g = bot.gruppi.get(id); if (!g?.announce || !bot.ioAdmin(id)) continue; try { await bot.sock.groupSettingUpdate(id, 'not_announcement'); g.announce = false; delete c.chiusoFino; await bot.manda(id, '🔓 Tempo finito: si può scrivere di nuovo. Uno alla volta, vi prego.') } catch (e) { bot.log('errore', 'riapri: ' + e.message) } } }
+  const ap = bot.comandi.get('aperto'), af = ap.fai; ap.fai = m => { const capo = (m.c.chiusoFino || 0) > Date.now() && (m.c.chiusoDa === 'proprietario' || !m.c.chiusoDa && m.c.chiusoFino >= 4102444800000); if (m.owner || !capo) delete m.c.riapre; return af(m) }
+  bot.giroRiapri = async () => { for (const [id, c] of bot.db.tutti('chat')) if (c.riapre && c.riapre < Date.now()) { delete c.riapre; bot.db.tocca('chat', id); const g = bot.gruppi.get(id); if (!g?.announce || !bot.ioAdmin(id)) continue; try { await bot.sock.groupSettingUpdate(id, 'not_announcement'); g.announce = false; delete c.chiusoFino; delete c.chiusoDa; await bot.manda(id, '🔓 Tempo finito: si può scrivere di nuovo. Uno alla volta, vi prego.') } catch (e) { bot.log('errore', 'riapri: ' + e.message) } } }
   bot.ogniMinuto(() => bot.giroRiapri())
 
   /* ---------- attrezzi ---------- */

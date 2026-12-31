@@ -1,4 +1,4 @@
-OSSESSION BOT 7.11.0
+OSSESSION BOT 7.12.0
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -24,6 +24,7 @@ Scrivi al bot IN PRIVATO: .chiaveia
 Ti guida lui, una IA alla volta. Le chiavi sono gratuite e facoltative: se ne
 metti più di una, quando una finisce il limite gratuito passa da solo alla
 prossima. Con .statoia vedi quali vanno e quali sono finite.
+Se hai una sola chiave, il bot avvisa il proprietario prima che finiscano.
 
 IA con chiave gratuita: Groq, Google Gemini, Z.AI, OpenRouter (modelli :free),
 NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7 e Cloudflare.
@@ -47,6 +48,17 @@ Un admin scrive .proteggi per accendere quelle consigliate.
   protezioni restano valide.
 - .link e .linkqr possono usarli tutti. Se il link gira troppo, un admin lo
   cambia con .nuovolink e il vecchio smette di funzionare.
+- Se il proprietario chiude un gruppo con .chiuso, lo riapre solo lui.
+- La presentazione del gruppo del proprietario parte da sola una volta al
+  giorno, solo dove lui e' admin oppure un admin ha detto si' con .ospita on.
+  Anche .sponsor a mano richiede lo stesso permesso.
+- Nei gruppi nuovi l'interprete e' acceso: traduce chi scrive in altre lingue
+  e lascia stare l'italiano. Per spegnerlo: .lingue off
+- I comandi +18 sono spenti di base. In un gruppo di soli maggiorenni un
+  admin li accende con .hot on; ogni persona deve dare il consenso con
+  .hotconsenso on e avere l'eta' maggiorenne nella scheda. Nei gruppi
+  ragazzi/scuola non si accendono. .scopa e' il gioco di carte; la scena
+  +18 e' .scopahot.
 
 AGGIORNAMENTI
 Il bot si aggiorna da solo (controlla ogni notte). Per farlo subito: .aggiorna

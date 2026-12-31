@@ -1,8 +1,8 @@
 # Ossession Bot
 
-Bot WhatsApp per gruppi italiani: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
+Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.11.0** (branch `v3`).
+Versione attuale: **7.12.0** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -22,7 +22,7 @@ La finestra nera si chiude da sola: il bot resta acceso finché il computer è a
 
 Scrivi al bot **in privato**: `.chiaveia`
 
-Ti guida lui, una IA alla volta. Le chiavi sono gratuite e facoltative: se ne metti più di una, quando una finisce il limite gratuito il bot passa da solo alla prossima. Con `.statoia` vedi quali vanno e quali sono finite.
+Ti guida lui, una IA alla volta. Le chiavi sono gratuite e facoltative: se ne metti più di una, quando una finisce il limite gratuito il bot passa da solo alla prossima. Con `.statoia` vedi quali vanno e quali sono finite. Se hai una sola chiave, il bot avvisa il proprietario prima che le risposte gratuite finiscano del tutto.
 
 IA con chiave gratuita che il bot sa usare: Groq, Google Gemini, Z.AI, OpenRouter (modelli `:free`), NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7 e Cloudflare Workers AI.
 
@@ -42,6 +42,10 @@ Per accendere quelle consigliate in un colpo solo, un admin scrive `.proteggi`. 
 - Quando il bot cancella qualcosa, dice il perché in breve, senza ripeterlo in continuazione.
 - `.whitelist @persona` rende una persona esente da link, canali e troppi tag. Restano valide le altre protezioni: siti per adulti, parolacce, parole vietate e spam.
 - `.link` e `.linkqr` possono essere usati da tutti i membri, se il bot è admin. Se il link gira troppo, un admin può cambiarlo con `.nuovolink`: il vecchio smette di funzionare.
+- Se il proprietario chiude un gruppo con `.chiuso`, lo riapre solo lui: gli altri admin non possono riaprirlo con `.aperto`.
+- La presentazione del gruppo del proprietario (sponsor) parte da sola **una volta al giorno**, solo dove lui è admin oppure un admin ha detto sì con `.ospita on`. Anche `.sponsor` a mano richiede lo stesso permesso.
+- Nei gruppi nuovi l'interprete è acceso: traduce da solo chi scrive in altre lingue, lasciando stare l'italiano. Per spegnerlo: `.lingue off`. Chi l'ha spento a mano non se lo ritrova acceso.
+- I comandi +18 sono spenti di base. In un gruppo di soli maggiorenni un admin li accende con `.hot on`; ogni persona deve anche dare il consenso con `.hotconsenso on` e avere l'età maggiorenne nella scheda. Nei gruppi ragazzi/scuola non si accendono. `.scopa` è il gioco di carte; la scena +18 è `.scopahot`.
 
 ## Aggiornarlo
 
@@ -61,7 +65,7 @@ Controlla ogni notte questo ramo: qualsiasi modifica al codice viene provata e i
 - Musica: `.play artista titolo` cerca il brano e non invia anteprime da 30 secondi. `.playlibera artista titolo` invia il brano intero solo se trova un MP3 con licenza Creative Commons BY, BY-SA o CC0. `.anteprima artista titolo` invia l'estratto breve ufficiale solo su richiesta. In gruppo: `.richiedibrano`, `.coda`, `.prossimabrano`, `.branoattuale`, `.votabrano 1-5`. Le conversioni audio non tagliano il contenuto in base alla durata; restano i limiti pratici di dimensione e invio di WhatsApp.
 - Canzoni tue: pannello, scheda **Musica**. Arrivano intere con `.play`.
 - Prove: `npm test`
-- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.11.0 "cosa cambia"` e carica anche `versione.json`.
+- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.12.0 "cosa cambia"` e carica anche `versione.json`.
 
 ## Attenzione
 
