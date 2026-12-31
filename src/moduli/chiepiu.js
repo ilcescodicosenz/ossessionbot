@@ -15,7 +15,7 @@ export default bot => {
     return m.scrivi(`🏆 *Più ${p}* del gruppo, oggi\n\n${l.map(([i, v], k) => `${['🥇', '🥈', '🥉'][k]} ${tag(i)} *${v}%*`).join('\n')}\n\n${scegli(DOPO)} Non ci sei? Scrivi *e io?*`, { menziona: l.map(x => x[0]) })
   })
   /* «e io?», «e @luca?»: rifà l'ultima misura su un'altra persona, senza ricordarsi nessun comando */
-  const MISURE = new Set(['quanto', 'gay', 'lesbica', 'etero', 'bisex', 'sexy', 'matto', 'ritardatario', 'romantico', 'famoso', 'coraggioso', 'bello', 'pigro', 'genio', 'chiepiu'])
+  const MISURE = new Set(['quanto', 'gay', 'lesbica', 'etero', 'bisex', 'sexy', 'matto', 'ritardatario', 'romantico', 'famoso', 'coraggioso', 'bello', 'pigro', 'genio', 'chiepiu', 'mioanno'])
   bot.su('comando', (m, c) => { if (m.gruppo && MISURE.has(c.nome)) ultimo.set(m.chat, { t: Date.now(), cmd: c.nome === 'chiepiu' ? 'quanto' : c.nome, p: ['quanto', 'chiepiu'].includes(c.nome) ? parola(m.resto) : '' }) })
   bot.ogniMessaggio(m => {
     if (m.raw.key.fromMe || !m.gruppo || !m.testo || m.testo.startsWith(P()) || bot.partite.has(m.chat)) return; const x = ultimo.get(m.chat); if (!x || Date.now() - x.t > 20 * 6e4) return; const t = pulisci(m.testo).replace(/@\d+/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(), altro = m.citati.find(i => !bot.isIo(i))

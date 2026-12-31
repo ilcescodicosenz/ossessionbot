@@ -1,5 +1,5 @@
 // La squadra: gli admin del bot. Ognuno ha un nome e un compito, e lavora da solo. Sono dichiarati per quello che sono: sempre il bot, con sette mestieri.
-import { stop } from '../core.js'
+import { stop, rifiuto } from '../core.js'
 import { pulisci, taglia, scegli, tag } from '../util.js'
 import { BRUTTE, sensata } from '../giudizio.js'
 import { DELICATO } from './animatore.js'
@@ -95,8 +95,10 @@ export default bot => {
 
   /* ---------- 📋 la segretaria ---------- */
   const racconta = c => { const s = S(c), g = bot.oraLocale().giorno; if (!s || s.g !== g) return ''; const per = {}; for (const [k, n] of Object.entries(s.oggi || {})) { const [r, cosa] = k.split('|'); (per[r] ||= []).push(`${cosa} *${n}*`) } return Object.entries(per).map(([r, l]) => `${RUOLI[r][0]} ${nome(c, r)}: ${l.join(', ')}`).join('\n') }
+  /* un gruppo che WhatsApp tiene bloccato si riprova dopo sei ore, non ogni dieci minuti: non è un errore del bot */
+  const fermi = new Map()
   bot.giroSquadra = async () => {
-    const o = bot.oraLocale(); for (const c of bot.gruppi.keys()) { const s = S(c); if (!s) continue; if (s.lento && s.lento < Date.now()) { delete s.lento; if (bot.chat(c).slow === 30) bot.chat(c).slow = 0; salva(c) } try { if (o.min % 10 === 3) await spazza(c); await turnoLink(c) } catch (e) { bot.log('errore', `squadra in ${nomeG(c)}: ${e.message}`) } }
+    const o = bot.oraLocale(); for (const c of bot.gruppi.keys()) { const s = S(c); if (!s) continue; if (s.lento && s.lento < Date.now()) { delete s.lento; if (bot.chat(c).slow === 30) bot.chat(c).slow = 0; salva(c) } try { if (fermi.get(c) > Date.now()) continue; fermi.delete(c); if (o.min % 10 === 3) await spazza(c); await turnoLink(c) } catch (e) { if (rifiuto(e)) { fermi.set(c, Date.now() + 6 * 36e5); bot.log('squadra', `${nomeG(c)}: WhatsApp non lascia lavorare qui (${e.message}), riprovo tra sei ore`) } else bot.log('errore', `squadra in ${nomeG(c)}: ${e.message}`) } }
     const D = bot.db.doc('sistema', 'squadra', { g: '' }); if (o.h === 22 && o.min >= 30 && D.g !== o.giorno) { D.g = o.giorno; bot.db.tocca('sistema', 'squadra'); const l = [...bot.gruppi.keys()].filter(c => lavora(c, 'segretaria')).map(c => [c, racconta(c)]).filter(x => x[1]); if (l.length) await bot.avvisaOwner(`📋 *COSA HA FATTO LA SQUADRA OGGI*\n\n${l.slice(0, 15).map(([c, t]) => `*${nomeG(c)}*\n${t}`).join('\n\n')}`) }
   }
   bot.ogniMinuto(() => bot.giroSquadra())

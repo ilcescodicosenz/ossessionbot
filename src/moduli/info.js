@@ -21,7 +21,7 @@ const nomi = t => new Set(t.split(' '))
 /* ogni tipo di comandi ha il suo menu piccolo. [famiglia, emoji, titolo, comando che lo apre, due parole, altri modi di chiamarlo, i comandi, quali altri ci finiscono da soli, chi lo vede]
    Un comando nuovo che non è scritto qui va da solo nel menu della sua categoria: non resta mai fuori */
 const c1 = (...k) => c => k.includes(c.cat), MENU = `
-giocare|🧩|QUIZ|menuquiz|domande veloci|domande|quiz matematica quizcalcio centopersone patente proverbio stima verifica intruso capitali chimica indovinapartite derby eliminazione chilhadetto
+giocare|🧩|QUIZ|menuquiz|domande veloci|domande|quiz matematica quizcalcio centopersone patente proverbio stima verifica intruso capitali chimica indovinapartite derby eliminazione chilhadetto scalata
 giocare|🔎|INDOVINA|menuindovina|film, canzoni|indovina indovinelli|indovinacanzone emojifilm indovinafilm calciatore sfocato vocemisteriosa indovinello rebus leggimente chisono luogo bandiera numero
 giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
 giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova serpente cassaforte 2048 mine labirinto memory
@@ -43,7 +43,7 @@ giocare|🕹️|TELECOMANDO DEI GIOCHI|menupartita|pausa, salta|telecomando paus
 ridere|😂|SCHERZI|menuscherzi|finti hacker|divertimento scherzi|scudo scanner checkscam|divertimento
 ridere|🚀|LANCIA E COLPISCI|menulancia|missili, ufo|lanci|missile martellata fulmine lavatrice catapulta ufo evoca scenette gesti teletrasporto capovolgi picchia saluta bus animale winx autodistruzione trasformati fusione
 ridere|🎬|FACCE CHE SI MUOVONO|menufacce|baci, schiaffi|gesti facce|
-ridere|🔮|FORTUNA E FUTURO|menufuturo|carte, sogni|fortuna oracolo futuro|sogno smorfia cartomante palla8 sorte scegli dado numerofortunato biscotto seiesette lavorofuturo trovafidanzato nascita onomastico oroscopo rosa
+ridere|🔮|FORTUNA E FUTURO|menufuturo|carte, sogni|fortuna oracolo futuro|sogno smorfia cartomante palla8 sorte scegli dado numerofortunato biscotto seiesette lavorofuturo trovafidanzato nascita onomastico oroscopo rosa mioanno
 ridere|💭|FRASI|menufrasi|barzellette|frasi battute|barzelletta curiosita rimorchia complimento buonanotte buongiorno massima poesia consiglio segreto dimmi garibaldi acaso
 ridere|🍕|DA OFFRIRE|menuoffri|pizza, bibite|offrire mangiare|bibita energy kebab pizza offri shot cincin gatto cane
 ridere|🚨|MULTE E TRIBUNALE|menumulte|multe, processi|multe tribunale|multa multe pagamulta ricorso giuria pagella processo minaccia

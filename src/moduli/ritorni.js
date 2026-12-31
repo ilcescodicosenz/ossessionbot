@@ -17,7 +17,7 @@ export default bot => {
   const trova = q => { const p = parole(q).split(' ').filter(Boolean); if (!p.length) return null; return brani().filter(b => { const n = ' ' + parole(b.n) + ' '; return p.every(x => n.includes(x)) }).sort((a, b) => a.n.length - b.n.length)[0] }
   const play = bot.comandi.get('play'), web = play.fai
   play.desc = 'Manda la canzone intera se è nella tua cartella musica, altrimenti copertina e link'
-  play.fai = async m => { const b = m.resto && trova(m.resto); if (!b || statSync(b.f).size > 30e6) return web(m); await m.rispondi(`🎵 *${b.n}*`); const buf = await readFile(b.f); const opus = await aOpus(buf, bot.log); await m.scrivi({ audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true }) }
+  play.fai = async m => { const b = m.resto && trova(m.resto); if (!b || statSync(b.f).size > 30e6) return web(m); await m.rispondi(`🎵 *${b.n}*`); const buf = await readFile(b.f); const opus = await aOpus(buf, bot.log); await m.scrivi(opus === buf ? { audio: buf, mimetype: MIME[extname(b.f).toLowerCase()] } : { audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true }) }
   bot.cmd(['brani', 'playlist', 'lamiamusica'], { cat: 'utilita', pausa: 10, desc: 'Le canzoni intere che il bot può mandare' }, m => { const l = brani(); return m.rispondi(l.length ? `🎧 *${l.length} CANZONI INTERE*\n\n${l.slice(0, 60).map(b => '▸ ' + b.n).join('\n')}\n\nPer ascoltarne una: *${P()}play nome*` : '🎧 Ancora nessuna. Il proprietario può mettere i file nella cartella *musica* del bot.') })
   /* ---------- vocali salvati ---------- */
   const voci = c => c.voci ??= {}

@@ -351,6 +351,7 @@ export default bot => {
   const inviaRisultato = async (m, res, spotifyInfo = null) => {
     const audio = res.pronto ? res.audio : await aOpus(res.audio, bot.log)
     if (!audio) return false
+    const grezzo = !res.pronto && audio === res.audio && mp3Valido(audio)
 
     const meta = {
       ...res.meta,
@@ -363,11 +364,14 @@ export default bot => {
     await m.rispondi(card)
     await m.scrivi({
       audio,
-      mimetype: res.mimetype || 'audio/ogg; codecs=opus',
-      ptt: res.ptt ?? true
+      mimetype: grezzo ? 'audio/mpeg' : res.mimetype || 'audio/ogg; codecs=opus',
+      ptt: grezzo ? false : res.ptt ?? true
     })
     return true
   }
+
+  /* la scheda di prima, con copertina e link: serve quando l'audio non si trova */
+  const scheda = bot.comandi.get('play')?.fai
 
   // COMANDO .play (ricerca per titolo su YouTube / SoundCloud)
   const handlerPlay = async m => {
@@ -447,8 +451,10 @@ export default bot => {
       errori.push(`${t.nome}: Conversione audio fallita`)
     }
 
-    const dettaglio = errori.length ? `\n\n_Log:_ ${errori.join(' | ')}` : ''
-    await m.rispondi(`◈ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗢𝗙𝗙𝗟𝗜𝗡𝗘 ◈\n▸ Impossibile scaricare l'audio di *${query}*.\n🔗 ${fallbackUrl}${dettaglio}`)
+    /* niente audio: i motivi tecnici restano nel registro, nel gruppo arrivano copertina, durata e link per ascoltarla */
+    if (errori.length) bot.log('musica', `play: ${errori.join(' | ')}`)
+    try { if (scheda) return await scheda(m) } catch (e) { bot.log('musica', 'scheda: ' + (e?.message || e)) }
+    await m.rispondi(`🎵 *${query}*: l’audio adesso non arriva. Da qui la ascolti:\n${fallbackUrl}`)
   }
 
   // COMANDO .sp / .playsp (link Spotify OPPURE ricerca per titolo via Spotify API)
@@ -554,7 +560,8 @@ export default bot => {
     if (!brano) stop('🎵 Non ho trovato un brano completo con licenza libera. Prova con un altro titolo o con artista e titolo.')
     await m.rispondi(`🎧 *${brano.titolo}*\n👤 ${brano.artista}\n📜 Licenza: ${brano.licenza}`)
     const opus = await aOpus(brano.audio, bot.log)
-    await m.scrivi({ audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true })
+    /* se la conversione non riesce torna il file com'era: va mandato col suo tipo, se no sul telefono non si apre */
+    await m.scrivi(opus === brano.audio ? { audio: opus, mimetype: 'audio/mpeg' } : { audio: opus, mimetype: 'audio/ogg; codecs=opus', ptt: true })
   })
 
   bot.cmd(['anteprima'], { cat: 'musica', pausa: 10, desc: 'Invia l’anteprima breve ufficiale di una canzone', uso: 'artista titolo' }, async m => {

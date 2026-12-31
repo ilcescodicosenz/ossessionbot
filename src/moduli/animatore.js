@@ -50,7 +50,13 @@ La cosa più inutile che tenete in macchina da più di un anno.
 Chi di voi risponde ai vocali con un pollice? Costituitevi.
 La cosa che sapete fare meglio di tutti qui dentro. Una sola, con prove.
 Una persona di questo gruppo a cui non avete mai parlato: salutatela adesso.
-Quanto deve durare un primo appuntamento prima di potersene andare senza offendere?`.split('\n')
+Quanto deve durare un primo appuntamento prima di potersene andare senza offendere?
+Con chi del gruppo fareste sei ore di macchina, e con chi nemmeno il giro dell’isolato?
+Qual è il viaggio che rimandate da più tempo? E la scusa di quest’anno?
+Una cosa che l’anno scorso vi sembrava importantissima e adesso vi fa ridere.
+Chi di voi, davanti a un menu senza prezzi, ordina lo stesso?
+Preferite chi decide tutto lui o chi dice «per me è uguale» e poi si lamenta?
+Il proposito che fate ogni anno e che non arriva mai alla Befana?`.split('\n')
 const TEMI = ['una domanda secca e curiosa su appuntamenti o rapporti', 'una provocazione leggera su abitudini della vita di tutti i giorni', 'un dilemma con due scelte su cui dividersi', 'un invito a raccontare un episodio personale divertente', 'una domanda su dove andare o cosa fare stasera in zona Cosenza e Rende', 'una mini sfida a cui rispondere con una sola parola', 'un’opinione impopolare tua, da bot, su cui farli reagire', 'un ripescaggio spiritoso di un argomento detto prima in chat']
 const INT = 'Qual è la prima cosa che noti in una persona?|Un’occasione che rimpiangi?|Quando hai mentito l’ultima volta?|Cosa ti fa arrabbiare subito?|Il gesto più romantico che hai fatto?|Chi in questo gruppo ti incuriosisce di più?|Una cosa che nessuno qui sa di te?|Qual è la tua peggiore abitudine?|Per cosa lasceresti tutto domani?|Cosa cerchi davvero in questo gruppo?'.split('|')
 export default bot => {
