@@ -1,4 +1,4 @@
-OSSESSION BOT 7.13.2
+OSSESSION BOT 7.14.0
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,29 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.14.0
+- Dashboard proprietario: in privato .dashboard (anche .pannello) mostra
+  gruppi, stato IA senza chiavi, protezioni, errori recenti e comandi
+  piu' usati. Nel gruppo non espone dati.
+- Congela gruppo a tempo: .congela 10m chiude e riapre da solo,
+  .scongela riapre subito. Non tocca .chiuso del proprietario.
+- Filtri auto-risposta: .filtro aggiungi ciao | Ciao a te!,
+  .filtro lista, .filtro togli ciao, .filtro off. Cooldown anti-spam,
+  link bloccati tranne Instagram vero. .impara resta.
+- Cestino del gruppo: .cestino lascia un ombrello rotto,
+  .cestino lascia gemme 50, .cestino prendi 2, .cestino lista.
+- Fantacalcio simulato: .fantacalcio lista,
+  .fantacalcio formazione 1 4 8 10 12 capitano 12,
+  .fantacalcio classifica. Giocatori inventati, voti simulati,
+  montepremi in gemme, niente soldi veri.
+- Cirulla: .cirulla contro il bot o .cirulla @persona.
+  Variante di casa: asso piglia tutto, tre carte uguali = un punto.
+- Lupus con bot: .lupusia oppure .lupusia 9. I bot di riempimento
+  sono dichiarati, il ruolo si vede in privato.
+- Che canzone e': rispondi a un vocale cantato con .checcanzone
+  oppure scrivi un pezzo di testo. Lavora sulle parole, non e' Shazam.
+- Nuovi anche .memoriaflash, .scaricacarte e .hash testo.
 
 NOVITA' 7.13.2
 - Instagram si puo' mandare, gli altri link no. .proteggi lascia antiinsta

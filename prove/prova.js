@@ -2562,6 +2562,47 @@ await T('novità 7.13: protezioni, banca sicura, schermate, giochi e memoria', a
   ha(await di(11, '.reportsettimana'), /REPORT|settimana/i)
 })
 
+
+await T('novità 7.14: dashboard, congela, filtri, cestino, fantacalcio, cirulla, lupus IA', async () => {
+  const P714 = await import('../src/moduli/pannello714.js'), G714 = await import('../src/moduli/giochi714.js'), C714 = await import('../src/moduli/carte714.js')
+  assert.equal(P714.linkVietato('vedi instagram.com/cesco'), false)
+  assert.equal(P714.linkVietato('vedi telegram.me/x'), true)
+  assert.equal(P714.linkVietato('instagram.com.finto.it'), true)
+  assert(P714.motivoRispostaVietata('.kick tutti'))
+  assert.equal(G714.puntiFormazione714('2027-01-04', G, [1, 4, 8, 10, 12], 12).totale, G714.puntiFormazione714('2027-01-04', G, [1, 4, 8, 10, 12], 12).totale)
+  assert.deepEqual(C714.mazzoLupusIa(7).filter(x => x === 'lupo').length, 1)
+  assert.equal(C714.lupiPer(12), 3)
+  ha(await di(10, '.dashboard', { dm: 1 }), /DASHBOARD|Gruppi/)
+  ha(await di(12, '.dashboard'), /proprietario|solo per/)
+  ha(await di(11, '.filtro aggiungi prova714 | Risposta prova 714'), /Imparato|filtro|Risposta/i)
+  await aspetta(2100)
+  ha(await di(12, 'prova714'), /Risposta prova 714/)
+  assert.equal(await di(13, 'prova714'), '', 'cooldown filtro')
+  ha(await di(11, '.filtro aggiungi link714 | vai su telegram.me/x'), /link|Instagram|non posso/i)
+  ha(await di(11, '.filtro lista'), /prova714/)
+  ha(await di(11, '.congela 10m'), /congelat|chiuso|riapre/i)
+  assert(bot.chat(G).congelaFino > Date.now())
+  ha(await di(11, '.scongela'), /aperto|riaperto|scongelat/i)
+  assert(!bot.chat(G).congelaFino)
+  const u12 = bot.utente(LID(12)), u13 = bot.utente(LID(13)), s12 = u12.soldi, s13 = u13.soldi
+  try {
+    u12.soldi = 1000; u13.soldi = 0
+    ha(await di(12, '.cestino lascia gemme 100'), /cestino|lasciat/i)
+    ha(await di(12, '.cestino prendi gemme 50'), /tu|propri|non puoi/i)
+    ha(await di(13, '.cestino prendi gemme 50'), /50|cestino/i)
+    assert.equal(u13.soldi, 50)
+    ha(await di(12, '.fantacalcio lista'), /FANTACALCIO|simulazione|crediti/i)
+    ha(await di(12, '.hash ciao'), /[a-f0-9]{64}/)
+  } finally { u12.soldi = s12; u13.soldi = s13 }
+  ha(await di(12, '.checcanzone la la'), /parole|testo|Shazam/i)
+  ha(await di(12, '.cirulla'), /CIRULLA|Cirulla/)
+  if (bot.partite.has(G)) await di(12, 'mi arrendo')
+  bot.partite.clear()
+  ha(await di(12, '.lupusia'), /LUPUS CON I BOT|bot/i)
+  if (bot.partite.has(G)) await di(12, '.fine')
+  bot.partite.clear()
+})
+
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }

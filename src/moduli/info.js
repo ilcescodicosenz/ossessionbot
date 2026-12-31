@@ -82,20 +82,20 @@ utili|🧰|CERCARE E SAPERE|menuutili|wiki, notizie|utilita strumenti cercare||u
 utili|🌤️|TEMPO E DATE|menutempo|meteo, feste|meteo date feste|meteo orario oranelmondo calendario festivita giornonascita faselunare tramonto
 utili|➗|CONTI|menuconti|sconti, cambi|conti calcoli|calcola tabelline converti cambio sconto romano calorie quotazioni
 utili|⚽|CALCIO E MOTORI|menucalcio|risultati veri|calcio partite motori|partite classificacalcio f1 bravicalcio giochigratis
-utili|🔗|LINK, QR E CODICI|menulink|qr, link, pdf|link qr|accorcia espandi controllalink screenshot qr leggiqr codiceabarre pdf pic password dispositivo morse braille binario codifica cifra decifra leet contaparole
+utili|🔗|LINK, QR E CODICI|menulink|qr, link, pdf|link qr|accorcia espandi controllalink screenshot qr leggiqr hash codiceabarre pdf pic password dispositivo morse braille binario codifica cifra decifra leet contaparole
 gestione|👥|GRUPPO|menugruppo|regole, link|regole||gruppo
 gestione|🧾|LISTE E CASSA|menuliste|conti in comune|liste cassa|cassa conti lista nota appello partecipoalregalo estrai squadre
 gestione|🤖|IL BOT|menubot|aiuto, novità|bot aiuto|menu aiuto cerca percorso piuusati sorprendimi novita nontaggarmi errore idea miglioralo giochi lingue ping funzionitotali supporto ticket id sfide crediti cosavede vogliobot
 gestione|🛡️|PERSONE DEL GRUPPO|menuadmin|kick, warn, muto|menuadm admin gestire||admin|vip
-gestione|📣|MESSAGGI E TAG|menutag|tag a tutti|tag messaggi|tagall hidetag elimina clear fissa defissa programma impara cronologia giveaway autoreazioni stickercomando statogruppo nonadmin||vip
-gestione|⚙️|IMPOSTAZIONI|menuimpostazioni|regole|impostazioni configurare|aperto chiuso notte slowmode nuovolink nomegruppo fotogruppo ripristinafoto setregole setbenvenuto setaddio provabenvenuto provaaddio richieste accettane effimeri bloccainfo cittagruppo configura regoleadmin sempreaperto spengo riapro||vip
+gestione|📣|MESSAGGI E TAG|menutag|tag a tutti|tag messaggi|tagall hidetag elimina clear fissa defissa programma impara filtro cronologia giveaway autoreazioni stickercomando statogruppo nonadmin||vip
+gestione|⚙️|IMPOSTAZIONI|menuimpostazioni|regole|impostazioni configurare|aperto chiuso notte slowmode congela scongela nuovolink nomegruppo fotogruppo ripristinafoto setregole setbenvenuto setaddio provabenvenuto provaaddio richieste accettane effimeri bloccainfo cittagruppo configura regoleadmin sempreaperto spengo riapro||vip
 gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida logadmin reportsettimana bloccacomando sbloccacomando animatore radiosera programmagioco nientegiochi cancellabot azzeracoppie ragazzi squadra limitacomandi permesso permessi ignora ignorati ospita||vip
 gestione|🔐|PROTEZIONI|menuprotezioni|antilink|antilink sicurezza||protezioni|vip
 tuoi|👑|IMPOSTAZIONI TUE|menuowner|solo tuoi|proprietario||proprietario|owner
 tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno community approva scarta puliscicommunity||owner
 tuoi|🃏|TRUCCHI E GEMME|menutrucchi|gemme|trucchi|infinito vinco dritte trucchi dimmitutto addmoney credito autoadmin||owner
 tuoi|🔄|ACCENDERE E AGGIORNARE|menuaggiorna|riavvio|aggiornare riavviare|aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda diagnosi errori connessione chiaveia statoia||owner
-tuoi|👁️|SAPERE TUTTO|menusapere|gruppi, diario|sapere gruppi|gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni fatto scartala richiestebot avvisami storie movimenti lascia entra||owner`.trim().split('\n').map(r => { const [fam, e, t, cmd, breve, altri, l, cat, vede] = r.split('|'); return { fam, e, t, cmd, breve, altri: altri || '', l: nomi(l || ''), cat: cat ? c1(...cat.split(' ')) : null, vede: vede || '' } })
+tuoi|👁️|SAPERE TUTTO|menusapere|gruppi, diario|sapere gruppi|dashboard gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni fatto scartala richiestebot avvisami storie movimenti lascia entra||owner`.trim().split('\n').map(r => { const [fam, e, t, cmd, breve, altri, l, cat, vede] = r.split('|'); return { fam, e, t, cmd, breve, altri: altri || '', l: nomi(l || ''), cat: cat ? c1(...cat.split(' ')) : null, vede: vede || '' } })
 const SCRITTO = new Map(MENU.flatMap(x => [...x.l].filter(Boolean).map(n => [n, x.cmd])))
 /** in che menu sta un comando: prima quello dove è scritto, poi quello della sua categoria */
 export const menuDi = c => SCRITTO.get(c.nome) || (c.cat === 'divertimento' && GESTO.test(c.desc) ? 'menufacce' : c.cat === 'divertimento' && PERC.test(c.desc) ? 'menuquanto' : c.cat === 'effetti' && VOCE.test(c.desc) ? 'menuvoce' : MENU.find(x => x.cat?.(c))?.cmd)
