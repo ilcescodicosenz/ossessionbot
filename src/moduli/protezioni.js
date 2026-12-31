@@ -38,6 +38,11 @@ export default bot => {
     const prima = w.warn.slice(0, -1).slice(-3), resta = c.maxwarn - w.warn.length
     return bot.manda(chat, `⚠️ ${tag(id)} avvertimento *${w.warn.length}/${c.maxwarn}*\n📝 *Perché:* ${motivo}${prima.length ? `\n\nPrima: ${prima.map(x => taglia(x.motivo, 50)).join(' · ')}` : ''}${resta === 1 && !bot.isAdmin(chat, id) ? '\n\n🚨 *Al prossimo si esce dal gruppo.*' : ''}`, { menziona: [id] })
   }
+  /* perché ho cancellato, detto una volta sola ogni dieci minuti per persona e motivo: chiaro, senza riempire il gruppo */
+  const detti = new Map(), spiega = async (m, cosa) => { const k = m.chat + '|' + m.chi + '|' + cosa; if (Date.now() - (detti.get(k) || 0) < 6e5) return; detti.set(k, Date.now()); if (detti.size > 2000) detti.clear(); await bot.manda(m.chat, `🧹 ${m.tag} ${cosa}.`, { menziona: [m.chi] }).catch(() => { }) }
+  /* il link di questo stesso gruppo non è pubblicità: si riconosce dal codice, anche se è scritto storto */
+  const codiceMio = new Map(), codici = m => { const t = strizza(smaschera(`${m.testo || ''} ${m.cont?.extendedTextMessage?.matchedText || ''}`)), l = [...t.matchAll(/chat\.whatsapp\.com\/(?:invite\/)?([a-z0-9]{10,})/gi)].map(x => x[1]); if (m.cont?.groupInviteMessage?.inviteCode) l.push(m.cont.groupInviteMessage.inviteCode); return [...new Set(l)] }
+  const mioLink = async m => { const l = codici(m); if (!l.length) return false; if (m.cont?.groupInviteMessage?.groupJid === m.chat && l.length === 1) return true; let mio = bot.gruppi.get(m.chat)?.inviteCode; if (!mio) { const v = codiceMio.get(m.chat); if (v?.fino > Date.now()) mio = v.c; else { mio = await bot.sock?.groupInviteCode?.(m.chat).catch(() => ''); codiceMio.set(m.chat, { c: mio, fino: Date.now() + 6e5 }) } } return !!mio && l.every(c => c === mio) }
   const punisci = async (m, motivo) => {
     /* chi pubblica nello stato del gruppo in chat non lascia traccia: va detto, se no sembra che il bot se lo sia inventato */
     const dove = m.raw.isGroupStatus ? ', messo nello stato del gruppo: in chat non si vede' : ''
@@ -48,6 +53,7 @@ export default bot => {
     if (motivo === 'link di un altro gruppo' && m.c.punizione !== 'elimina' && bot.pattoAttivo?.(m.chat) && Date.now() - (m.mb.entrato || 0) < 864e5) { const fatto = await bot.azione(m.chat, m.chi, 'remove', 'entrato/a per spammare link' + dove).then(() => true, () => false); if (fatto) return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link${dove}. Tolto/a dal bot.`, { menziona: [m.chi] }) }
     if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove', motivo + dove).catch(() => { }); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}${dove}`, { menziona: [m.chi] }) }
     if (m.c.punizione === 'warn') return bot.ammonisci(m.chat, m.chi, motivo + dove)
+    return spiega(m, `ho cancellato il messaggio: ${motivo}${dove}`)
   }
   const raffica = bot.raffica = new Map()
   /** ritorna il motivo se il messaggio va fermato */
@@ -59,12 +65,12 @@ export default bot => {
     }
     const url = [m.cont?.extendedTextMessage?.matchedText, m.cont?.groupInviteMessage && 'chat.whatsapp.com/invite/xxxxxxxxxxxx'].filter(Boolean).join(' ')
     if (on.antiadulti && ADULTI.test(t + ' ' + url)) return 'link a siti per adulti'
-    if (on.anticanali && (on.antilink || bot.suo?.(m.chat)) && !m.c.esenti?.includes(m.chi)) { const x = daCanale(m.cont); if (x) return `ha inoltrato un messaggio da un canale${x.nome ? ` («${x.nome}»)` : ''}`; if (CANALE.test(t + ' ' + url) || CANALE.test(strizza(t))) return 'ha mandato il link di un canale' }
+    if (on.anticanali && !m.c.esenti?.includes(m.chi)) { const x = daCanale(m.cont); if (x) return `ha inoltrato un messaggio da un canale${x.nome ? ` («${x.nome}»)` : ''}`; if (CANALE.test(t + ' ' + url) || CANALE.test(strizza(t))) return 'ha mandato il link di un canale' }
     if (!m.c.esenti?.includes(m.chi)) for (const k of ['antilink', 'antitiktok', 'antiinsta', 'antitelegram', 'antiyoutube', 'antifacebook', 'antitwitter', 'antidiscord', 'antitwitch', 'antilinktutti'])
       if (on[k] && (LINK[k].test(t + ' ' + url) || k !== 'antilinktutti' && LINK[k].test(strizza(t)))) return { antilink: 'link di un altro gruppo', antitiktok: 'link TikTok', antiinsta: 'link Instagram', antitelegram: 'link Telegram', antilinktutti: 'i link non sono ammessi' }[k] || 'link ' + { antiyoutube: 'YouTube', antifacebook: 'Facebook', antitwitter: 'di X', antidiscord: 'Discord', antitwitch: 'Twitch' }[k]
     if (on.antiparolacce && VOLGARI.test(' ' + pulisci(t).replace(/[0@1!34$5]/g, c => ({ 4: 'a', 0: 'o', '@': 'a', 1: 'i', '!': 'i', 3: 'e', $: 's', 5: 's' })[c]).replace(/[^a-z]+/g, ' ').replace(/([a-z])\1{2,}/g, '$1$1') + ' ')) return 'parolaccia'
     if (on.antiparole && m.c.parole.length) { const p = ' ' + pulisci(t).replace(/[^a-z0-9]+/g, ' ') + ' '; if (m.c.parole.some(x => p.includes(' ' + x + ' '))) return 'parola vietata' }
-    if (on.antitagall && (m.tuttiTaggati || m.citati.length > 15)) return 'troppi tag insieme'
+    if (on.antitagall && !m.c.esenti?.includes(m.chi) && (m.tuttiTaggati || m.citati.length > 15)) return 'troppi tag insieme'
     if (on.antibot && /^(BAE5|3EB0(?=.{0,14}$)|B24E|FELZ|NEK0|SUKI)/.test(m.raw.key.id || '') && !m.raw.key.fromMe) return 'altro bot'
   }
   bot.controlla = controlla
@@ -75,17 +81,19 @@ export default bot => {
     const at = c.attesa[m.chi]
     if (at) {
       if (m.testo.trim() === at.r) { delete c.attesa[m.chi]; await m.reagisci('✅'); await bot.emetti('entrato', m.chat, m.chi) }
-      else await bot.cancella(m)
+      else { await m.reagisci('❌').catch(() => { }); await bot.cancella(m) }
       return false
     }
     const con = m.cont?.[m.tipo || Object.keys(m.cont || {})[0]] ?? m.cont?.extendedTextMessage, ctx = con?.contextInfo || m.cont?.extendedTextMessage?.contextInfo
-    if (c.on.antisondaggi && Object.keys(m.cont || {}).some(k => k.startsWith('pollCreationMessage')) || c.on.antivistasingola && (con?.viewOnce || Object.keys(m.raw.message || {}).some(k => k.startsWith('viewOnceMessage'))) || c.on.antiinoltri && ctx?.isForwarded) { await bot.cancella(m); return false }
-    for (const k in TIPI) if (c.on[k] && m.tipo === TIPI[k]) { await bot.cancella(m); return false }
-    if (c.slow && m.mb.ultimo && Date.now() - m.mb.ultimo < c.slow * 1000) { await bot.cancella(m); return false }
-    const motivo = controlla(m); if (motivo) { await punisci(m, motivo); return false }
+    const vietato = c.on.antisondaggi && Object.keys(m.cont || {}).some(k => k.startsWith('pollCreationMessage')) ? 'qui i sondaggi non sono ammessi' : c.on.antivistasingola && (con?.viewOnce || Object.keys(m.raw.message || {}).some(k => k.startsWith('viewOnceMessage'))) ? 'qui le foto e i video che si vedono una volta non sono ammessi' : c.on.antiinoltri && ctx?.isForwarded ? 'qui i messaggi inoltrati non sono ammessi' : ''
+    if (vietato) { await bot.cancella(m); await spiega(m, `ho cancellato il messaggio: ${vietato}`); return false }
+    for (const k in TIPI) if (c.on[k] && m.tipo === TIPI[k]) { await bot.cancella(m); await spiega(m, `ho cancellato il messaggio: qui niente ${{ antiaudio: 'audio', antisticker: 'sticker', antifoto: 'foto', antivideo: 'video', antifile: 'documenti' }[k]}`); return false }
+    if (c.slow && m.mb.ultimo && Date.now() - m.mb.ultimo < c.slow * 1000) { await bot.cancella(m); await spiega(m, `ho cancellato il messaggio: qui si scrive un messaggio ogni ${c.slow} secondi`); return false }
+    const motivo = controlla(m); if (motivo && !(motivo === 'link di un altro gruppo' && await mioLink(m))) { await punisci(m, motivo); return false }
     if (c.on.antispam) {
       const k = m.chat + m.chi, r = raffica.get(k) || { t: [], ids: [] }, ora = Date.now(); raffica.set(k, r)
       r.t = r.t.filter(x => ora - x < 7000); r.t.push(ora)
+      if (r.t.length === 6) await spiega(m, 'rallenta un attimo: troppi messaggi di fila, al prossimo ti tocca il silenzio')
       if (r.t.length === 8) {
         c.muti[m.chi] = ora + 5 * 6e4; await bot.cancella(m); bot.conta.bloccati++
         await bot.manda(m.chat, `🔇 ${m.tag} silenziato 5 minuti per spam.`, { menziona: [m.chi] }); return false
@@ -98,7 +106,7 @@ export default bot => {
   bot.su('modificato', async raw => {
     if (!raw.key.remoteJid?.endsWith('@g.us') || raw.key.fromMe) return
     const m = bot.prepara(raw); if (m.gruppo && !m.owner && m.c.muti?.[m.chi] > Date.now()) return void await bot.zittisci(m); if (!m.gruppo || m.vip || !bot.ioAdmin(m.chat)) return
-    const motivo = controlla(m); if (motivo) await punisci(m, motivo + ' (messaggio modificato)')
+    const motivo = controlla(m); if (motivo && !(motivo === 'link di un altro gruppo' && await mioLink(m))) await punisci(m, motivo + ' (messaggio modificato)')
   })
 
   /* --- messaggi eliminati --- */

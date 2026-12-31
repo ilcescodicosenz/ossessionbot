@@ -2361,6 +2361,25 @@ await T('anno nuovo: conto, falò, lenticchie, primati, calza, oscar, titoli, ab
     ha(await dice(12, '.menuannonuovo'), /ANNO NUOVO[^]*\.lenticchie/); await dice(12, '.pacco'); assert(!/Dentro c’è/.test(tx()))
   } finally { bot.primatiSpenti = true; bot.oraLocale = ora; Object.assign(c.on, on); delete bot.attesaLenticchie; puliti(); bot.partite.delete(G); us.forEach((u, k) => { for (const x of Object.keys(u)) delete u[x]; Object.assign(u, copia[k]) }); bot.animaFerma?.(G) }
 })
+await T('IA più umana e protezioni chiare', async () => {
+  const { umano } = await import('../src/testa.js'), { IA_GRATIS } = await import('../src/ai.js')
+  assert.equal(umano('Certo! Ottima domanda: **hai ragione tu**. Fammi sapere se hai bisogno di altro.'), '*Hai ragione tu*.')
+  assert.equal(umano('Come assistente, ti dico che va bene così!!!'), 'Ti dico che va bene così!')
+  const ia = IA_GRATIS(); assert(ia.length >= 12, ia.map(x => x.nome).join()); assert.deepEqual(ia.filter(x => x.senzaChiave).map(x => x.nome), ['OVH', 'Kilo']); assert(ia.some(x => x.nome === 'IA sul computer'))
+  const c = bot.chat(G), on = { ...c.on }, pu = c.punizione, w = bot.membro(G, LID(12)), warn = w.warn, esenti = c.esenti
+  try {
+    c.punizione = 'warn'; w.warn = []; c.esenti = []
+    Object.assign(c.on, { antilink: false, anticanali: true, antifoto: false, antispam: true })
+    ha(await di(12, 'https://whatsapp.com/channel/0029VaAbCd'), /CANCELLA[\s\S]*link di un canale/)
+    Object.assign(c.on, { antilink: true, anticanali: false }); w.warn = []
+    assert.equal(await di(12, 'il nostro link https://chat.whatsapp.com/AbCdEfGhIjKlMnOp'), '', 'il link del proprio gruppo non si punisce')
+    ha(await di(12, 'https://chat.whatsapp.com/AbCdEfGhIjKlMnOp e https://chat.whatsapp.com/AbCdEf123456789'), /CANCELLA[\s\S]*link di un altro gruppo/)
+    c.on.antifoto = true; ha(await di(12, '', { m: { imageMessage: { mimetype: 'image/jpeg' } } }), /CANCELLA[\s\S]*qui niente foto/)
+    assert.equal(await di(12, '', { m: { imageMessage: { mimetype: 'image/jpeg' } } }), 'CANCELLA', 'la spiegazione non si ripete a raffica')
+    c.on.antifoto = false; bot.raffica.clear(); let r = ''; for (let i = 0; i < 6; i++) r = await di(13, 'spam chiaro ' + i); ha(r, /rallenta un attimo/)
+    ha(await di(11, '.whitelist ' + tag(12)[0], tag(12)[1]), /esente da link, canali e troppi tag[\s\S]*altre protezioni/); ha(await di(11, '.whitelist ' + tag(12)[0], tag(12)[1]), /Non è più esente/)
+  } finally { Object.assign(c.on, on); c.punizione = pu; w.warn = warn; c.esenti = esenti; delete c.muti[LID(13)]; bot.raffica.clear() }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']

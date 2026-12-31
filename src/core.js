@@ -6,7 +6,7 @@ import { ATTESA, pulisci, distanza, durata, tag, attendi, caso, adesso } from '.
 /** Interruttori di ogni gruppo: [spiegazione, valore iniziale] */
 export const INTERRUTTORI = {
   antilink: ['Cancella i link di altri gruppi WhatsApp', true],
-  anticanali: ['Messaggi inoltrati dai canali e link dei canali: li cancella e dà un avvertimento', true],
+  anticanali: ['Messaggi inoltrati dai canali e link dei canali: li cancella e dà un avvertimento, anche con antilink spento', true],
   antilinktutti: ['Cancella qualsiasi link', false],
   antitiktok: ['Cancella i link TikTok', false],
   antiinsta: ['Cancella i link Instagram', false],
@@ -18,7 +18,7 @@ export const INTERRUTTORI = {
   antitwitch: ['Cancella i link Twitch', false],
   antiparolacce: ['Cancella le parolacce, senza doverle elencare', false],
   antiadulti: ['Cancella i link a siti per adulti', true],
-  antispam: ['Ferma chi manda troppi messaggi di fila', true],
+  antispam: ['Avvisa chi manda troppi messaggi di fila, poi lo silenzia 5 minuti', true],
   antitrava: ['Blocca i messaggi che fanno impallare il telefono', true],
   antiparole: ['Cancella le parole vietate che scegli tu', false],
   antibot: ['Rimuove gli altri bot', false],

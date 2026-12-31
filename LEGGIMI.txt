@@ -1,22 +1,60 @@
-OSSESSION BOT 3.0
+OSSESSION BOT 7.11.0
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
-2. Doppio clic su AVVIA.bat. La prima volta scarica i pezzi: qualche minuto.
-3. Si apre il pannello nel browser: inquadra il QR con il numero che farà da bot.
-4. Aggiungi quel numero a un gruppo, fallo admin e scrivi .menu
+2. Doppio clic su AVVIA.bat. La prima volta scarica i pezzi: alcuni minuti.
+3. Nel pannello, in Impostazioni, scrivi il tuo numero come proprietario.
+4. Inquadra il QR con il numero che farà da bot.
+5. Aggiungi quel numero a un gruppo, fallo admin e scrivi .menu
 
-La finestra nera si chiude da sola: il bot resta acceso di nascosto finché il computer è acceso.
+La finestra nera si chiude da sola: il bot resta acceso finché il computer è acceso.
 Per spegnerlo o farlo partire insieme al computer: pannello, Impostazioni.
-Mac o Linux: avvia.sh
+Mac o Linux: ./avvia.sh (serve Node.js 22.13 o più nuovo)
+Telefono Android: si può con Termux e telefono.sh, ma è più lungo e il telefono
+deve restare acceso e in carica. Col computer è più semplice.
 
 IMPORTANTE
-- Usa un secondo numero: WhatsApp non permette ufficialmente i bot di questo tipo e può bloccarlo.
-- Non dare a nessuno la cartella "dati": dentro c'è l'accesso al WhatsApp del bot.
+- Usa un secondo numero: WhatsApp non permette ufficialmente i bot di questo
+  tipo e può bloccarlo.
+- Non dare a nessuno la cartella "dati" né il file fondatore.json: dentro ci
+  sono l'accesso al WhatsApp del bot, le impostazioni e le chiavi IA.
 
-INTELLIGENZA ARTIFICIALE
-Scrivi al bot in privato: .chiaveia
-Ti dice come prendere la chiave gratuita e accende l'IA.
+INTELLIGENZA ARTIFICIALE GRATUITA
+Scrivi al bot IN PRIVATO: .chiaveia
+Ti guida lui, una IA alla volta. Le chiavi sono gratuite e facoltative: se ne
+metti più di una, quando una finisce il limite gratuito passa da solo alla
+prossima. Con .statoia vedi quali vanno e quali sono finite.
+
+IA con chiave gratuita: Groq, Google Gemini, Z.AI, OpenRouter (modelli :free),
+NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7 e Cloudflare.
+Come riserva senza chiave ci sono OVH e Kilo: a loro va solo la domanda, non i
+messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
+
+Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
+basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
+Le chiavi si mandano solo in privato, mai nel gruppo.
+
+PROTEZIONI NEI GRUPPI
+Un admin scrive .proteggi per accendere quelle consigliate.
+.funzioni mostra cosa è acceso e cosa è spento.
+.attiva nome e .disattiva nome cambiano una cosa alla volta.
+
+- antilink cancella i link di altri gruppi. Il link di QUESTO gruppo va bene.
+- anticanali cancella inoltri e link dei canali, anche con antilink spento.
+- antispam avvisa chi scrive troppo di fila, poi lo silenzia 5 minuti.
+- Quando cancella qualcosa, il bot dice il perché in breve.
+- .whitelist @persona: esente da link, canali e troppi tag. Le altre
+  protezioni restano valide.
+- .link e .linkqr possono usarli tutti. Se il link gira troppo, un admin lo
+  cambia con .nuovolink e il vecchio smette di funzionare.
 
 AGGIORNAMENTI
 Il bot si aggiorna da solo (controlla ogni notte). Per farlo subito: .aggiorna
+Per spegnere gli aggiornamenti automatici: .autoaggiorna off
+Per tornare alla versione di prima: .tornaindietro
+
+SE NON VA
+- Non risponde nel gruppo: controlla che sia admin e scrivi .funzioni
+- L'IA non risponde: in privato scrivi .statoia, poi .chiaveia se serve
+- Il QR non si legge: ingrandisci la pagina e riprova con buona luce
+- Computer spento o riavviato: riapri AVVIA.bat oppure ./avvia.sh

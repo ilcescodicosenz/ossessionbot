@@ -6,6 +6,14 @@ const TEMI = { cibo: CIBO, sonno: /\b(?:dorm\w*|sonno|letto|sveglia|cuscin\w*|pi
 export const temiDi = t => Object.keys(TEMI).filter(k => TEMI[k].test(String(t || '')))
 /** tira fuori un argomento che nessuno ha toccato? Il cibo mai, gli altri se li ha già usati spesso */
 export const fuoriTema = (risposta, contesto, usati = []) => { const ne = new Set(temiDi(contesto)); return temiDi(risposta).find(k => !ne.has(k) && (k === 'cibo' || usati.filter(x => x === k).length >= 3)) || '' }
+/** ultima pulizia prima di parlare: via le frasi da assistente, resta una persona che scrive in chat */
+export const umano = t => String(t || '')
+  .replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#+\s*(.+)$/gm, '$1').replace(/^\s*[-•]\s+/gm, '')
+  .replace(/^(?:(?:certo|certamente|assolutamente|ottima domanda|bella domanda|capisco perfettamente|comprendo perfettamente)[!,.:\s]*)+/i, '')
+  .replace(/\bcome (?:assistente|modello linguistico|intelligenza artificiale)[^,.!?]*(?:[,.!?]\s*)?/gi, '')
+  .replace(/\s*(?:fammi sapere se (?:hai bisogno|vuoi|ti serve)[^.!?]*|spero di esserti stato utile|non esitare a (?:chiedere|scrivermi)[^.!?]*)[.!]?\s*$/i, '')
+  .replace(/!{3,}/g, '!').replace(/\?{3,}/g, '?').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
+  .replace(/^([*_~]?)([a-zà-ù])/, (_, a, b) => a + b.toUpperCase())
 /** toglie solo le frasi fuori posto; se non resta niente di buono restituisce vuoto */
 export const senzaTema = (t, k) => { const l = String(t).split(/(?<=[.!?…])\s+|\n+/).filter(x => !TEMI[k].test(x)).join(' ').trim(); return l.length > 7 ? l : '' }
 
