@@ -92,7 +92,7 @@ Per accendere quelle consigliate in un colpo solo, un admin scrive `.proteggi`: 
 - Se il proprietario chiude un gruppo con `.chiuso`, lo riapre solo lui: gli altri admin non possono riaprirlo con `.aperto`.
 - La presentazione del gruppo del proprietario (sponsor) parte da sola **una volta al giorno**, solo dove lui è admin oppure un admin ha detto sì con `.ospita on`. Anche `.sponsor` a mano richiede lo stesso permesso.
 - Nei gruppi nuovi l'interprete è acceso: traduce da solo chi scrive in altre lingue, lasciando stare l'italiano. Per spegnerlo: `.lingue off`. Chi l'ha spento a mano non se lo ritrova acceso.
-- I comandi +18 sono spenti di base. In un gruppo di soli maggiorenni un admin li accende con `.hot on`; ogni persona deve anche dare il consenso con `.hotconsenso on` e avere l'età maggiorenne nella scheda. Nei gruppi ragazzi/scuola non si accendono. `.scopa` è il gioco di carte; la scena +18 è `.scopahot`.
+- I comandi +18 sono spenti di base. In un gruppo di soli maggiorenni un admin li accende con `.hot on`: niente consenso singolo da dare prima, basta l'età maggiorenne nella scheda. Chi non vuole scrive `.hotconsenso off` e resta fuori; minori ed età sconosciuta restano fuori sempre. Nei gruppi ragazzi/scuola non si accendono. `.scopa` è il gioco di carte; la scena +18 è `.scopahot`.
 
 ## Aggiornarlo
 

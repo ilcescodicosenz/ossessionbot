@@ -2453,10 +2453,15 @@ await T('pacchetto fiducia: +18 sicuro, chiuso del capo, scopa carte, crediti, i
     delete c.hotOn; delete c.ragazzi; delete c.tipo
     ha(await di(12, '.pene ' + tag(13)[0], tag(13)[1]), /spent|admin|consenso|maggiorenni/i)
     ha(await di(11, '.hot on'), /maggiorenni/i); assert(c.hotOn)
-    ha(await di(12, '.hotconsenso on'), /consenso|maggiorenne/i); ha(await di(14, '.hotconsenso on'), /18|maggiorenne/i)
-    ha(await di(12, '.pene ' + tag(13)[0], tag(13)[1]), /consenso/i)
+    /* 7.15.1: niente consenso singolo da dare prima; maggiorenne in scheda passa subito con .hot on */
+    for (const n of [12, 13, 14]) { delete bot.utente(LID(n)).hotConsenso; delete bot.utente(LID(n)).hotNo }
+    ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /Solo maggiorenni/)
+    ha(await di(14, '.hotconsenso on'), /maggiorenn/i); ha(await di(14, '.complimentohot ' + tag(13)[0], tag(13)[1]), /maggiorenn/i)
+    bot.utente(LID(13)).profilo = {}; ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /maggiorenne|scheda/i); bot.utente(LID(13)).profilo = { eta: 25 }
+    await di(13, '.hotconsenso off'); ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /detto no|maggiorenne/i); ha(await di(13, '.complimentohot ' + tag(12)[0], tag(12)[1]), /detto no/i)
     await di(13, '.hotconsenso on'); ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /./)
-    bot.utente(LID(13)).noTag = true; ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /non essere|consenso|tag/i); delete bot.utente(LID(13)).noTag
+    bot.utente(LID(13)).noTag = true; ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /detto no|tag|maggiorenne/i); delete bot.utente(LID(13)).noTag
+    ha(await di(11, '.hot off'), /spenti/i); ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /spenti/i); ha(await di(11, '.hot on'), /maggiorenni/i)
     c.ragazzi = true; ha(await di(12, '.complimentohot ' + tag(13)[0], tag(13)[1]), /ragazzi|scuola|spent/i); delete c.ragazzi
     assert.equal(bot.comandi.get('scopa').nome, 'scopa'); assert(!/\+18/.test(bot.comandi.get('scopa').desc)); assert(bot.comandi.has('scopahot'))
     const cred = bot.elencoCrediti().map(x => x.nome); for (const nome of ['Manuel', 'Arianne', 'Carola', 'Chri', 'Loki']) assert(cred.includes(nome), 'credito ' + nome)
@@ -2464,7 +2469,7 @@ await T('pacchetto fiducia: +18 sicuro, chiuso del capo, scopa carte, crediti, i
     delete c.citta; assert.equal(bot.luogo(G).citta, 'Italia'); assert(!bot.luogo(G).casa); assert(!/Cosenza|Calabria|Sila|nduja/i.test(bot.adattaLuogo(G, 'Ci vediamo a Cosenza, in Sila, con la nduja')))
     /* chiuso dal proprietario: un altro admin non riapre */
     await di(10, '.chiuso'); assert.equal(c.chiusoDa, 'proprietario'); ha(await di(11, '.aperto'), /proprietario/); ha(await di(10, '.aperto'), /aperto/i); assert(!c.chiusoDa)
-  } finally { [12, 13, 14].forEach((n, i) => bot.utente(LID(n)).profilo = prof[i]); c.hotOn = hot0; c.ragazzi = ragazzi0; c.tipo = tipo0; c.citta = citta0; delete c.chiusoDa; delete c.chiusoFino; for (const n of [12, 13, 14]) delete bot.utente(LID(n)).hotConsenso }
+  } finally { [12, 13, 14].forEach((n, i) => bot.utente(LID(n)).profilo = prof[i]); c.hotOn = hot0; c.ragazzi = ragazzi0; c.tipo = tipo0; c.citta = citta0; delete c.chiusoDa; delete c.chiusoFino; for (const n of [12, 13, 14]) { delete bot.utente(LID(n)).hotConsenso; delete bot.utente(LID(n)).hotNo } }
 })
 
 await T('7.13.2 raid link: Instagram si può mandare, altri link no, captcha, niente approvazione o quarantena', async () => {

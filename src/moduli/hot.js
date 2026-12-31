@@ -1,8 +1,8 @@
-// Comandi +18, spenti di base: in un gruppo li accende un admin (.hot on) solo se sono tutti maggiorenni, e li usa o li riceve solo chi ha la scheda con età da maggiorenne e ha dato il consenso (.hotconsenso on). Nei gruppi ragazzi/scuola non si accendono mai. In privato valgono solo su se stessi.
+// Comandi +18, spenti di base: in un gruppo li accende un admin (.hot on) solo se sono tutti maggiorenni. Niente consenso singolo da dare prima: li usa o li riceve chi ha età da maggiorenne in scheda, salvo chi ha detto no (.hotconsenso off) o non vuole tag. Nei gruppi ragazzi/scuola non si accendono mai. In privato valgono solo su se stessi.
 import { stop } from '../core.js'
 import { tag, tra, scegli, barra, pulisci } from '../util.js'
 
-const FIRMA = '_Solo maggiorenni consenzienti_'
+const FIRMA = '_Solo maggiorenni, chi dice no resta fuori_'
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 export default bot => {
@@ -12,8 +12,10 @@ export default bot => {
   /* età scritta nella scheda: ignota non basta, minorenne è fuori sempre */
   const eta = i => { const e = bot.db.leggi('utente', bot.id(i))?.profilo?.eta; return e === undefined || e === null || e === '' || !Number.isFinite(+e) ? null : +e }
   const adulto = i => eta(i) >= 18, minore = i => eta(i) !== null && eta(i) < 18
-  const consenso = i => bot.db.leggi('utente', bot.id(i))?.hotConsenso === true
+  /* niente consenso da dare prima: resta fuori solo chi ha detto no. hotConsenso=false è il vecchio «off»: vale ancora come no finché non riattiva. */
+  const dettoNo = i => { const u = bot.db.leggi('utente', bot.id(i)); return u?.hotNo === true || u?.hotConsenso === false }
   const noTag = i => !!bot.db.leggi('utente', bot.id(i))?.noTag
+  const fuori = i => dettoNo(i) || noTag(i)
   const vietatoQui = m => !!(m.gruppo && (m.c?.ragazzi || m.c?.tipo === 1))
 
   /* il cancello, uguale per tutti i comandi +18: niente eccezioni per admin o proprietario */
@@ -21,32 +23,33 @@ export default bot => {
     if (vietatoQui(m)) stop('🔞 Qui niente +18: è un gruppo ragazzi o scuola.')
     if (m.gruppo && !m.c?.hotOn) stop(`🔞 Qui i comandi +18 sono spenti. Solo in un gruppo di soli maggiorenni un admin può accenderli: *${P()}hot on*`)
     if (minore(m.chi)) stop('🔞 Solo per maggiorenni.')
-    if (!adulto(m.chi)) stop(`🔞 Per i comandi +18 serve la scheda con l’età da maggiorenne: *${P()}iosono*, poi *${P()}hotconsenso on*`)
-    if (!consenso(m.chi)) stop(`🔞 Prima dai il consenso, solo se sei maggiorenne: *${P()}hotconsenso on*\nPer toglierlo quando vuoi: *${P()}hotconsenso off*`)
+    if (!adulto(m.chi)) stop(`🔞 Per i comandi +18 serve la scheda con l’età da maggiorenne: *${P()}iosono*`)
+    if (dettoNo(m.chi)) stop(`🔞 Hai detto no ai comandi +18, quindi su di te non partono. Per riattivarli: *${P()}hotconsenso on*`)
   }
-  /* chi viene tirato in mezzo: in privato nessuno, in gruppo solo un maggiorenne consenziente che non ha chiesto di non essere taggato */
+  /* chi viene tirato in mezzo: in privato nessuno, in gruppo solo un maggiorenne che non ha detto no e non ha chiesto di non essere taggato */
   const bersaglio = (m, i) => {
     if (!i || bot.isIo(i)) stop('Scegli una persona del gruppo.')
     if (i === m.chi) return i
     if (!m.gruppo) stop('🔞 In privato i comandi +18 valgono solo su te stesso: niente altre persone.')
-    if (minore(i) || !adulto(i) || !consenso(i) || noTag(i)) stop(`🔞 Su *${bot.nome(i)}* non parte: serve un maggiorenne che abbia dato il consenso con *${P()}hotconsenso on* e che non abbia chiesto di non essere taggato.`)
+    if (minore(i) || !adulto(i) || fuori(i)) stop(`🔞 Su *${bot.nome(i)}* non parte: serve un maggiorenne in scheda che non abbia detto no e non abbia chiesto di non essere taggato.`)
     return i
   }
   const chi = m => bersaglio(m, m.persona(false) || m.chi)
   const altro = m => bersaglio(m, m.persona())
 
-  bot.cmd(['hotconsenso', 'consensohot'], { ...H, desc: 'Consenso +18: lo dai o lo togli tu, solo da maggiorenne', uso: 'on/off' }, m => {
+  bot.cmd(['hotconsenso', 'consensohot'], { ...H, desc: '+18: dì no per restare fuori, on per rientrare (non serve darlo prima)', uso: 'on/off' }, m => {
     const a = pulisci(m.arg[0] || '')
-    if (/^(off|no|disattiva|togli|via)$/.test(a)) { m.u.hotConsenso = false; bot.db.tocca('utente', m.chi); return m.rispondi('🔞 Consenso +18 tolto: i comandi +18 su di te non partono più.') }
+    if (/^(off|no|disattiva|togli|via)$/.test(a)) { m.u.hotConsenso = false; m.u.hotNo = true; bot.db.tocca('utente', m.chi); return m.rispondi('🔞 Ok, hai detto no: i comandi +18 su di te non partono più. Per rientrare: *' + P() + 'hotconsenso on*') }
     if (/^(on|si|attiva|do)$/.test(a)) {
-      if (minore(m.chi)) stop('🔞 Solo per maggiorenni: il consenso non si può dare.')
-      if (!adulto(m.chi)) stop(`🔞 Prima serve la scheda con l’età da maggiorenne: *${P()}iosono*\nPoi riprova: *${P()}hotconsenso on*`)
-      m.u.hotConsenso = true; bot.db.tocca('utente', m.chi)
-      return m.rispondi(`🔞 Consenso +18 dato. Vale solo dove un admin ha acceso *${P()}hot on*, e solo con altri maggiorenni consenzienti.${m.u.noTag ? `\n🤫 Hai attivo il «non taggarmi»: finché resta, gli altri non possono tirarti in mezzo. Per toglierlo: *${P()}nontaggarmi*` : ''}\nPer toglierlo quando vuoi: *${P()}hotconsenso off*`)
+      if (minore(m.chi)) stop('🔞 Solo per maggiorenni.')
+      if (!adulto(m.chi)) stop(`🔞 Prima serve la scheda con l’età da maggiorenne: *${P()}iosono*`)
+      m.u.hotConsenso = true; m.u.hotNo = false; bot.db.tocca('utente', m.chi)
+      return m.rispondi(`🔞 Ok, sei dentro. Non dovevi darlo prima: vale dove un admin ha acceso *${P()}hot on* in un gruppo di maggiorenni.${m.u.noTag ? `\n🤫 Hai attivo il «non taggarmi»: finché resta, gli altri non possono tirarti in mezzo. Per toglierlo: *${P()}nontaggarmi*` : ''}\nPer dire no quando vuoi: *${P()}hotconsenso off*`)
     }
-    return m.rispondi(`🔞 Consenso +18: *${consenso(m.chi) ? 'dato' : 'non dato'}*\nDarlo (solo da maggiorenne, con la scheda età): *${P()}hotconsenso on*\nToglierlo: *${P()}hotconsenso off*`)
+    return m.rispondi(dettoNo(m.chi)
+      ? `🔞 Hai detto no ai comandi +18: su di te non partono. Per rientrare: *${P()}hotconsenso on*`
+      : `🔞 Comandi +18: nessun consenso da dare prima. Se sei maggiorenne in scheda e un admin ha acceso *${P()}hot on*, puoi usarli.\nPer restare fuori: *${P()}hotconsenso off*`)
   })
-
   bot.cmd(['pene'], { ...H, desc: 'Stima i centimetri (scherzo +18)', uso: '@persona' }, m => {
     cancello(m); const i = chi(m), cm = tra(1, 45)
     const v = cm >= 30 ? 'leggenda' : cm >= 20 ? 'rispettabile' : cm >= 12 ? 'nella media' : 'modestia è virtù'
@@ -137,7 +140,7 @@ export default bot => {
     await m.scrivi(`+${bonus} ${d}`)
   })
 
-  /* ---------- nuovi: maliziosi ma non grafici, solo tra maggiorenni consenzienti ---------- */
+  /* ---------- nuovi: maliziosi ma non grafici, solo tra maggiorenni che non hanno detto no ---------- */
   bot.cmd(['complimentohot'], { ...H, desc: 'Complimento malizioso elegante +18', uso: '@persona' }, m => {
     cancello(m); const i = chi(m)
     const f = scegli([
@@ -187,7 +190,7 @@ export default bot => {
 
   bot.cmd(['sfidasguardo'], { ...H, desc: 'Sfida di sguardi +18: chi guarda altrove perde', uso: '@persona' }, m => {
     cancello(m); const i = altro(m)
-    if (i === m.chi) stop(`Scegli un’altra persona maggiorenne consenziente: *${P()}sfidasguardo @persona*`)
+    if (i === m.chi) stop(`Scegli un’altra persona maggiorenne: *${P()}sfidasguardo @persona*`)
     const vince = scegli([m.chi, i])
     punti(m.u, 5)
     return m.rispondi(`👀 SFIDA DI SGUARDI\n\n${m.tag} contro ${tag(i)}: chi guarda altrove per primo, perde.\n\nHa ceduto *${bot.nome(vince === m.chi ? i : m.chi)}*. Vince *${bot.nome(vince)}*, che evidentemente non si lascia distrarre.\n\n${FIRMA}`, { menziona: [m.chi, i] })
@@ -195,7 +198,7 @@ export default bot => {
 
   bot.cmd(['classificahot', 'tophot'], { ...H, gruppo: 1, pausa: 10, desc: 'Classifica punti hot +18 del gruppo' }, m => {
     cancello(m)
-    const l = bot.membri(m.chat).filter(i => adulto(i) && consenso(i) && !noTag(i)).map(i => [i, bot.utente(i).hot || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10)
+    const l = bot.membri(m.chat).filter(i => adulto(i) && !fuori(i)).map(i => [i, bot.utente(i).hot || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 10)
     const testo = l.length ? l.map(([i, n], k) => `${k + 1}. *${bot.nome(i)}* · ${n}`).join('\n') : `Ancora nessuno. Prova *${P()}complimentohot @persona*`
     return m.rispondi(`CLASSIFICA HOT\n\n${testo}\n\n${FIRMA}`)
   })
@@ -205,13 +208,13 @@ export default bot => {
     if (minore(m.chi)) stop('🔞 Solo per maggiorenni.')
     return m.rispondi([
       'MENU +18',
-      'Solo maggiorenni consenzienti, mai in gruppi ragazzi/scuola.',
+      'Solo maggiorenni, mai in gruppi ragazzi/scuola. Chi dice no resta fuori.',
       m.gruppo ? `Qui sono *${m.c?.hotOn ? 'accesi' : 'spenti'}*. Un admin accende o spegne: *${P()}hot on* · *${P()}hot off*` : 'In privato valgono solo su te stesso, niente altre persone.',
       '',
       'Prima di usarli',
       `1. Scheda con età da maggiorenne: ${P()}iosono`,
-      `2. Consenso personale: ${P()}hotconsenso on (per toglierlo: ${P()}hotconsenso off)`,
-      'Chi usa e chi viene taggato devono averlo dato. Chi ha chiesto di non essere taggato resta fuori.',
+      `2. Nessun consenso da dare prima. Per restare fuori: ${P()}hotconsenso off (per rientrare: ${P()}hotconsenso on)`,
+      'Minori, età sconosciuta, chi ha detto no e chi non vuole tag restano fuori.',
       '',
       'Misuratori',
       P() + 'pene @persona',
@@ -244,12 +247,12 @@ export default bot => {
   bot.cmd(['menu18', 'hot', 'menuhot'], { ...H, desc: 'Menu comandi +18, accensione .hot on/off per gli admin', uso: 'on/off' }, m => {
     const a = pulisci(m.arg[0] || '')
     if (/^(on|off|attiva|disattiva|si|no)$/.test(a)) {
-      if (!m.gruppo) stop(`🔞 L’accensione vale solo nei gruppi: un admin scrive *${P()}hot on* lì dentro. In privato i comandi +18 valgono solo su te stesso, col consenso: *${P()}hotconsenso on*`)
+      if (!m.gruppo) stop(`🔞 L’accensione vale solo nei gruppi: un admin scrive *${P()}hot on* lì dentro. In privato i comandi +18 valgono solo su te stesso, se sei maggiorenne in scheda.`)
       if (!m.vip) stop('🛡️ Questo lo decide un admin.')
       if (/^(off|disattiva|no)$/.test(a)) { m.c.hotOn = false; bot.db.tocca('chat', m.chat); return m.rispondi('🧊 Comandi +18 spenti in questo gruppo.') }
       if (vietatoQui(m)) stop('🔞 Qui non si accende: è un gruppo ragazzi o scuola. Se è sbagliato, rifate la configurazione del gruppo.')
       m.c.hotOn = true; bot.db.tocca('chat', m.chat)
-      return m.rispondi(`🔞 *Accesi.* Accendendoli confermi che qui sono *tutti maggiorenni*.\n\nLi usa e li riceve solo chi ha la scheda con l’età e ha dato il consenso: *${P()}hotconsenso on*\nMenu: *${P()}menu18* · Per spegnerli: *${P()}hot off*`)
+      return m.rispondi(`🔞 *Accesi.* Accendendoli confermi che qui sono *tutti maggiorenni*.\n\nNessun consenso singolo da dare prima: li usa e li riceve chi ha l’età da maggiorenne in scheda. Chi non vuole scrive *${P()}hotconsenso off* e resta fuori.\nMenu: *${P()}menu18* · Per spegnerli: *${P()}hot off*`)
     }
     return menu(m)
   })

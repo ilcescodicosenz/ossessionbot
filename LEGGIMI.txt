@@ -167,10 +167,11 @@ gli altri link no. Senza approvazione nuovi membri e senza quarantena.
 - Nei gruppi nuovi l'interprete e' acceso: traduce chi scrive in altre lingue
   e lascia stare l'italiano. Per spegnerlo: .lingue off
 - I comandi +18 sono spenti di base. In un gruppo di soli maggiorenni un
-  admin li accende con .hot on; ogni persona deve dare il consenso con
-  .hotconsenso on e avere l'eta' maggiorenne nella scheda. Nei gruppi
-  ragazzi/scuola non si accendono. .scopa e' il gioco di carte; la scena
-  +18 e' .scopahot.
+  admin li accende con .hot on: niente consenso singolo da dare prima,
+  basta l'eta' maggiorenne nella scheda. Chi non vuole scrive
+  .hotconsenso off e resta fuori; minori ed eta' sconosciuta restano
+  fuori sempre. Nei gruppi ragazzi/scuola non si accendono. .scopa e'
+  il gioco di carte; la scena +18 e' .scopahot.
 
 MUSICA
 .play artista titolo
