@@ -7,9 +7,9 @@ import { ATTESA, pulisci, distanza, durata, tag, attendi, caso, adesso } from '.
 export const INTERRUTTORI = {
   antilink: ['Cancella i link di altri gruppi WhatsApp', true],
   anticanali: ['Messaggi inoltrati dai canali e link dei canali: li cancella e dà un avvertimento, anche con antilink spento', true],
-  antilinktutti: ['Cancella qualsiasi link', false],
+  antilinktutti: ['Cancella qualsiasi altro link (Instagram permesso se antiinsta è spento)', false],
   antitiktok: ['Cancella i link TikTok', false],
-  antiinsta: ['Cancella i link Instagram', false],
+  antiinsta: ['Cancella i link Instagram (spento di base: Instagram si può mandare)', false],
   antitelegram: ['Cancella i link Telegram', false],
   antiyoutube: ['Cancella i link YouTube', false],
   antifacebook: ['Cancella i link Facebook', false],

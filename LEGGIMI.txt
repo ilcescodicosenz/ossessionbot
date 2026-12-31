@@ -1,4 +1,4 @@
-OSSESSION BOT 7.13.1
+OSSESSION BOT 7.13.2
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -35,11 +35,19 @@ Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
 
+NOVITA' 7.13.2
+- Instagram si puo' mandare, gli altri link no. .proteggi lascia antiinsta
+  spento (se era acceso lo spegne) e blocca Telegram, TikTok, YouTube,
+  Facebook, X, Discord, Twitch, altri gruppi/canali WhatsApp, link
+  accorciati sospetti e siti generici. I falsi Instagram non passano.
+  Per bloccare anche Instagram in un gruppo: .attiva antiinstagram.
+
 NOVITA' 7.13.1
 - Contro raid e link spam: .proteggi accende insieme antilink, anticanali,
   antiflood (antispam), captcha per chi entra dal link e anti-link per
-  piattaforma (TikTok, Instagram, Telegram, YouTube, Facebook, X, Discord,
-  Twitch). Non impone approvazione nuovi membri e non impone quarantena.
+  piattaforma (TikTok, Telegram, YouTube, Facebook, X, Discord, Twitch;
+  Instagram resta permesso, vedi 7.13.2). Non impone approvazione nuovi
+  membri e non impone quarantena.
 - Se un nuovo membro manda subito link spam, il bot cancella, registra il
   motivo in .logadmin e avvisa il proprietario in privato senza ripubblicare
   il link. Rimozione solo per spam chiaro (altro gruppo, canale, siti per
@@ -89,8 +97,8 @@ NOVITA' 7.13.0
 
 PROTEZIONI NEI GRUPPI
 Un admin scrive .proteggi per accendere antilink, anticanali, antiflood,
-captcha da link e anti-link per piattaforma, senza approvazione nuovi
-membri e senza quarantena imposte.
+captcha da link e anti-link per piattaforma. Instagram si puo' mandare,
+gli altri link no. Senza approvazione nuovi membri e senza quarantena.
 .funzioni mostra cosa è acceso e cosa è spento.
 .attiva nome e .disattiva nome cambiano una cosa alla volta.
 
