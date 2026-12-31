@@ -2467,6 +2467,34 @@ await T('pacchetto fiducia: +18 sicuro, chiuso del capo, scopa carte, crediti, i
   } finally { [12, 13, 14].forEach((n, i) => bot.utente(LID(n)).profilo = prof[i]); c.hotOn = hot0; c.ragazzi = ragazzi0; c.tipo = tipo0; c.citta = citta0; delete c.chiusoDa; delete c.chiusoFino; for (const n of [12, 13, 14]) delete bot.utente(LID(n)).hotConsenso }
 })
 
+await T('7.13.1 raid link: proteggi completo, captcha, niente approvazione o quarantena', async () => {
+  const c = bot.chat(G), on0 = { ...c.on }, pu0 = c.punizione, es0 = c.esenti, reg0 = c.registro, blind0 = c.blindato
+  const membri = [12, 13, 14].map(n => bot.membro(G, LID(n))), stato = membri.map(w => ({ entrato: w.entrato, warn: w.warn, linkSpam: w.linkSpam }))
+  try {
+    for (const k of ['antilink', 'anticanali', 'antitiktok', 'antiinsta', 'antitelegram', 'antiyoutube', 'antifacebook', 'antitwitter', 'antidiscord', 'antitwitch', 'antispam', 'captcha', 'soloprefissi']) c.on[k] = false
+    delete c.blindato; c.punizione = 'warn'; c.esenti = []; c.registro = []
+    membri.forEach(w => { w.entrato = Date.now(); w.warn = []; delete w.linkSpam })
+    ha(await di(11, '.proteggi'), /GRUPPO PROTETTO[\s\S]*Niente approvazione nuovi membri e niente quarantena[\s\S]*segnalalo e bloccalo/)
+    for (const k of ['antilink', 'anticanali', 'antitiktok', 'antiinsta', 'antitelegram', 'antiyoutube', 'antifacebook', 'antitwitter', 'antidiscord', 'antitwitch', 'antispam', 'captcha']) assert(c.on[k], k + ' acceso da .proteggi')
+    assert.equal(c.on.soloprefissi, false, 'il prefisso da solo non blocca'); assert(!c.blindato, 'proteggi non impone approvazione/quarantena')
+    assert.equal(await di(12, 'il nostro https://chat.whatsapp.com/AbCdEfGhIjKlMnOp'), '', 'link proprio gruppo permesso anche da nuovo membro')
+    await di(11, '.whitelist ' + tag(13)[0], tag(13)[1]); assert.equal(await di(13, 'https://chat.whatsapp.com/AbCdEf123456789'), '', 'whitelist rispettata'); await di(11, '.whitelist ' + tag(13)[0], tag(13)[1])
+    assert.equal(await di(13, 'ciao a tutti, sono nuovo'), '', 'nuovo membro normale scrive: niente quarantena')
+    let r = await di(12, 'guardate instagram.com/spam'); ha(r, /CANCELLA[\s\S]*avvertimento[\s\S]*link Instagram/); ha(r, /Link spam fermato[\s\S]*segnala e blocca/); assert(!r.includes('instagram.com/spam'), 'avviso proprietario senza ripubblicare link'); assert.equal(az.length, 0, 'prima volta piattaforma: cancellato e warn, non rimosso')
+    r = await di(12, 'ancora instagram.com/spam'); ha(r, /CANCELLA[\s\S]*spammare link[\s\S]*contesta/); assert.deepEqual(az, [['remove', LID(12)]], 'ripetizione da nuovo membro: rimozione')
+    ha(await di(11, '.logadmin'), /rimozione[\s\S]*link spam ripetuto/)
+    r = await di(14, 'vinci qui bit.ly/virus123'); ha(r, /CANCELLA[\s\S]*link accorciato sospetto[\s\S]*Link spam fermato/); assert.deepEqual(az, [['remove', LID(14)]], 'link accorciato chiaro da nuovo membro: rimozione')
+    const p17 = { id: LID(17), phoneNumber: '15550001117@s.whatsapp.net' }, p18 = { id: LID(18), phoneNumber: PN(18) }
+    bot.collega(p17.id, p17.phoneNumber); bot.collega(p18.id, p18.phoneNumber); bot.gruppi.get(G).participants.push({ ...p17, admin: null }, { ...p18, admin: null })
+    out.length = 0; await bot.emetti('membri', { id: G, author: LID(17), participants: [p17], action: 'add' }); ha(out.map(o => o.text || '').join('\n'), /Quanto fa[\s\S]*5 minuti[\s\S]*3 tentativi/); assert(c.attesa[LID(17)], 'captcha per chi entra dal link, anche +1')
+    out.length = 0; await bot.emetti('membri', { id: G, author: LID(11), participants: [p18], action: 'add' }); assert(!c.attesa[LID(18)], 'aggiunto da admin esente captcha')
+  } finally {
+    Object.assign(c.on, on0); c.punizione = pu0; c.esenti = es0; c.registro = reg0; if (blind0) c.blindato = blind0; else delete c.blindato
+    membri.forEach((w, i) => Object.assign(w, stato[i])); delete c.attesa[LID(17)]; delete c.attesa[LID(18)]
+    bot.gruppi.get(G).participants = bot.gruppi.get(G).participants.filter(p => ![LID(17), LID(18)].includes(bot.id(p.id)))
+  }
+})
+
 await T('novità 7.13: protezioni, banca sicura, schermate, giochi e memoria', async () => {
   const c = bot.chat(G), pun0 = c.punizione, spam0 = c.on.antispam
   try {

@@ -25,6 +25,7 @@ const TIPI = { antiaudio: 'audioMessage', antisticker: 'stickerMessage', antifot
 const smaschera = t => t.normalize('NFKC').replace(/[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]/g, '')
 const strizza = t => t.replace(/\s*(?:\(|\[)?(?:\bpunto\b|\bdot\b)(?:\)|\])?\s*/gi, '.').replace(/\s*([./])\s*/g, '$1')
 
+const ACCORCIATI = host('bit\\.ly', 'tinyurl\\.com', 'cutt\\.ly', 'rebrand\\.ly', 'shorturl\\.at', 'rb\\.gy', 'is\\.gd', 'v\\.gd', 'ow\\.ly', 'buff\\.ly', 'goo\\.gl', 'lnkd\\.in', 's\\.id', 'trib\\.al', 'bl\\.ink')
 const ADULTI = /\b(?:[\w-]+\.)*(?:pornhub|xvideos|xnxx|xhamster|redtube|youporn|onlyfans|chaturbate|stripchat|brazzers|spankbang|rule34|hentai\w*|\w*porn\w*)\.[a-z]{2,}\b/i
 export default bot => {
   /* --- punizioni --- */
@@ -47,17 +48,42 @@ export default bot => {
   /* il link di questo stesso gruppo non è pubblicità: si riconosce dal codice, anche se è scritto storto */
   const codiceMio = new Map(), codici = m => { const t = strizza(smaschera(`${m.testo || ''} ${m.cont?.extendedTextMessage?.matchedText || ''}`)), l = [...t.matchAll(/chat\.whatsapp\.com\/(?:invite\/)?([a-z0-9]{10,})/gi)].map(x => x[1]); if (m.cont?.groupInviteMessage?.inviteCode) l.push(m.cont.groupInviteMessage.inviteCode); return [...new Set(l)] }
   const mioLink = async m => { const l = codici(m); if (!l.length) return false; if (m.cont?.groupInviteMessage?.groupJid === m.chat && l.length === 1) return true; let mio = bot.gruppi.get(m.chat)?.inviteCode; if (!mio) { const v = codiceMio.get(m.chat); if (v?.fino > Date.now()) mio = v.c; else { mio = await bot.sock?.groupInviteCode?.(m.chat).catch(() => ''); codiceMio.set(m.chat, { c: mio, fino: Date.now() + 6e5 }) } } return !!mio && l.every(c => c === mio) }
+  const avvisati = new Map(), avvisaLinkSpam = async (m, motivo, esito) => {
+    const k = m.chat + '|' + m.chi + '|' + motivo + '|' + esito
+    if (Date.now() - (avvisati.get(k) || 0) < 6e5) return
+    avvisati.set(k, Date.now()); if (avvisati.size > 1000) avvisati.clear()
+    const gruppo = bot.gruppi.get(m.chat)?.subject || 'un gruppo'
+    await bot.avvisaOwner?.(`🚩 *Link spam fermato* in *${gruppo}*\n👤 ${m.nome || bot.nome(m.chi)}\n📝 Motivo: ${motivo}\n➡️ Esito: ${esito}\n\nNon ho ripubblicato il link: non aprirlo. Se è spam o virus, segnala e blocca la persona su WhatsApp. Dettagli in gruppo con *${bot.cfg.prefisso}logadmin*; se è un errore può contestare con *${bot.cfg.prefisso}contesta*. Se il link d’invito gira troppo, cambialo con *${bot.cfg.prefisso}nuovolink*.`).catch(() => { })
+  }
+  const LINK_SPAM = /link di un altro gruppo|link di un canale|inoltrato un messaggio da un canale|link a siti per adulti|link accorciato|i link non sono ammessi|link (?:TikTok|Instagram|Telegram|YouTube|Facebook|di X|Discord|Twitch)/
   const punisci = async (m, motivo) => {
     /* chi pubblica nello stato del gruppo in chat non lascia traccia: va detto, se no sembra che il bot se lo sia inventato */
     const dove = m.raw.isGroupStatus ? ', messo nello stato del gruppo: in chat non si vede' : ''
     bot.conta.bloccati++; bot.log('protezione', `${m.nome} in ${bot.gruppi.get(m.chat)?.subject || 'gruppo'}: ${motivo}`)
     await bot.cancella(m)
-    if (/^ha (?:inoltrato un messaggio da|mandato il link di) un canale/.test(motivo)) return bot.ammonisci(m.chat, m.chi, `${motivo}. Qui la pubblicità ai canali non si fa${dove}`)
-    /* chi è appena entrato e pubblicizza un altro gruppo è uno spammer: fuori subito, senza i tre avvertimenti */
-    if (motivo === 'link di un altro gruppo' && m.c.punizione !== 'elimina' && bot.pattoAttivo?.(m.chat) && Date.now() - (m.mb.entrato || 0) < 864e5) { const fatto = await bot.azione(m.chat, m.chi, 'remove', 'entrato/a per spammare link' + dove).then(() => true, () => false); if (fatto) { bot.registraAdmin(m.chat, 'bot', m.chi, 'kick', 'entrato/a per spammare link' + dove); return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link${dove}. Tolto/a dal bot.`, { menziona: [m.chi] }) } }
-    if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove', motivo + dove).catch(() => { }); bot.registraAdmin(m.chat, 'bot', m.chi, 'kick', motivo + dove); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}${dove}\n⚖️ Se è un errore, può scrivermi in privato *${bot.cfg.prefisso}contesta* entro 7 giorni.`, { menziona: [m.chi] }) }
-    if (m.c.punizione === 'warn') return bot.ammonisci(m.chat, m.chi, motivo + dove)
+    const linkSpam = LINK_SPAM.test(motivo), nuovo = !!m.mb.entrato && Date.now() - m.mb.entrato < 864e5
+    let volte = 0
+    if (linkSpam && nuovo) {
+      const s = m.mb.linkSpam && Date.now() - m.mb.linkSpam.t < 864e5 ? m.mb.linkSpam : { n: 0, t: Date.now() }
+      s.n++; s.t = Date.now(); m.mb.linkSpam = s; volte = s.n; bot.db.tocca('membro', m.chat + '|' + m.chi)
+    }
+    const chiaro = /link di un altro gruppo|link di un canale|inoltrato un messaggio da un canale|link a siti per adulti|link accorciato/.test(motivo)
+    /* niente approvazione e niente quarantena: si guarda il comportamento. Nuovo membro + link spam chiaro, oppure ripetizione: fuori, con motivo e contestazione.
+       Il prefisso telefonico da solo non conta mai. Se gli admin hanno scelto punizione=elimina, resta solo cancellazione/avviso. */
+    if (linkSpam && nuovo && m.c.punizione !== 'elimina' && (chiaro || volte >= 2)) {
+      const perche = chiaro && volte < 2 ? 'entrato/a per spammare link' : 'link spam ripetuto da nuovo membro'
+      const fatto = await bot.azione(m.chat, m.chi, 'remove', perche + ': ' + motivo + dove).then(() => true, () => false)
+      if (fatto) {
+        bot.registraAdmin(m.chat, 'bot', m.chi, 'kick', perche + ': ' + motivo + dove)
+        await avvisaLinkSpam(m, motivo + dove, 'messaggio cancellato e persona rimossa')
+        return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link${dove}: ${motivo}. Tolto/a dal bot.\n🚩 Non aprite link così: segnalate e bloccate su WhatsApp.\n⚖️ Se è un errore, può scrivermi in privato *${bot.cfg.prefisso}contesta* entro 7 giorni.`, { menziona: [m.chi] })
+      }
+    }
+    if (/^ha (?:inoltrato un messaggio da|mandato il link di) un canale/.test(motivo)) { if (nuovo) await avvisaLinkSpam(m, motivo + dove, 'messaggio cancellato e avvertimento'); return bot.ammonisci(m.chat, m.chi, `${motivo}. Qui la pubblicità ai canali non si fa${dove}`) }
+    if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove', motivo + dove).catch(() => { }); bot.registraAdmin(m.chat, 'bot', m.chi, 'kick', motivo + dove); if (linkSpam) await avvisaLinkSpam(m, motivo + dove, 'messaggio cancellato e persona rimossa'); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}${dove}\n⚖️ Se è un errore, può scrivermi in privato *${bot.cfg.prefisso}contesta* entro 7 giorni.`, { menziona: [m.chi] }) }
+    if (m.c.punizione === 'warn') { if (linkSpam && nuovo) await avvisaLinkSpam(m, motivo + dove, volte >= 2 ? 'messaggio cancellato, ripetizione registrata' : 'messaggio cancellato e avvertimento'); return bot.ammonisci(m.chat, m.chi, motivo + dove) }
     bot.registraAdmin(m.chat, 'bot', m.chi, 'protezione', motivo + dove)
+    if (linkSpam && nuovo) await avvisaLinkSpam(m, motivo + dove, 'messaggio cancellato')
     return spiega(m, `ho cancellato il messaggio: ${motivo}${dove}`)
   }
   const raffica = bot.raffica = new Map()
@@ -75,6 +101,7 @@ export default bot => {
     const url = [m.cont?.extendedTextMessage?.matchedText, m.cont?.groupInviteMessage && 'chat.whatsapp.com/invite/xxxxxxxxxxxx'].filter(Boolean).join(' ')
     if (on.antiadulti && ADULTI.test(t + ' ' + url)) return 'link a siti per adulti'
     if (on.anticanali && !m.c.esenti?.includes(m.chi)) { const x = daCanale(m.cont); if (x) return `ha inoltrato un messaggio da un canale${x.nome ? ` («${x.nome}»)` : ''}`; if (CANALE.test(t + ' ' + url) || CANALE.test(strizza(t))) return 'ha mandato il link di un canale' }
+    if ((on.antilink || on.antilinktutti) && !m.c.esenti?.includes(m.chi) && (ACCORCIATI.test(t + ' ' + url) || ACCORCIATI.test(strizza(t)))) return 'link accorciato sospetto'
     if (!m.c.esenti?.includes(m.chi)) for (const k of ['antilink', 'antitiktok', 'antiinsta', 'antitelegram', 'antiyoutube', 'antifacebook', 'antitwitter', 'antidiscord', 'antitwitch', 'antilinktutti'])
       if (!salta.has(k) && on[k] && (LINK[k].test(t + ' ' + url) || k !== 'antilinktutti' && LINK[k].test(strizza(t)))) return { antilink: 'link di un altro gruppo', antitiktok: 'link TikTok', antiinsta: 'link Instagram', antitelegram: 'link Telegram', antilinktutti: 'i link non sono ammessi' }[k] || 'link ' + { antiyoutube: 'YouTube', antifacebook: 'Facebook', antitwitter: 'di X', antidiscord: 'Discord', antitwitch: 'Twitch' }[k]
     if (on.antiparolacce && VOLGARI.test(' ' + pulisci(t).replace(/[0@1!34$5]/g, c => ({ 4: 'a', 0: 'o', '@': 'a', 1: 'i', '!': 'i', 3: 'e', $: 's', 5: 's' })[c]).replace(/[^a-z]+/g, ' ').replace(/([a-z])\1{2,}/g, '$1$1') + ' ')) return 'parolaccia'
@@ -245,7 +272,7 @@ export default bot => {
     await m.rispondi(ks.map(k => `${v ? '🟢' : '🔴'} *${k}* ${v ? 'attivo' : 'spento'}\n${INTERRUTTORI[k][0]}`).join('\n\n') + (v && ks.some(k => k.startsWith('anti') || k === 'captcha' || k === 'soloprefissi') && !bot.ioAdmin(m.chat) ? '\n\n⚙️ Per funzionare devo essere admin.' : '') + (v && ks.some(k => k.startsWith('anti') && !['antinuke', 'antielimina', 'anticall'].includes(k)) ? '\n\nℹ️ Agli admin non si applica: se lo provi da admin non succede niente.' : '') + (ks.includes('anticall') ? `\n\n📵 Vale per tutto il bot, non solo per questo gruppo.${bot.cfg.rifiutaChiamate ? '' : '\n⚠️ Nel pannello il rifiuto chiamate è spento: finché resta spento, anticall non rifiuta niente.'}` : '') + (v && ks.includes('antielimina') ? '\n\n👁️ Avviso per tutti: da ora i messaggi cancellati vengono rimandati nel gruppo.' : ''))
   }
   const PIATTAFORME = [['antilink', 'altri gruppi WhatsApp'], ['anticanali', 'canali WhatsApp'], ['antitiktok', 'TikTok'], ['antiinsta', 'Instagram'], ['antitelegram', 'Telegram'], ['antiyoutube', 'YouTube'], ['antifacebook', 'Facebook'], ['antitwitter', 'X e Twitter'], ['antidiscord', 'Discord'], ['antitwitch', 'Twitch'], ['antilinktutti', 'qualsiasi link']]
-  bot.cmd(['protezioni', 'linkpiattaforme'], { cat: 'protezioni', gruppo: 1, desc: 'Riepilogo anti-link per piattaforma, anticall, antiporno e captcha' }, m => m.rispondi(`🔐 *PROTEZIONI DEL GRUPPO*\n\n*Link cancellati*\n${PIATTAFORME.map(([k, n]) => `${m.c.on[k] ? '🟢' : '🔴'} *${k}* — ${n}`).join('\n')}\n\n*Altre*\n${[['anticall', 'chiamate al numero del bot rifiutate (tutto il bot)'], ['antispam', 'troppi messaggi di fila'], ['captcha', 'verifica per chi entra'], ['antiporno', bot.controllaImmagine ? 'foto non adatte' : 'foto non adatte (non ancora attivo: manca il controllo immagini)']].map(([k, n]) => `${m.c.on[k] ? '🟢' : '🔴'} *${k}* — ${n}`).join('\n')}\n\nPunizione: *${m.c.punizione}* · esenti dai link: *${(m.c.esenti || []).length}* (con *${bot.cfg.prefisso}whitelist @persona*)\nIl link di questo gruppo passa sempre. Agli admin le protezioni non si applicano.\n\nPer cambiare: *${bot.cfg.prefisso}attiva antitiktok* · *${bot.cfg.prefisso}disattiva antitiktok*\nRegistro e contestazioni: *${bot.cfg.prefisso}logadmin* · *${bot.cfg.prefisso}contesta*`))
+  bot.cmd(['protezioni', 'linkpiattaforme'], { cat: 'protezioni', gruppo: 1, desc: 'Riepilogo anti-link per piattaforma, anticall, antiporno e captcha' }, m => m.rispondi(`🔐 *PROTEZIONI DEL GRUPPO*\n\n*Link cancellati*\n${PIATTAFORME.map(([k, n]) => `${m.c.on[k] ? '🟢' : '🔴'} *${k}* — ${n}`).join('\n')}\n\n*Altre*\n${[['anticall', 'chiamate al numero del bot rifiutate (tutto il bot)'], ['antispam', 'troppi messaggi di fila'], ['captcha', 'verifica per chi entra'], ['antiporno', bot.controllaImmagine ? 'foto non adatte' : 'foto non adatte (non ancora attivo: manca il controllo immagini)']].map(([k, n]) => `${m.c.on[k] ? '🟢' : '🔴'} *${k}* — ${n}`).join('\n')}\n\nPunizione: *${m.c.punizione}* · esenti dai link: *${(m.c.esenti || []).length}* (con *${bot.cfg.prefisso}whitelist @persona*)\nIl link di questo gruppo passa sempre. Agli admin le protezioni non si applicano. Con antilink attivo anche i link accorciati sospetti vengono cancellati. Niente approvazione/quarantena imposte: captcha da link, comportamento e ripetizioni contano, non il prefisso telefonico.\n\nPer cambiare: *${bot.cfg.prefisso}attiva antitiktok* · *${bot.cfg.prefisso}disattiva antitiktok*\nRegistro e contestazioni: *${bot.cfg.prefisso}logadmin* · *${bot.cfg.prefisso}contesta*`))
   bot.cmd(['attiva', 'on', 'enable'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Accende una funzione', uso: 'antilink' }, cambia(true))
   bot.cmd(['disattiva', 'disabilita', 'off', 'disable'], { cat: 'protezioni', gruppo: 1, admin: 1, desc: 'Spegne una funzione', uso: 'antilink' }, cambia(false))
   bot.cmd(['funzioni', 'infostato', 'impostazioni'], { cat: 'protezioni', gruppo: 1, desc: 'Cosa è acceso e cosa è spento' }, m => m.rispondi(`⚙️ *FUNZIONI DEL GRUPPO*\n\n${Object.entries(INTERRUTTORI).map(([k, [d]]) => `${m.c.on[k] ? '🟢' : '🔴'} *${k}*\n     ${d}`).join('\n')}\n\nPer cambiare: *${bot.cfg.prefisso}attiva nome* oppure *${bot.cfg.prefisso}disattiva nome*`))
