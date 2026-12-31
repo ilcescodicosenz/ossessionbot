@@ -1,9 +1,9 @@
 import { INTERRUTTORI, stop } from '../core.js'
 import { SINONIMI } from './vecchi.js'
-import { tag, durata, pulisci, tra, mescola, num } from '../util.js'
+import { tag, taglia, durata, pulisci, tra, mescola, num } from '../util.js'
 
 const LINK = {
-  antilink: /(?:chat\.whatsapp\.com\/(?:invite\/)?[a-z0-9]{10,}|whatsapp\.com\/channel\/|wa\.me\/(?:join|channel))/i,
+  antilink: /(?:chat\.whatsapp\.com\/(?:invite\/)?[a-z0-9]{10,}|wa\.me\/join)/i,
   antitiktok: /(?:\b|\.)tiktok\.com\//i,
   antiinsta: /(?:instagram\.com|instagr\.am|ig\.me)\//i,
   antitelegram: /(?:\bt\.me|telegram\.me|telegram\.dog)\//i,
@@ -14,6 +14,8 @@ const LINK = {
   antitwitch: /twitch\.tv\//i,
   antilinktutti: /(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]{2,}\.(?:com|it|net|org|me|gg|io|app|link|shop|xyz|online|site|info|ly|tv|eu)(?:\/\S*)?(?=\s|$)/i,
 }
+/* i canali: non sono un altro gruppo, quindi niente cacciata, ma un avvertimento con scritto il perché */
+const CANALE = /(?:whatsapp\.com\/channel\/|wa\.me\/channel)/i, daCanale = c => { for (const v of Object.values(c || {})) { const x = v?.contextInfo?.forwardedNewsletterMessageInfo; if (x) return { nome: String(x.newsletterName || '').replace(/[*_~`@\n]/g, ' ').replace(/https?:\S+|\S+\.\w{2,}\S*/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) } } return null }
 const VOLGARI = / (?:cazz\w*|coglion\w*|stronz\w*|vaffan\w*|affanculo|fanculo|fancul\w*|puttan\w*|troi[ae]|zoccol[ae]|merd[ae]\w*|minchi\w*|figli[oa] di puttana|bastard[oaie]|porco d+io|dio cane|dio porco|porca madonna|froci[oa]?|ricchion[ei]|pompin\w*|rottincul\w*|testa di cazzo) /
 const TIPI = { antiaudio: 'audioMessage', antisticker: 'stickerMessage', antifoto: 'imageMessage', antivideo: 'videoMessage', antifile: 'documentMessage' }
 // toglie i trucchi per nascondere i link: caratteri invisibili, spazi attorno ai punti, "punto"
@@ -33,13 +35,15 @@ export default bot => {
       w.warn = []; await bot.azione(chat, id, 'remove', `${c.maxwarn} avvertimenti su ${c.maxwarn}, l’ultimo: ${motivo}`); bot.log('espulso', `${bot.nome(id)}: ${motivo}`)
       return bot.manda(chat, `🚫 ${tag(id)} rimosso: ${c.maxwarn} avvertimenti su ${c.maxwarn}.\n📝 Ultimo motivo: ${motivo}`, { menziona: [id] })
     }
-    return bot.manda(chat, `⚠️ ${tag(id)} avvertimento *${w.warn.length}/${c.maxwarn}*\n📝 ${motivo}`, { menziona: [id] })
+    const prima = w.warn.slice(0, -1).slice(-3), resta = c.maxwarn - w.warn.length
+    return bot.manda(chat, `⚠️ ${tag(id)} avvertimento *${w.warn.length}/${c.maxwarn}*\n📝 *Perché:* ${motivo}${prima.length ? `\n\nPrima: ${prima.map(x => taglia(x.motivo, 50)).join(' · ')}` : ''}${resta === 1 && !bot.isAdmin(chat, id) ? '\n\n🚨 *Al prossimo si esce dal gruppo.*' : ''}`, { menziona: [id] })
   }
   const punisci = async (m, motivo) => {
     /* chi pubblica nello stato del gruppo in chat non lascia traccia: va detto, se no sembra che il bot se lo sia inventato */
     const dove = m.raw.isGroupStatus ? ', messo nello stato del gruppo: in chat non si vede' : ''
     bot.conta.bloccati++; bot.log('protezione', `${m.nome} in ${bot.gruppi.get(m.chat)?.subject || 'gruppo'}: ${motivo}`)
     await bot.cancella(m)
+    if (/^ha (?:inoltrato un messaggio da|mandato il link di) un canale/.test(motivo)) return bot.ammonisci(m.chat, m.chi, `${motivo}. Qui la pubblicità ai canali non si fa${dove}`)
     /* chi è appena entrato e pubblicizza un altro gruppo è uno spammer: fuori subito, senza i tre avvertimenti */
     if (motivo === 'link di un altro gruppo' && m.c.punizione !== 'elimina' && bot.pattoAttivo?.(m.chat) && Date.now() - (m.mb.entrato || 0) < 864e5) { const fatto = await bot.azione(m.chat, m.chi, 'remove', 'entrato/a per spammare link' + dove).then(() => true, () => false); if (fatto) return bot.manda(m.chat, `🚫 ${m.tag} è entrato/a per spammare link${dove}. Tolto/a dal bot.`, { menziona: [m.chi] }) }
     if (m.c.punizione === 'kick') { await bot.azione(m.chat, m.chi, 'remove', motivo + dove).catch(() => { }); return bot.manda(m.chat, `🚫 ${m.tag} rimosso: ${motivo}${dove}`, { menziona: [m.chi] }) }
@@ -55,6 +59,7 @@ export default bot => {
     }
     const url = [m.cont?.extendedTextMessage?.matchedText, m.cont?.groupInviteMessage && 'chat.whatsapp.com/invite/xxxxxxxxxxxx'].filter(Boolean).join(' ')
     if (on.antiadulti && ADULTI.test(t + ' ' + url)) return 'link a siti per adulti'
+    if (on.anticanali && (on.antilink || bot.suo?.(m.chat)) && !m.c.esenti?.includes(m.chi)) { const x = daCanale(m.cont); if (x) return `ha inoltrato un messaggio da un canale${x.nome ? ` («${x.nome}»)` : ''}`; if (CANALE.test(t + ' ' + url) || CANALE.test(strizza(t))) return 'ha mandato il link di un canale' }
     if (!m.c.esenti?.includes(m.chi)) for (const k of ['antilink', 'antitiktok', 'antiinsta', 'antitelegram', 'antiyoutube', 'antifacebook', 'antitwitter', 'antidiscord', 'antitwitch', 'antilinktutti'])
       if (on[k] && (LINK[k].test(t + ' ' + url) || k !== 'antilinktutti' && LINK[k].test(strizza(t)))) return { antilink: 'link di un altro gruppo', antitiktok: 'link TikTok', antiinsta: 'link Instagram', antitelegram: 'link Telegram', antilinktutti: 'i link non sono ammessi' }[k] || 'link ' + { antiyoutube: 'YouTube', antifacebook: 'Facebook', antitwitter: 'di X', antidiscord: 'Discord', antitwitch: 'Twitch' }[k]
     if (on.antiparolacce && VOLGARI.test(' ' + pulisci(t).replace(/[0@1!34$5]/g, c => ({ 4: 'a', 0: 'o', '@': 'a', 1: 'i', '!': 'i', 3: 'e', $: 's', 5: 's' })[c]).replace(/[^a-z]+/g, ' ').replace(/([a-z])\1{2,}/g, '$1$1') + ' ')) return 'parolaccia'

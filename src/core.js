@@ -5,7 +5,8 @@ import { ATTESA, pulisci, distanza, durata, tag, attendi, caso, adesso } from '.
 
 /** Interruttori di ogni gruppo: [spiegazione, valore iniziale] */
 export const INTERRUTTORI = {
-  antilink: ['Cancella i link di altri gruppi e canali WhatsApp', true],
+  antilink: ['Cancella i link di altri gruppi WhatsApp', true],
+  anticanali: ['Messaggi inoltrati dai canali e link dei canali: li cancella e dà un avvertimento', true],
   antilinktutti: ['Cancella qualsiasi link', false],
   antitiktok: ['Cancella i link TikTok', false],
   antiinsta: ['Cancella i link Instagram', false],
