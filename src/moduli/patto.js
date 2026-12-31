@@ -37,6 +37,8 @@ export default bot => {
       if (!c.chiusoDa || ['notte', 'antinuke'].includes(c.chiusoDa)) { c.chiusoDa = c.notte?.dorme ? 'notte' : (c.chiusoFino || 0) > Date.now() && c.chiusoFino < SINO ? 'antinuke' : 'proprietario'; if (c.chiusoDa === 'proprietario') c.chiusoFino = SINO }
       bot.db.tocca('chat', chat); return
     }
+    /* l'ha chiuso il proprietario: se un altro admin lo richiude, resta la sua chiusura */
+    if (c.chiusoDa === 'proprietario' && (c.chiusoFino || 0) > Date.now()) return
     if (da) { c.chiusoDa = bot.id(da); delete c.chiusoFino; bot.db.tocca('chat', chat) }
     setTimeout(() => bot.riapriGruppo(chat).catch(e => bot.guasto('riapertura', e)), bot.attesaApri ?? 4000).unref?.()
   }

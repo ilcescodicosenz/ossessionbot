@@ -1,6 +1,6 @@
 {
- "versione": "7.14.0",
- "novita": "Dashboard, congela, filtri, cestino, fantacalcio, cirulla, lupus con bot e che canzone è",
+ "versione": "7.14.1",
+ "novita": "se il proprietario chiude il gruppo, resta chiuso anche se poi lo richiude un altro admin",
  "file": {
   "LEGGIMI.txt": "e605c731d0fababc233577535d1a3fd17ca81879b594260393cb6aa10380457c",
   "avvia.sh": "05b85ee79f796449af4982f6589fcc3548e22493b8a17e3ebc8f50587a307165",
@@ -28,7 +28,7 @@
   "media/robot.jpg": "92e6c7b3f525365b6081d5914809129e1714cf66d0dc66321f1223b0e97f2d3a",
   "media/serate.jpg": "13fa9d0e59792c61335b3a0d890fc3af76702e59a840a43d0f3e797d80ec4d35",
   "media/soldi.jpg": "8668f2b40e946d1c8cb523a7630d332c55e67dd194bc445ab85345e7ccd810b2",
-  "package.json": "0d90e4d013eb5690f027d90a3cc1403a1dc8ce569a6eb22360796a6d9c32e3e5",
+  "package.json": "3ee195e5727996c5175af41a92e3fa000ae3756bc8921252f6f202c946741f2d",
   "prove/capisce.js": "772e4f5dcb8a7b8fb64a9202da1d136669e1abaaae72fcaa383088d233cdde81",
   "prove/collaudo.js": "34ba3fcd9b7e2c4e0ba9571711b40995a786b8d23a2cbfefbf5a3f16ca9cbd8b",
   "prove/comandi.js": "6d5ce3a7bf8a10c0864ccafba32b7d9f33001d49719403f887bdb5722c54c229",
@@ -164,7 +164,7 @@
   "src/moduli/ombre.js": "42a9fd857f71e2aeed3c121ba8b95014fe754e004bb5ccd95af42ba851d4264a",
   "src/moduli/ossessione.js": "a739850bf605ff12204ea8ba18752da591919baafbe91031702034f0eb130737",
   "src/moduli/pannello714.js": "4f69deafd4065e07c4b7bfdc1e0275013ebae5d0fcfa58f2c7b3033e35952146",
-  "src/moduli/patto.js": "71cf99859b4d37ad496d6ccbe89ba8954b6c79a50c5a44421b0b530c71854897",
+  "src/moduli/patto.js": "64a429c6101a3ee240a6078e5955f384f63d5d24e4ad4a2be86d288c00e1e9dc",
   "src/moduli/penitenza.js": "f15a4431e1960cb97aa41a0f5f612fc9f7f6e341f9fd128e17ac794f64c2afd3",
   "src/moduli/percorso.js": "8965d9d61292ed9a8d0565adfa63bdfc310046e798c54b9976c237ed7c87a99a",
   "src/moduli/piazza.js": "968e759977e4c84256d93e1a79f192224b2be2a28eaeb6c9f3082245097ee43f",
