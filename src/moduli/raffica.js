@@ -4,11 +4,12 @@ import { tag, pulisci, durata } from '../util.js'
 /* quanti: cinque in cinque secondi, dodici in un minuto. Dopo l'avviso ne bastano altri quattro */
 export const LIMITI = { corto: 5, inCorto: 5000, minuto: 12, insiste: 4, memoria: 3 * 6e4, gruppo: 24 }
 const FANNO = new Set('togif toimg wm cerchio scontorna ritaglia mischia'.split(' '))
+const NO = new Set('salvasticker toglisticker listasticker'.split(' '))
 export default bot => {
-  const P = () => bot.cfg.prefisso, visti = bot.stickerVisti = new Map(), gruppi = new Map(), A = { cat: 'protezioni', gruppo: 1, admin: 1 }
+  const P = () => bot.cfg.prefisso, visti = bot.stickerVisti = new Map(), gruppi = bot.stickerGruppi = new Map(), A = { cat: 'protezioni', gruppo: 1, admin: 1 }
   const comando = m => m.testo.startsWith(P()) && bot.alias.get(pulisci(m.testo.slice(P().length).trimStart().split(/\s/, 1)[0])), regola = c => c.limsticker || {}
   /** è uno sticker mandato, o un lavoro che ne farebbe uscire uno dal bot */
-  const conta = m => { const c = comando(m); if (c) return c.cat === 'sticker' && c.nome !== 'stk' || c.nome === 'stk' || FANNO.has(c.nome) ? 'fatto' : ''; if (m.tipo === 'stickerMessage') return 'mandato'; return m.gruppo && m.c?.on.autosticker && m.tipo === 'imageMessage' ? 'fatto' : '' }
+  const conta = m => { const c = comando(m); if (c) return c.cat === 'sticker' && !NO.has(c.nome) || FANNO.has(c.nome) ? 'fatto' : ''; if (m.tipo === 'stickerMessage') return 'mandato'; return m.gruppo && m.c?.on.autosticker && m.tipo === 'imageMessage' ? 'fatto' : '' }
   bot.troppiSticker = async m => {
     if (m.raw.key.fromMe || m.owner || bot.bacheca(m.chat)) return false; const come = conta(m); if (!come) return false; const R = m.gruppo ? regola(m.c) : {}; if (R.off && come === 'mandato') return false
     const ora = Date.now(), k = m.chat + '|' + m.chi, x = visti.get(k) || { t: [], avviso: 0, dopo: 0, muto: 0 }; visti.set(k, x); if (visti.size > 3000) { for (const [q, v] of visti) if (ora - (v.t.at(-1) || 0) > LIMITI.memoria) visti.delete(q) }
@@ -24,7 +25,7 @@ export default bot => {
       void bot.avvisaOwner?.(`${ok ? '🚪 Ho tolto' : '🔇 Ho zittito per mezz’ora'} *${bot.nome(m.chi)}* in *${bot.gruppi.get(m.chat)?.subject || 'un gruppo'}*: ${n} sticker in un minuto, anche dopo l’avviso.`)?.catch?.(() => { }); return true
     }
     /* il bot in un gruppo non fa più di tanti sticker al minuto, chiunque li chieda: a rischiare è il suo numero */
-    if (come === 'fatto') { const g = (gruppi.get(m.chat) || []).filter(t => ora - t < 6e4); gruppi.set(m.chat, g); if (g.length >= LIMITI.gruppo) { if (ora - (g.detto || 0) > 6e4) { await m.reagisci('🥵') } return true } g.push(ora) }
+    if (come === 'fatto') { const g = (gruppi.get(m.chat) || []).filter(t => ora - t < 6e4); gruppi.set(m.chat, g); if (g.length >= LIMITI.gruppo) { await m.reagisci('🥵'); return true } g.push(ora) }
     return false
   }
   bot.ogniMessaggio(async m => { if (Date.now() - Number(m.raw.messageTimestamp) * 1000 < 12e4 && await bot.troppiSticker(m)) return false }, true)
