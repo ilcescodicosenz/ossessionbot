@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { stop } from '../core.js'
 import { taglia, durata, num, barra } from '../util.js'
-const RADICE = fileURLToPath(new URL('../..', import.meta.url)), FANNO_COSI = /^(autoadmin|cancellabot|chiaveia|dritte|nomina|segnala|trucchi|vinco) · il messaggio viene CANCELLATO/, fuga = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const RADICE = fileURLToPath(new URL('../..', import.meta.url)), FANNO_COSI = /^(autoadmin|cancellabot|chiaveia|dritte|falo|nomina|segnala|trucchi|vinco) · il messaggio viene CANCELLATO/, fuga = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 let inCorso = null
 /** fa girare una prova da parte, con calma, e restituisce quello che scrive */
 const gira = (file, arg = [], env = {}, tempo = 45e5, avanti) => new Promise(ok => { let o = '', p; try { p = spawn(process.execPath, ['--no-warnings', join(RADICE, 'prove', file), ...arg], { cwd: RADICE, env: { ...process.env, COLLAUDO: '1', ...env }, stdio: ['ignore', 'pipe', 'pipe'] }) } catch (e) { return ok({ o: '', e: e.message }) } inCorso = p; try { setPriority(p.pid, 15) } catch { /* va lo stesso */ } const f = b => { b = String(b).replace(/AVANTI (\d+)\/(\d+)\n/g, (_, a, z) => { avanti?.(+a, +z); return '' }); o = (o + b).slice(-4e5) }; p.stdout.on('data', f); p.stderr.on('data', f); const t = setTimeout(() => p.kill('SIGKILL'), tempo); p.on('error', e => { clearTimeout(t); ok({ o, e: e.message }) }); p.on('close', c => { clearTimeout(t); if (inCorso === p) inCorso = null; ok({ o, c }) }) })

@@ -35,7 +35,8 @@ giocare|🏁|SFIDE VELOCI|menugare|riflessi e duelli|riflessi sfide|duello bomba
 giocare|🐾|BESTIE|menubestie|da catturare|bestie mostri|esplora bestie evolvi squadrabestie sfidabestie regalabestia palestre mascotte creatura
 giocare|⚔️|EROI E BOSS|menueroi|eroi, boss, isola|eroi boss|eroe fabbro sotterraneo sfidaeroi boss conquista isola tesoro
 giocare|🎴|ALBUM E CARTE RARE|menualbum|collezione|album figurine collezione|pacchetto album regalacarta vendicarte duellocarte mercatocarte figurina torneo trofei montepremi
-giocare|🎁|SORPRESE|menusorprese|pacchi e aste|sorprese|scrigno pacco slitta asta inedito giraruota lottoanimali amicosegreto pianob
+giocare|🎁|SORPRESE|menusorprese|pacchi e aste|sorprese|scrigno asta inedito giraruota lottoanimali amicosegreto pianob
+giocare|🎆|ANNO NUOVO|menuannonuovo|solo adesso|capodanno anno nuovo feste befana|mezzanotte primati calza lenticchie falo oscar titoli abitudine proposito mioanno
 giocare|💬|PER CONOSCERSI|menudomande|conoscersi|conoscersi domande|giro nonhomai quantomiconosci intervistadoppia chidivoi accoppiata trovate albuio lasciabuio segnalabuio bluff preferisci interrogatorio stasera
 giocare|🍾|OBBLIGO O VERITÀ|menuobbligo|bottiglia|verita obbligo bottiglia|bottiglia obbligo verita piccante arrostiscimi
 giocare|🎉|SERATE|menuserate|tutti insieme|compagnia party serata||giochi serate unici
@@ -43,7 +44,7 @@ giocare|🕹️|TELECOMANDO DEI GIOCHI|menupartita|pausa, salta|telecomando paus
 ridere|😂|SCHERZI|menuscherzi|finti hacker|divertimento scherzi|scudo scanner checkscam|divertimento
 ridere|🚀|LANCIA E COLPISCI|menulancia|missili, ufo|lanci|missile martellata fulmine lavatrice catapulta ufo evoca scenette gesti teletrasporto capovolgi picchia saluta bus animale winx autodistruzione trasformati fusione
 ridere|🎬|FACCE CHE SI MUOVONO|menufacce|baci, schiaffi|gesti facce|
-ridere|🔮|FORTUNA E FUTURO|menufuturo|carte, sogni|fortuna oracolo futuro|sogno smorfia cartomante palla8 sorte scegli dado numerofortunato biscotto seiesette lavorofuturo trovafidanzato nascita onomastico oroscopo rosa mioanno
+ridere|🔮|FORTUNA E FUTURO|menufuturo|carte, sogni|fortuna oracolo futuro|sogno smorfia cartomante palla8 sorte scegli dado numerofortunato biscotto seiesette lavorofuturo trovafidanzato nascita onomastico oroscopo rosa
 ridere|💭|FRASI|menufrasi|barzellette|frasi battute|barzelletta curiosita rimorchia complimento buonanotte buongiorno massima poesia consiglio segreto dimmi garibaldi acaso
 ridere|🍕|DA OFFRIRE|menuoffri|pizza, bibite|offrire mangiare|bibita energy kebab pizza offri shot cincin gatto cane
 ridere|🚨|MULTE E TRIBUNALE|menumulte|multe, processi|multe tribunale|multa multe pagamulta ricorso giuria pagella processo minaccia
@@ -51,7 +52,7 @@ ridere|📊|QUANTO SEI…|menuquanto|percentuali|percentuali|
 ridere|📏|MISURE E CLASSIFICHE BUFFE|menumisura|aura, sfiga|misure|capocchia capocchie amore odio quanto altezza eta aura cornuto infame sfigato sottone cringe figo tossico permaloso logorroico intelligenza simpatia falso personalita identita nomeninja chiepiu topgay topbelli topsexy toppigri topgeni
 ridere|🔞|PER MAGGIORENNI|menuvietati|solo adulti|adulti hot|menu18 pene tette culo figa ditalino sega pompino lecca scopa threesome classificahot
 racconta|📰|GIORNALE DEL GRUPPO|menustorie|notizie, film|giornale racconti|giornale notiziario rivista palinsesto puntata telecronaca trailer filmsettimana incopertina storia citta
-racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula frasi incornicia censimento parallelo indole proposito fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
+racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula frasi incornicia censimento parallelo indole fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
 racconta|📈|BORSA E PRONOSTICI|menuborsa|azioni, fanta|borsa pronostici fanta|borsa azioni pronostico punto esito fanta
 racconta|🏆|CLASSIFICHE|menuclassifiche|podio|podio||classifiche
 persone|💍|COPPIE E FAMIGLIA|menucoppie|nozze, adozioni|amore relazioni matrimonio||relazioni
@@ -101,7 +102,7 @@ export const menuDi = c => SCRITTO.get(c.nome) || (c.cat === 'divertimento' && G
 export const NEL_MENU = SCRITTO
 /* [simbolo, titolo, quali comandi, chi lo vede, comando che la apre, due parole nel menu, altri modi di chiamarla] */
 export const GRUPPI = MENU.map(x => [x.e, x.t, c => menuDi(c) === x.cmd, x.vede, x.cmd, x.breve, x.altri])
-const VECCHI = { menuadmin: ['menuadm', 'admin'], menuai: ['menuia'], menufattoria: ['menucucina'], menurompicapo: ['menurompicapi'], menusoldi: ['menulavoro', 'menunegozio'], menugare: ['menusfide'], menupremi: ['menumissioni'], menuutili: ['menucerca'] }
+const VECCHI = { menuannonuovo: ['menucapodanno'], menuadmin: ['menuadm', 'admin'], menuai: ['menuia'], menufattoria: ['menucucina'], menurompicapo: ['menurompicapi'], menusoldi: ['menulavoro', 'menunegozio'], menugare: ['menusfide'], menupremi: ['menumissioni'], menuutili: ['menucerca'] }
 /* le famiglie: nome, simbolo, quante parti, parola che la apre */
 export const FAMIGLIE = [['GIOCARE', '🎮', 'giocare'], ['RIDERE', '😂', 'ridere'], ['IL GRUPPO RACCONTATO', '📰', 'racconta'], ['PERSONE', '🤝', 'persone'], ['GEMME', '💎', 'gemme'], ['CREARE E CHIEDERE', '🎨', 'creare'], ['COSE UTILI', '🧰', 'utili'], ['GRUPPO', '👥', 'gestione'], ['SOLO TUOI', '👑', 'tuoi']].map(([t, e, k]) => [t, e, MENU.filter(x => x.fam === k).length, k])
 export const SCORCIATOIE = new Set([...GRUPPI.map(g => g[4]), 'menugiochi', 'funzionitotali']), SEGRETI = new Set(['trucchi', 'vinco', 'dritte', 'chiaveia'])
