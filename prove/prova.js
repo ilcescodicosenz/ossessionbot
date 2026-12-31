@@ -91,6 +91,50 @@ await T('musica: play senza anteprima automatica', async () => {
     await di(12, '.anteprima Azzurro')
     assert(out.some(o => o.audio?.equals(audio) && o.mimetype === 'audio/mp4'))
   })
+  await T1('play unico: link Spotify, titolo con Spotify e fallback senza Spotify', async () => {
+    let spotifyOk = true, durataApi = 30
+    globalThis.fetch = async u => {
+      u = String(u)
+      if (u.includes('accounts.spotify.com')) return spotifyOk
+        ? Response.json({ access_token: 'prova', expires_in: 3600 })
+        : new Response('', { status: 500 })
+      if (u.includes('api.spotify.com/v1/search')) return spotifyOk
+        ? Response.json({ tracks: { items: [{ name: 'Azzurro', artists: [{ name: 'Celentano' }], duration_ms: 220000, external_urls: { spotify: 'https://open.spotify.com/track/abc123' } }] } })
+        : new Response('', { status: 500 })
+      if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro' })
+      if (u.includes('itunes')) return Response.json({ results: [{ trackName: 'Azzurro', artistName: 'Celentano', artworkUrl100: og, previewUrl: 'https://audio-ssl.itunes.apple.com/x.m4a' }] })
+      if (u.includes('deezer')) return Response.json({ data: [{ type: 'track', link: 'https://www.deezer.com/track/1', title: 'Azzurro', artist: { name: 'Celentano' }, duration: 220 }] })
+      if (u.includes('googleapis')) return Response.json({ items: [] })
+      if (u.includes('api.audio.test/play')) return Response.json({ audioUrl: 'https://api.audio.test/brano.mp3', duration: durataApi, title: 'Azzurro', artist: 'Celentano' })
+      if (u.includes('api.audio.test/brano.mp3')) return new Response(Buffer.from('ID3' + 'x'.repeat(2000)), { headers: { 'content-type': 'audio/mpeg' } })
+      return Response.json({ response: { docs: [] } })
+    }
+    // Link Spotify: .play deve leggerlo come .sp e dare Spotify + YouTube anche senza audio.
+    ha(await di(12, '.play https://open.spotify.com/track/abc123'), /Azzurro[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*youtube\.com\/results/)
+    // Titolo: .play cerca anche su Spotify e arricchisce la risposta con artista e link Spotify.
+    ha(await di(12, '.play Celentano Azzurro'), /Trovato: Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*youtube\.com\/results/)
+    // Spotify offline: .play non si blocca e torna alla scheda YouTube/Deezer di prima.
+    spotifyOk = false
+    const senzaSpotify = await di(12, '.play azzurro')
+    ha(senzaSpotify, /youtube\.com\/results[\s\S]*deezer/i)
+    assert(!/open\.spotify\.com\/track\/abc123/.test(senzaSpotify))
+    // Audio intero, non anteprima: Spotify dice 3:40, l'API dà 30 secondi.
+    // Il bot deve scartarla, dirlo onestamente e lasciare Spotify + YouTube.
+    spotifyOk = true
+    bot.cfg.apiAudio = ['https://api.audio.test/play']
+    try {
+      durataApi = 30
+      const anteprima = await di(12, '.play Celentano Azzurro')
+      ha(anteprima, /Non ho trovato l’audio intero[\s\S]*anteprime troppo corte[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*youtube\.com\/results/)
+      assert(!out.some(o => o.audio), 'anteprima da 30 secondi inviata come canzone intera')
+      // Stessa fonte, durata giusta: ora l'audio intero deve partire.
+      durataApi = 215
+      ha(await di(12, '.play Celentano Azzurro'), /Azzurro[\s\S]*open\.spotify\.com\/track\/abc123/)
+      assert(out.some(o => o.audio), 'audio intero non inviato')
+    } finally {
+      delete bot.cfg.apiAudio
+    }
+  })
   await T1('coda musicale condivisa, riproduzione e voti', async () => {
     ha(await di(12, '.richiedibrano Elisa Luce'), /Aggiunta alla coda al n\. \*1\*/)
     ha(await di(13, '.richiedibrano Elisa Luce'), /già in coda/)

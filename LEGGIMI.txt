@@ -1,4 +1,4 @@
-OSSESSION BOT 7.12.0
+OSSESSION BOT 7.12.1
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -59,6 +59,20 @@ Un admin scrive .proteggi per accendere quelle consigliate.
   .hotconsenso on e avere l'eta' maggiorenne nella scheda. Nei gruppi
   ragazzi/scuola non si accendono. .scopa e' il gioco di carte; la scena
   +18 e' .scopahot.
+
+MUSICA
+.play artista titolo
+oppure
+.play link Spotify
+
+E' lo stesso comando: cerca il brano anche su Spotify e manda la card con
+link Spotify e YouTube. L'audio intero arriva quando una fonte lo restituisce
+(YouTube, SoundCloud, archivio libero o API): Spotify riconosce brano, artista
+e durata, ma non fornisce l'audio intero via API. .sp e .playsp restano come
+alias che partono da Spotify. Se Spotify non trova il brano, .play prova
+comunque YouTube e SoundCloud. L'audio deve essere intero: se una fonte da'
+solo un'anteprima corta, il bot la scarta e prova la fonte successiva; se
+nessuna fonte da' l'audio intero, lo dice e lascia i link Spotify/YouTube.
 
 AGGIORNAMENTI
 Il bot si aggiorna da solo (controlla ogni notte). Per farlo subito: .aggiorna
