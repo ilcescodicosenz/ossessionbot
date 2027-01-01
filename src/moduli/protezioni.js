@@ -4,6 +4,8 @@ import { tag, taglia, durata, pulisci, tra, mescola, num } from '../util.js'
 
 /* dominio vero, con i suoi sottodomini e i link corti: «vt.tiktok.com» sì, «evilinstagram.com» e «instagram.com.evil.com» no.
    Vale anche senza https e senza la barra finale: «guarda instagram.com» è un link lo stesso. */
+/* tempo per rispondere alla verifica d’ingresso: largo, così chi entra di notte o non guarda subito il telefono non viene buttato fuori. Intanto non può scrivere altro */
+const TEMPO_VERIFICA = 12 * 36e5
 const host = (...d) => new RegExp(`(?:^|[^a-z0-9.-])(?:https?://)?(?:[a-z0-9-]+\\.)*(?:${d.join('|')})(?:[/:?#\\s]|$)`, 'i')
 const LINK = {
   antilink: host('chat\\.whatsapp\\.com/(?:invite/)?[a-z0-9]{10,}'),
@@ -142,10 +144,10 @@ export default bot => {
       } else if (/^\d+$/.test(risposta)) {
         at.tentativi = (at.tentativi || 0) + 1; bot.db.tocca('chat', m.chat); await m.reagisci('❌').catch(() => { }); await bot.cancella(m)
         if (at.tentativi >= 3) { delete c.attesa[m.chi]; bot.db.tocca('chat', m.chat); await bot.azione(m.chat, m.chi, 'remove', 'verifica d’ingresso sbagliata 3 volte').catch(() => { }); bot.registraAdmin(m.chat, 'bot', m.chi, 'kick', 'verifica d’ingresso sbagliata 3 volte'); await bot.manda(m.chat, `🚪 ${m.tag} rimosso: verifica d’ingresso sbagliata 3 volte. Può rientrare col link e riprovare.`, { menziona: [m.chi] }).catch(() => { }) }
-        else await bot.manda(m.chat, `❌ ${m.tag} risposta sbagliata. Ti ${at.tentativi === 2 ? 'resta 1 tentativo' : 'restano 2 tentativi'}, entro ${Math.max(1, Math.ceil((at.fine - Date.now()) / 6e4))} minuti. Scrivi solo il numero.`, { menziona: [m.chi] }).catch(() => { })
+        else await bot.manda(m.chat, `❌ ${m.tag} risposta sbagliata. Ti ${at.tentativi === 2 ? 'resta 1 tentativo' : 'restano 2 tentativi'}, entro ${durata(Math.max(6e4, at.fine - Date.now()))}. Scrivi solo il numero.`, { menziona: [m.chi] }).catch(() => { })
       } else {
         await bot.cancella(m)
-        await spiega(m, `prima rispondi alla verifica d’ingresso: scrivi solo il numero, hai ancora ${Math.max(1, Math.ceil((at.fine - Date.now()) / 6e4))} minuti e ${3 - (at.tentativi || 0)} tentativi`)
+        await spiega(m, `prima rispondi alla verifica d’ingresso: scrivi solo il numero, hai ancora ${durata(Math.max(6e4, at.fine - Date.now()))} e ${3 - (at.tentativi || 0)} tentativi`)
       }
       return false
     }
@@ -211,8 +213,8 @@ export default bot => {
         bot.membro(id, i).entrato = Date.now()
         /* chi è aggiunto da un admin (o è il proprietario) non fa la verifica: l’ha già deciso una persona */
         if (c.on.captcha && bot.ioAdmin(id) && !bot.isOwner(i) && !(a && a !== i && bot.isAdmin(id, a))) {
-          const x = tra(2, 9), y = tra(1, 9), r = String(x + y); c.attesa[i] = { r, fine: Date.now() + 5 * 6e4, tentativi: 0 }; bot.db.tocca('chat', id)
-          await bot.manda(id, `👋 Ciao ${tag(i)}! Prima di scrivere dimostra che sei una persona:\n\n🧮 Quanto fa *${x} + ${y}*?\n\nScrivi solo il numero. Hai *5 minuti* e *3 tentativi*: se scade il tempo o li sbagli tutti, esci e puoi rientrare col link.`, { menziona: [i] })
+          const x = tra(2, 9), y = tra(1, 9), r = String(x + y); c.attesa[i] = { r, t: Date.now(), x, y, fine: Date.now() + TEMPO_VERIFICA, tentativi: 0 }; bot.db.tocca('chat', id)
+          await bot.manda(id, `👋 Ciao ${tag(i)}! Prima di scrivere dimostra che sei una persona:\n\n🧮 Quanto fa *${x} + ${y}*?\n\nScrivi solo il numero. Hai *${TEMPO_VERIFICA / 36e5} ore* e *3 tentativi*: se scade il tempo o li sbagli tutti, esci e puoi rientrare col link.`, { menziona: [i] })
         } else await bot.emetti('entrato', id, i)
       }
     }
@@ -245,6 +247,8 @@ export default bot => {
     const ora = Date.now(), { ora: hm } = bot.oraLocale()
     for (const [id, c] of bot.db.tutti('chat')) {
       if (!bot.gruppi.has(id) || c.spento) continue
+      /* un promemoria solo, dopo un'ora e mai di notte */
+      const h = bot.oraLocale().h; if (h >= 9 && h < 23) for (const [i, a] of Object.entries(c.attesa || {})) if (a.x && !a.ricordato && ora - a.t > 36e5 && a.fine - ora > 18e5 && bot.parte(id, i)) { a.ricordato = 1; bot.db.tocca('chat', id); await bot.manda(id, `👋 ${tag(i)}, per scrivere qui manca solo una cosa: quanto fa *${a.x} + ${a.y}*?\nScrivi solo il numero. Hai ancora *${durata(a.fine - ora)}*.`, { menziona: [i] }) }
       for (const [i, a] of Object.entries(c.attesa || {})) if (a.fine < ora) { delete c.attesa[i]; bot.db.tocca('chat', id); if (bot.parte(id, i) && bot.ioAdmin(id)) { await bot.azione(id, i, 'remove', 'non ha risposto al controllo d’ingresso').catch(() => { }); bot.registraAdmin(id, 'bot', i, 'kick', 'verifica d’ingresso scaduta senza risposta'); await bot.manda(id, `🚪 ${tag(i)} rimosso: verifica d’ingresso scaduta senza risposta. Può rientrare col link e riprovare.`, { menziona: [i] }) } }
       for (const [i, f] of Object.entries(c.muti || {})) if (f < ora) { delete c.muti[i]; bot.db.tocca('chat', id) }
       for (const [i, f] of Object.entries(c.tempadmin || {})) if (f < ora) { delete c.tempadmin[i]; bot.db.tocca('chat', id); if (bot.isAdmin(id, i)) { await bot.azione(id, i, 'demote', 'admin a tempo scaduto').catch(() => { }); bot.registraAdmin(id, 'bot', i, 'demote', 'admin a tempo scaduto'); await bot.manda(id, `⌛ ${tag(i)} non è più admin: tempo scaduto.`, { menziona: [i] }) } }

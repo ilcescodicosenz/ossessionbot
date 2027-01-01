@@ -69,7 +69,7 @@ Niente anti-porno/gore in questa versione, per scelta del proprietario.
 ## Novità 7.13.0
 
 - Protezioni più precise: `.protezioni` mostra i link vietati per piattaforma (Instagram, Telegram, TikTok, WhatsApp, YouTube, Facebook, X, Discord, Twitch). Esempio: `.attiva antiinstagram` oppure `.disattiva antiinstagram`. Il link del proprio gruppo resta sempre permesso.
-- `anticall` rifiuta le chiamate private al numero del bot; l'antiflood distingue messaggi e comandi. Il captcha dei nuovi membri chiede solo un numero, con 5 minuti e 3 tentativi.
+- `anticall` rifiuta le chiamate private al numero del bot; l'antiflood distingue messaggi e comandi. Il captcha dei nuovi membri chiede solo un numero, con 12 ore e 3 tentativi.
 - `.logadmin` mostra le ultime azioni admin con motivo, senza numeri di telefono. Chi prende warn, silenzio, rimozione o ban può scrivere `.contesta motivo`; gli admin decidono con `.contesta accetta` o `.contesta respingi`.
 - Anti-porno/gore sulle foto: è spento e non si può accendere finché non viene collegato un vero servizio di controllo immagini. Senza quel servizio il bot lo dice chiaramente e suggerisce `antifoto`/`antiadulti`; non finge di controllare le foto da solo.
 - Se sbagli un comando, il bot propone “Forse intendevi…?” senza eseguirlo da solo. Esempio: `.bancaa` propone `.banca`.

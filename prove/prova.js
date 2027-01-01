@@ -2424,6 +2424,16 @@ await T('IA più umana e protezioni chiare', async () => {
     ha(await di(11, '.whitelist ' + tag(12)[0], tag(12)[1]), /esente da link, canali e troppi tag[\s\S]*altre protezioni/); ha(await di(11, '.whitelist ' + tag(12)[0], tag(12)[1]), /Non è più esente/)
   } finally { Object.assign(c.on, on); c.punizione = pu; w.warn = warn; c.esenti = esenti; delete c.muti[LID(13)]; bot.raffica.clear() }
 })
+await T('verifica d’ingresso: tempo largo e un promemoria solo', async () => {
+  const c = bot.chat(G), on = { ...c.on }, ora = bot.oraLocale, vero = Date.now, i = LID(18), g = bot.gruppi.get(G), pp = g.participants, tx = () => out.map(o => o.text || '').join('\n'), io = bot.ioAdmin
+  g.participants = [...pp.filter(x => bot.id(x.id) !== i), { id: i, phoneNumber: PN(18) }]; bot.ioAdmin = () => true; c.on.captcha = true; const h = n => { const l = ora.call(bot); bot.oraLocale = () => ({ ...l, h: n, min: 0 }) }
+  try {
+    out.length = 0; await bot.emetti('membri', { id: G, author: i, participants: [{ id: i, phoneNumber: PN(18) }], action: 'add' }); ha(tx(), /12 ore/); assert(c.attesa[i].fine > Date.now() + 11 * 36e5)
+    h(3); Date.now = () => vero() + 2 * 36e5; out.length = 0; await bot.battito(); assert(!/manca solo una cosa/.test(tx())); assert(c.attesa[i])
+    h(12); await bot.battito(); ha(tx(), /manca solo una cosa/); out.length = 0; await bot.battito(); assert(!/manca solo una cosa/.test(tx()))
+    Date.now = () => vero() + 13 * 36e5; await bot.battito(); assert(!c.attesa[i]); ha(tx(), /scaduta/)
+  } finally { Date.now = vero; bot.oraLocale = ora; bot.ioAdmin = io; delete c.attesa[i]; g.participants = pp; c.on = on }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
@@ -2497,7 +2507,7 @@ await T('7.13.2 raid link: Instagram si può mandare, altri link no, captcha, ni
     r = await di(14, 'vinci qui bit.ly/virus123'); ha(r, /CANCELLA[\s\S]*link accorciato sospetto[\s\S]*Link spam fermato/); assert.deepEqual(az, [['remove', LID(14)]], 'link accorciato chiaro da nuovo membro: rimozione')
     const p17 = { id: LID(17), phoneNumber: '15550001117@s.whatsapp.net' }, p18 = { id: LID(18), phoneNumber: PN(18) }
     bot.collega(p17.id, p17.phoneNumber); bot.collega(p18.id, p18.phoneNumber); bot.gruppi.get(G).participants.push({ ...p17, admin: null }, { ...p18, admin: null })
-    out.length = 0; await bot.emetti('membri', { id: G, author: LID(17), participants: [p17], action: 'add' }); ha(out.map(o => o.text || '').join('\n'), /Quanto fa[\s\S]*5 minuti[\s\S]*3 tentativi/); assert(c.attesa[LID(17)], 'captcha per chi entra dal link, anche +1')
+    out.length = 0; await bot.emetti('membri', { id: G, author: LID(17), participants: [p17], action: 'add' }); ha(out.map(o => o.text || '').join('\n'), /Quanto fa[\s\S]*12 ore[\s\S]*3 tentativi/); assert(c.attesa[LID(17)], 'captcha per chi entra dal link, anche +1')
     out.length = 0; await bot.emetti('membri', { id: G, author: LID(11), participants: [p18], action: 'add' }); assert(!c.attesa[LID(18)], 'aggiunto da admin esente captcha')
   } finally {
     Object.assign(c.on, on0); c.punizione = pu0; c.esenti = es0; c.registro = reg0; if (blind0) c.blindato = blind0; else delete c.blindato

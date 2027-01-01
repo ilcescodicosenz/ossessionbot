@@ -116,7 +116,7 @@ NOVITA' 7.13.0
   Il link del proprio gruppo resta sempre permesso.
 - anticall rifiuta le chiamate private al numero del bot. L'antiflood
   distingue messaggi e comandi. Il captcha dei nuovi membri chiede solo un
-  numero, con 5 minuti e 3 tentativi.
+  numero, con 12 ore e 3 tentativi.
 - .logadmin mostra le ultime azioni admin con motivo, senza numeri di
   telefono. Chi prende warn, silenzio, rimozione o ban puo' scrivere
   .contesta motivo; gli admin decidono con .contesta accetta/respingi.
