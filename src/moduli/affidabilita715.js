@@ -173,7 +173,7 @@ export const TIPI_BACKUP715 = [
   'parolagiorno', 'mercato', 'legame', 'indole', 'gruppisett', 'fondo', 'faro',
   'fanta714', 'falo', 'derby', 'cuore', 'coppie', 'comune', 'clima', 'capsula',
   'calcio', 'bingo', 'anima', 'verbali', 'usati', 'sogno', 'sfocato', 'cestino714',
-  'muto_anonimo', 'no_buio', 'raid715', 'mercato715', 'personaggi715', 'torneo715',
+  'muto_anonimo', 'no_buio', 'raid715', 'mercato715', 'personaggi715', 'torneo715', 'missioni716', 'eventi716', 'baratti716',
 ]
 const TIPI_SET715 = new Set(TIPI_BACKUP715)
 const CHIAVI_VIETATE715 = new Set(['__proto__', 'constructor', 'prototype'])

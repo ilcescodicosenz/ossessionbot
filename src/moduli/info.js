@@ -23,7 +23,7 @@ const nomi = t => new Set(t.split(' '))
 const c1 = (...k) => c => k.includes(c.cat), MENU = `
 giocare|🧩|QUIZ|menuquiz|domande veloci|domande|quiz matematica quizcalcio centopersone patente proverbio stima verifica intruso capitali chimica indovinapartite derby eliminazione chilhadetto scalata
 giocare|🔎|INDOVINA|menuindovina|film, canzoni|indovina indovinelli|indovinacanzone emojifilm indovinafilm calciatore sfocato vocemisteriosa indovinello rebus leggimente chisono luogo bandiera numero
-giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola paroladelgiorno lettereatempo catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
+giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola paroladelgiorno lettereatempo cruciverba scarabeo catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
 giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova serpente cassaforte 2048 mine labirinto memory floodcolori
 giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola tombolabot setteemezzo briscola altobasso scopa rubamazzo uno scf mercante seiprende congiura
 giocare|♟️|TAVOLO|menutavolo|scacchi, dama|tavolo scacchi dama|tris forza4 navale dama scacchi othello blocchi domino serpenti dadizombie
@@ -50,22 +50,22 @@ ridere|🍕|DA OFFRIRE|menuoffri|pizza, bibite|offrire mangiare|bibita energy ke
 ridere|🚨|MULTE E TRIBUNALE|menumulte|multe, processi|multe tribunale|multa multe pagamulta ricorso giuria pagella processo minaccia
 ridere|📊|QUANTO SEI…|menuquanto|percentuali|percentuali|
 ridere|📏|MISURE E CLASSIFICHE BUFFE|menumisura|aura, sfiga|misure|capocchia capocchie amore odio quanto altezza eta aura cornuto infame sfigato sottone cringe figo tossico permaloso logorroico intelligenza simpatia falso personalita identita nomeninja chiepiu topgay topbelli topsexy toppigri topgeni
-ridere|🔞|PER MAGGIORENNI|menuvietati|solo adulti|adulti hot|menu18 hot hotconsenso pene tette culo figa ditalino sega pompino lecca scopahot threesome classificahot complimentohot domandahot votobacio rimorchiohot sfidasguardo
+ridere|🔞|PER MAGGIORENNI|menuvietati|solo adulti|adulti hot|menu18 hotconsenso pene tette culo figa ditalino sega pompino lecca scopahot threesome classificahot complimentohot domandahot votobacio rimorchiohot sfidasguardo
 racconta|📰|GIORNALE DEL GRUPPO|menustorie|notizie, film|giornale racconti|giornale notiziario rivista palinsesto puntata telecronaca trailer filmsettimana incopertina storia citta
-racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula ricordigruppo anniversari frasi incornicia censimento parallelo indole fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
+racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula ricordo anniversari frasi incornicia censimento parallelo indole fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
 racconta|📈|BORSA E PRONOSTICI|menuborsa|azioni, fanta|borsa pronostici fanta|borsa azioni pronostico punto esito fanta
 racconta|🏆|CLASSIFICHE|menuclassifiche|podio|podio||classifiche
 persone|💍|COPPIE E FAMIGLIA|menucoppie|nozze, adozioni|amore relazioni matrimonio||relazioni
 persone|🏰|CLAN|menuclan|guerre tra clan|clan|clan guerraclan esciclan classificaclan raidboss torneogruppi
 persone|🪪|PROFILO|menuprofilo|la tua scheda|profilo scheda|iosono cancellascheda bioscheda profilo modifica setig settiktok ig like visite umore miotitolo
-persone|🤝|AMICIZIE|menuamici|trova e conosci|amici amicizie|trova affini cotta confessa conosci legame legami fiamme galassia portaamico miporta ambasciatori coinvolgi missionegruppo
-persone|🚗|USCITE|menuuscite|uscire insieme|uscire eventi|uscita uscite vengo nonvengo annullauscita usciamo sabato eventowa passaggio sonodi atlante regioni cero
+persone|🤝|AMICIZIE|menuamici|trova e conosci|amici amicizie|trova affini cotta confessa conosci legame legami fiamme galassia portaamico miporta ambasciatori coinvolgi missionegruppo missionicoop reputazione
+persone|🚗|USCITE|menuuscite|uscire insieme|uscire eventi|uscita uscite vengo nonvengo annullauscita usciamo sabato eventowa presenzeevento cisono forsevento noncisono passaggio sonodi atlante regioni cero
 persone|📌|BACHECA E SONDAGGI|menubacheca|vendo, compro|bacheca annunci||community
 persone|🗳️|ELEZIONI|menuelezioni|sindaco|elezioni sindaco|elezioni candidami sindaco legge sfiducia re
 persone|⏰|PROMEMORIA|menupromemoria|timer|promemoria compleanni|promemoria mieipromemoria countdown compleanno compleanni auguri afk timer pomodoro turni
 gemme|💎|LAVORO E NEGOZIO|menusoldi|lavoro, negozio|gemme lavoro negozio||soldi
 gemme|🎁|PREMI|menupremi|ogni giorno|premi missioni|paghetta oraria settimanale mensile annuale regalounico premio missioni obiettivi ruota
-gemme|🏦|BANCA|menubanca|il tuo conto|banca conto|banca pinbanca conferma deposita preleva autodeposito estratto iban vincolo salvadanaio miglioraconto fondo prestito ripaga
+gemme|🏦|BANCA|menubanca|il tuo conto|banca conto|banca pinbanca conferma baratto deposita preleva autodeposito estratto iban vincolo salvadanaio miglioraconto fondo prestito ripaga
 gemme|💸|TRA DI VOI|menuprestiti|regali|prestiti regali|bonifico regala busta presta salda debiti condona sollecita cercoprestito affidabilita
 gemme|🦹|FURTI E GALERA|menufurti|ruba e scappa|rubare furti|crimine ruba scassina colpo arresta cauzione antifurto taglia cattura
 gemme|🚜|CUCINA E FATTORIA|menufattoria|ricette|cucina orto animali ricette|cucina dispensa faispesa ricettario fattoria orto raccogli annaffia pentolone
@@ -78,23 +78,23 @@ creare|🤡|FOTO PER RIDERE|menufotoscherzi|buffe|foto scherzi|allargata arcobal
 creare|📹|VIDEO|menuvideo|muto, leggero|video|boomerang comprimi mutovideo videomuto videotondo togif
 creare|🎙️|VOCALI|menuvoce|cambia la voce|audio vocali|voce
 creare|🎵|MUSICA|menumusica|canzoni|canzoni|radio brani testo|musica
-utili|🧰|CERCARE E SAPERE|menuutili|wiki, notizie|utilita strumenti cercare||utilita
+utili|🧰|CERCARE E SAPERE|menuutili|wiki, notizie|utilita strumenti cercare|anime manga podcast|utilita
 utili|🌤️|TEMPO E DATE|menutempo|meteo, feste|meteo date feste|meteo orario oranelmondo calendario festivita giornonascita faselunare tramonto
 utili|➗|CONTI|menuconti|sconti, cambi|conti calcoli|calcola tabelline converti cambio sconto romano calorie quotazioni
 utili|⚽|CALCIO E MOTORI|menucalcio|risultati veri|calcio partite motori|partite classificacalcio f1 bravicalcio giochigratis
 utili|🔗|LINK, QR E CODICI|menulink|qr, link, pdf|link qr|accorcia espandi controllalink screenshot qr leggiqr hash codiceabarre pdf pic password dispositivo morse braille binario codifica cifra decifra leet contaparole
 gestione|👥|GRUPPO|menugruppo|regole, link|regole||gruppo
 gestione|🧾|LISTE E CASSA|menuliste|conti in comune|liste cassa|cassa conti lista nota appello partecipoalregalo estrai squadre
-gestione|🤖|IL BOT|menubot|aiuto, novità|bot aiuto|menu aiuto cerca percorso piuusati sorprendimi novita nontaggarmi errore idea miglioralo giochi lingue ping funzionitotali supporto ticket id sfide crediti cosavede vogliobot
+gestione|🤖|IL BOT|menubot|aiuto, novità|bot aiuto|menu aiuto cerca checomando percorso piuusati sorprendimi novita nontaggarmi errore idea miglioralo giochi lingue ping funzionitotali supporto ticket id sfide crediti cosavede vogliobot
 gestione|🛡️|PERSONE DEL GRUPPO|menuadmin|kick, warn, muto|menuadm admin gestire||admin|vip
 gestione|📣|MESSAGGI E TAG|menutag|tag a tutti|tag messaggi|tagall hidetag elimina clear fissa defissa programma impara filtro cronologia giveaway autoreazioni stickercomando statogruppo nonadmin||vip
 gestione|⚙️|IMPOSTAZIONI|menuimpostazioni|regole|impostazioni configurare|aperto chiuso notte slowmode congela scongela nuovolink nomegruppo fotogruppo ripristinafoto setregole setbenvenuto setaddio provabenvenuto provaaddio richieste accettane effimeri bloccainfo cittagruppo configura regoleadmin sempreaperto spengo riapro||vip
-gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida logadmin reportsettimana bloccacomando sbloccacomando animatore radiosera programmagioco nientegiochi cancellabot azzeracoppie ragazzi squadra limitacomandi permesso permessi ignora ignorati ospita||vip
+gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida primipassi logadmin reportsettimana bloccacomando sbloccacomando animatore radiosera programmagioco nientegiochi cancellabot azzeracoppie ragazzi squadra limitacomandi permesso permessi ignora ignorati ospita||vip
 gestione|🔐|PROTEZIONI|menuprotezioni|antilink|antilink sicurezza||protezioni|vip
 tuoi|👑|IMPOSTAZIONI TUE|menuowner|solo tuoi|proprietario||proprietario|owner
 tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno community approva scarta puliscicommunity||owner
 tuoi|🃏|TRUCCHI E GEMME|menutrucchi|gemme|trucchi|infinito vinco dritte trucchi dimmitutto addmoney togligemme credito autoadmin||owner
-tuoi|🔄|ACCENDERE E AGGIORNARE|menuaggiorna|riavvio|aggiornare riavviare|aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda diagnosi errori connessione chiaveia statoia||owner
+tuoi|🔄|ACCENDERE E AGGIORNARE|menuaggiorna|riavvio|aggiornare riavviare|aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda salutebot diagnosi errori connessione chiaveia statoia||owner
 tuoi|👁️|SAPERE TUTTO|menusapere|gruppi, diario|sapere gruppi|dashboard gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni fatto scartala richiestebot avvisami storie movimenti lascia entra||owner`.trim().split('\n').map(r => { const [fam, e, t, cmd, breve, altri, l, cat, vede] = r.split('|'); return { fam, e, t, cmd, breve, altri: altri || '', l: nomi(l || ''), cat: cat ? c1(...cat.split(' ')) : null, vede: vede || '' } })
 const SCRITTO = new Map(MENU.flatMap(x => [...x.l].filter(Boolean).map(n => [n, x.cmd])))
 /** in che menu sta un comando: prima quello dove è scritto, poi quello della sua categoria */

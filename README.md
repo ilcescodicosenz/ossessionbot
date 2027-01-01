@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.15.0** (branch `v3`).
+Versione attuale: **7.16.0** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -31,6 +31,19 @@ In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.16.0
+
+- **Ricerca comandi intelligente:** `.checomando voglio fare un sondaggio` capisce la frase libera e propone i comandi giusti, senza eseguirli da solo. `.cerca foto` resta la ricerca breve già presente.
+- **Primi passi gruppo nuovo:** un admin scrive `.primipassi` e vede una guida con bot admin, protezioni forti, regole, benvenuto, presentazione/sponsor e comandi +18 da decidere. Niente approvazione nuovi membri e niente quarantena imposte; Instagram permesso, altri link bloccati con `.proteggi`.
+- **Reputazione positiva:** `.reputazione grazie @persona` una volta al giorno, `.reputazione @persona`, `.reputazione classifica`. Solo punti positivi, niente voti negativi o diffamazione.
+- **Missioni cooperative:** `.missionicoop` e `.missionicoop fatto`: se partecipate in tanti durante il giorno, premio per tutti una volta. Integra `.missionegruppo`, non la sostituisce.
+- **Eventi con presenze:** `.presenzeevento crea Pizzata | sabato 21:00 | piazza`, poi `.cisono`, `.forsevento`, `.noncisono`, `.presenzeevento lista`. Integra `.uscita`/`.evento` e `.appello`, che restano.
+- **Baratto sicuro:** `.baratto offri @persona 100 50 | mio oggetto | suo oggetto`, `.baratto accetta N`, `.baratto conferma N`, `.baratto annulla N`. Le gemme stanno in deposito e si scambiano solo con doppia conferma; il bot garantisce le gemme, gli oggetti sono dichiarati dalle persone. `.mercatoserio` resta per carte e proprietà.
+- **Parole:** `.cruciverba` mini cruciverba italiano di gruppo con definizioni, indizi e premi; `.scarabeo` lettere date, parole italiane del dizionario del gioco, punti per lettera e bonus lunghezza.
+- **Anime, manga, podcast:** `.anime`, `.manga`, `.podcast` danno consigli e schede locali oneste. Niente download, niente link pirata e niente trame inventate se il titolo non è nel catalogo locale.
+- **Salute bot:** `.salutebot` per il proprietario riassume moduli rotti, errori, coda, IA, comandi lenti e consigli, integrando `.collauda`, `.velocita` e `.modulistato` senza mostrare segreti.
+- **Base 7.15.5 mantenuta:** verifica di chi entra spenta in tutti i gruppi (chi entra viene salutato e può scrivere subito; un admin può riaccenderla con `.attiva captcha`, 12 ore e 3 tentativi), `.togligemme @persona 500` del proprietario anche dalla banca e `.ping` che misura davvero andata e ritorno fino a WhatsApp.
 
 ## Novità 7.15.0
 
@@ -112,7 +125,7 @@ Controlla ogni notte questo ramo: qualsiasi modifica al codice viene provata e i
 - Musica: `.play artista titolo` oppure `.play link Spotify` è il comando unico: cerca il brano anche su Spotify, manda la card con link Spotify e YouTube e invia l'audio intero quando una fonte (YouTube, SoundCloud, archivio libero o API) lo restituisce. Spotify riconosce brano, artista e durata; l'audio intero non arriva da Spotify, che non lo fornisce via API. `.sp` e `.playsp` restano come alias che partono da Spotify. `.play` non invia anteprime da 30 secondi: controlla la durata attesa di Spotify/YouTube e quella dell'audio trovato, scarta gli audio troppo corti e prova la fonte successiva; se nessuna fonte dà l'audio intero, lo dice e lascia i link Spotify/YouTube. `.playlibera artista titolo` invia il brano intero solo se trova un MP3 con licenza Creative Commons BY, BY-SA o CC0. `.anteprima artista titolo` invia l'estratto breve ufficiale solo su richiesta. In gruppo: `.richiedibrano`, `.coda`, `.prossimabrano`, `.branoattuale`, `.votabrano 1-5`. Le conversioni audio non tagliano il contenuto in base alla durata; restano i limiti pratici di dimensione e invio di WhatsApp.
 - Canzoni tue: pannello, scheda **Musica**. Arrivano intere con `.play`.
 - Prove: `npm test`
-- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.15.0 "cosa cambia"` e carica anche `versione.json`.
+- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.16.0 "cosa cambia"` e carica anche `versione.json`.
 
 ## Attenzione
 

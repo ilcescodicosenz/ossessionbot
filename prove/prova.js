@@ -2680,6 +2680,49 @@ await T('novità 7.15: affidabilità, raid, proprietà, collezione, mercato, flo
 })
 
 
+await T('novità 7.16: ricerca, primi passi, reputazione, coop, presenze, baratto, parole, cataloghi, salute', async () => {
+  const N716 = await import('../src/moduli/novita716.js')
+  assert(N716.cercaComandi716([...bot.comandi.values()], 'voglio fare un sondaggio').some(c => /sondaggio/.test(c.nome)))
+  assert.equal(N716.livelloReputazione716(0).includes('appena'), true)
+  assert.equal(N716.parolaValida716('casa', 'CASAXYZ').ok, true)
+  assert.equal(N716.parolaValida716('casa', 'XYZ').ok, false)
+  assert.equal(N716.mascheraCruciverba716('SOLE', 1), 'S ▢ ▢ ▢')
+  ha(await di(12, '.checomando voglio fare un sondaggio'), /sondaggio/i)
+  ha(await di(12, '.checomando mandare una canzone'), /play|musica|canzone/i)
+  ha(await di(11, '.primipassi'), /PRIMI PASSI|Protezioni|Instagram/i)
+  ha(await di(11, '.primipassi fatto sponsor'), /Segnato|sponsor/i)
+  ha(await di(12, '.reputazione grazie ' + tag(13)[0], { tag: [LID(13)] }), /ringrazia|reputazione/i)
+  ha(await di(12, '.reputazione grazie ' + tag(13)[0], { tag: [LID(13)] }), /già ringraziato/i)
+  ha(await di(12, '.reputazione classifica'), /REPUTAZIONE|punti/i)
+  ha(await di(12, '.missionicoop fatto'), /MISSIONE COOPERATIVA|Progresso|COMPLETATA/i)
+  ha(await di(12, '.presenzeevento crea Pizzata prova | sabato 21:00 | piazza'), /EVENTO|Pizzata prova|Ci sono/i)
+  ha(await di(13, '.cisono'), /Segnato|Ci sono \(1\)/i)
+  ha(await di(14, '.forsevento'), /Segnato|Forse \(1\)/i)
+  ha(await di(15, '.noncisono'), /Segnato|Non ci sono \(1\)/i)
+  const u12 = bot.utente(LID(12)), u13 = bot.utente(LID(13)), s12 = u12.soldi, s13 = u13.soldi
+  try {
+    u12.soldi = 1000; u13.soldi = 1000
+    const proposta = await di(12, '.baratto offri ' + tag(13)[0] + ' 100 50 | carta mia | carta sua', { tag: [LID(13)] })
+    ha(proposta, /BARATTO|deposito/i)
+    const n = Number(proposta.match(/BARATTO (\d+)/)?.[1]); assert(n > 0)
+    const dopoProposta = u12.soldi
+    ha(await di(13, '.baratto accetta ' + n), /accettata|conferma/i)
+    const dopoAccetta = u13.soldi
+    ha(await di(12, '.baratto conferma ' + n), /Manca la conferma|Conferme/i)
+    ha(await di(13, '.baratto conferma ' + n), /chiuso|scambiate/i)
+    assert(u12.soldi >= dopoProposta + 50); assert(u13.soldi >= dopoAccetta + 100)
+  } finally { u12.soldi = s12; u13.soldi = s13 }
+  ha(await di(12, '.cruciverba nuovo'), /CRUCIVERBA|definizione|lettere/i)
+  ha(await di(12, '.cruciverba indizio'), /Indizio/i)
+  ha(await di(12, '.cruciverba resa'), /Soluzioni/i)
+  ha(await di(12, '.scarabeo nuovo'), /SCARABEO|Lettere/i)
+  ha(await di(12, '.scarabeo resa'), /chiuso|giocate/i)
+  ha(await di(12, '.anime consiglio'), /ANIME|consigli|niente download/i)
+  ha(await di(12, '.manga titoloinventato716'), /Non ho una scheda|non invento/i)
+  ha(await di(12, '.podcast consiglio'), /PODCAST|consigli|niente download/i)
+  ha(await di(10, '.salutebot', { dm: 1 }), /SALUTE DEL BOT|Moduli rotti|collauda/i)
+})
+
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }

@@ -1,4 +1,4 @@
-OSSESSION BOT 7.15.0
+OSSESSION BOT 7.16.0
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,29 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.16.0
+- .checomando voglio fare un sondaggio: capisce la frase e propone
+  i comandi giusti, senza eseguirli da solo. .cerca resta.
+- .primipassi: guida admin per gruppi nuovi (bot admin, protezioni,
+  regole, benvenuto, sponsor, +18 da decidere). Niente approvazione
+  nuovi membri e niente quarantena imposte.
+- .reputazione grazie @persona / classifica: solo punti positivi.
+- .missionicoop: partecipate in tanti, premio per tutti una volta.
+  Integra .missionegruppo.
+- .presenzeevento crea Pizzata | sabato 21:00 | piazza, poi
+  .cisono, .forsevento, .noncisono. Integra .uscita e .appello.
+- .baratto offri @persona 100 50 | mio | suo: gemme in deposito,
+  scambio solo con doppia conferma. Oggetti dichiarati dalle persone.
+- .cruciverba e .scarabeo: giochi di parole italiani di gruppo.
+- .anime, .manga, .podcast: consigli e info oneste, niente download
+  e niente link pirata.
+- .salutebot: salute del bot per il proprietario, senza segreti.
+  Integra .collauda, .velocita e .modulistato.
+- Base 7.15.5 mantenuta: verifica di chi entra spenta in tutti i
+  gruppi, chi entra puo' scrivere subito (.attiva captcha per
+  riaccenderla, 12 ore e 3 tentativi); .togligemme del proprietario
+  anche dalla banca; .ping misura andata e ritorno fino a WhatsApp.
 
 NOVITA' 7.15.0
 Niente anti-porno/gore in questa versione, per scelta del proprietario.
