@@ -8,10 +8,10 @@ import { cerca, pronto } from '../ffmpeg.js'
 let sharp, registra = () => { }
 const S = async () => { try { return sharp ??= (await import('sharp')).default } catch { stop('🧩 Manca il componente per le immagini. Riavvia il bot con il file di avvio.') } }
 /** ffmpeg con limiti di tempo e senza passare da una shell */
-async function ffmpeg(dati, args, est, ingresso = 'dat') {
+async function ffmpeg(dati, args, est, ingresso = 'dat', altri = []) {
   let FF; try { FF = await pronto(t => registra(t)) } catch (e) { registra('video: ' + e.message); stop('🎬 Mi manca il programma per lavorare video e audio e non riesco a scaricarlo. Il proprietario controlli internet e riprovi tra due minuti.') }
   const dir = await mkdtemp(join(tmpdir(), 'oss-')), a = join(dir, 'in.' + ingresso), b = join(dir, 'out.' + est)
-  try { await writeFile(a, dati); await new Promise((ok, ko) => { const p = spawn(FF, ['-hide_banner', '-loglevel', 'error', '-y', '-i', a, ...args, b], { windowsHide: true }), t = setTimeout(() => p.kill('SIGKILL'), 60000); let e = ''; p.stderr.on('data', x => { e = (e + x).slice(-300) }); p.on('error', () => { clearTimeout(t); ko(Error('ffmpeg non disponibile')) }); p.on('close', c => { clearTimeout(t); c === 0 ? ok() : ko(Error('ffmpeg: ' + e)) }) }); return await readFile(b) } finally { await rm(dir, { recursive: true, force: true }) }
+  try { await writeFile(a, dati); const piu = []; for (const [i, [d, e]] of altri.entries()) { const f = join(dir, `in${i + 1}.${e}`); await writeFile(f, d); piu.push('-i', f) } await new Promise((ok, ko) => { const p = spawn(FF, ['-hide_banner', '-loglevel', 'error', '-y', '-i', a, ...piu, ...args, b], { windowsHide: true }), t = setTimeout(() => p.kill('SIGKILL'), 60000); let e = ''; p.stderr.on('data', x => { e = (e + x).slice(-300) }); p.on('error', () => { clearTimeout(t); ko(Error('ffmpeg non disponibile')) }); p.on('close', c => { clearTimeout(t); c === 0 ? ok() : ko(Error('ffmpeg: ' + e)) }) }); return await readFile(b) } finally { await rm(dir, { recursive: true, force: true }) }
 }
 /** scrive nome del pacchetto e autore dentro lo sticker (formato WebP, sezione EXIF) */
 export function firma(webp, pacchetto, autore) {

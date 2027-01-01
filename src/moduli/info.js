@@ -75,7 +75,7 @@ creare|✨|STICKER|menusticker|crea sticker|adesivi||sticker
 creare|✍️|SCRITTE|menuscritte|la tua frase|scritte testo|saggio post timbro effetto quaderno titolofoto ttp attp brat cita luminoso scorrevole stile simboli spoiler puntini
 creare|🖼️|EFFETTI FOTO|menufoto|cambia la foto|effetti immagini||effetti
 creare|🤡|FOTO PER RIDERE|menufotoscherzi|buffe|foto scherzi|allargata arcobaleno bocciato promosso brucia carcere cartellone cellulare cuoricini eliminato ricercato tesserainnamorato tifoso vetrorotto meme mischia iocuore
-creare|📹|VIDEO|menuvideo|muto, leggero|video|boomerang comprimi mutovideo videomuto videotondo togif
+creare|📹|VIDEO|menuvideo|muto, leggero|video|boomerang colonnasonora titolovideo comprimi mutovideo videomuto videotondo togif
 creare|🎙️|VOCALI|menuvoce|cambia la voce|audio vocali|voce
 creare|🎵|MUSICA|menumusica|canzoni|canzoni|radio brani testo|musica
 utili|🧰|CERCARE E SAPERE|menuutili|wiki, notizie|utilita strumenti cercare|anime manga podcast|utilita
@@ -84,7 +84,7 @@ utili|➗|CONTI|menuconti|sconti, cambi|conti calcoli|calcola tabelline converti
 utili|⚽|CALCIO E MOTORI|menucalcio|risultati veri|calcio partite motori|partite classificacalcio f1 bravicalcio giochigratis
 utili|🔗|LINK, QR E CODICI|menulink|qr, link, pdf|link qr|accorcia espandi controllalink screenshot qr leggiqr hash codiceabarre pdf pic password dispositivo morse braille binario codifica cifra decifra leet contaparole
 gestione|👥|GRUPPO|menugruppo|regole, link|regole||gruppo
-gestione|🧾|LISTE E CASSA|menuliste|conti in comune|liste cassa|cassa conti lista nota appello partecipoalregalo estrai squadre
+gestione|🧾|LISTE E CASSA|menuliste|conti in comune|liste cassa|cassa conti lista nota appunti appello partecipoalregalo estrai squadre
 gestione|🤖|IL BOT|menubot|aiuto, novità|bot aiuto|menu aiuto cerca checomando percorso piuusati sorprendimi novita nontaggarmi errore idea miglioralo giochi lingue ping funzionitotali supporto ticket id sfide crediti cosavede vogliobot
 gestione|🛡️|PERSONE DEL GRUPPO|menuadmin|kick, warn, muto|menuadm admin gestire||admin|vip
 gestione|📣|MESSAGGI E TAG|menutag|tag a tutti|tag messaggi|tagall hidetag elimina clear fissa defissa programma impara filtro cronologia giveaway autoreazioni stickercomando statogruppo nonadmin||vip
@@ -92,7 +92,8 @@ gestione|⚙️|IMPOSTAZIONI|menuimpostazioni|regole|impostazioni configurare|ap
 gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida primipassi logadmin reportsettimana bloccacomando sbloccacomando animatore radiosera programmagioco nientegiochi cancellabot azzeracoppie ragazzi squadra limitacomandi permesso permessi ignora ignorati ospita||vip
 gestione|🔐|PROTEZIONI|menuprotezioni|antilink|antilink sicurezza||protezioni|vip
 tuoi|👑|IMPOSTAZIONI TUE|menuowner|solo tuoi|proprietario||proprietario|owner
-tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno community approva scarta puliscicommunity||owner
+tuoi|🔐|PROPRIETARI E NUMERI|menusicurezza|chi comanda|proprietari blocchi|addowner delowner cambiaproprietario controllanumero soloio blocca sblocca banuser unbanuser banlist bloccabuio backupcifrato ripristinacifrato diritti||owner
+tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno ordinealle community approva scarta puliscicommunity||owner
 tuoi|🃏|TRUCCHI E GEMME|menutrucchi|gemme|trucchi|infinito vinco dritte trucchi dimmitutto addmoney togligemme credito autoadmin||owner
 tuoi|🔄|ACCENDERE E AGGIORNARE|menuaggiorna|riavvio|aggiornare riavviare|aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda salutebot diagnosi errori connessione chiaveia statoia||owner
 tuoi|👁️|SAPERE TUTTO|menusapere|gruppi, diario|sapere gruppi|dashboard gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni fatto scartala richiestebot avvisami storie movimenti lascia entra||owner`.trim().split('\n').map(r => { const [fam, e, t, cmd, breve, altri, l, cat, vede] = r.split('|'); return { fam, e, t, cmd, breve, altri: altri || '', l: nomi(l || ''), cat: cat ? c1(...cat.split(' ')) : null, vede: vede || '' } })
