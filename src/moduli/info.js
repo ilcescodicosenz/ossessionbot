@@ -28,11 +28,11 @@ giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quind
 giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola tombolabot setteemezzo briscola altobasso scopa rubamazzo uno scf mercante seiprende congiura
 giocare|♟️|TAVOLO|menutavolo|scacchi, dama|tavolo scacchi dama|tris forza4 navale dama scacchi othello blocchi domino serpenti dadizombie
 giocare|👻|HORROR|menuhorror|case stregate|paura horror|villa thriller nascondino spirito ombra infezione disinnesco fuga saga avventura
-giocare|🕵️|MISTERI|menumisteri|spie, lupi|misteri lupo spie|spia delitto indagine talpa lupus lupo tamburo rouletteban sequestro
+giocare|🕵️|MISTERI|menumisteri|spie, lupi|misteri lupo spie|spia delitto indagine talpa lupus lupo lupusextra tamburo rouletteban sequestro
 giocare|🏎️|CORSE|menucorse|gare in pista|macchine corse gare|garage granpremio autoscontri campionato officina palio cascata squalo razzo
 giocare|⚽|SPORT|menusport|rigori, basket|sport|rigore basket freccette bowling garapesca pallate fune staffetta
 giocare|🏁|SFIDE VELOCI|menugare|riflessi e duelli|riflessi sfide|duello bomba trappola ultimo pacchi fazioni minoranza ruotamatta arena tastiera sequenza riflessi cronometro fuochi
-giocare|🐾|BESTIE|menubestie|da catturare|bestie mostri|esplora bestie evolvi squadrabestie sfidabestie regalabestia palestre mascotte creatura
+giocare|🐾|BESTIE|menubestie|da catturare|bestie mostri|esplora bestie evolvi squadrabestie sfidabestie regalabestia palestre mascotte pet creatura
 giocare|⚔️|EROI E BOSS|menueroi|eroi, boss, isola|eroi boss|eroe fabbro sotterraneo sfidaeroi boss raidboss conquista isola tesoro
 giocare|🎴|ALBUM E CARTE RARE|menualbum|collezione|album figurine collezione|pacchetto album regalacarta vendicarte duellocarte mercatocarte collezioneitalia mercatoserio proprieta figurina torneo torneogruppi trofei montepremi
 giocare|🎁|SORPRESE|menusorprese|pacchi e aste|sorprese|scrigno asta inedito giraruota lottoanimali amicosegreto pianob
@@ -49,7 +49,7 @@ ridere|💭|FRASI|menufrasi|barzellette|frasi battute|barzelletta curiosita rimo
 ridere|🍕|DA OFFRIRE|menuoffri|pizza, bibite|offrire mangiare|bibita energy kebab pizza offri shot cincin gatto cane
 ridere|🚨|MULTE E TRIBUNALE|menumulte|multe, processi|multe tribunale|multa multe pagamulta ricorso giuria pagella processo minaccia
 ridere|📊|QUANTO SEI…|menuquanto|percentuali|percentuali|
-ridere|📏|MISURE E CLASSIFICHE BUFFE|menumisura|aura, sfiga|misure|capocchia capocchie amore odio quanto altezza eta aura cornuto infame sfigato sottone cringe figo tossico permaloso logorroico intelligenza simpatia falso personalita identita nomeninja chiepiu topgay topbelli topsexy toppigri topgeni
+ridere|📏|MISURE E CLASSIFICHE BUFFE|menumisura|aura, sfiga|misure|cartadivertente capocchia capocchie amore odio quanto altezza eta aura cornuto infame sfigato sottone cringe figo tossico permaloso logorroico intelligenza simpatia falso personalita identita nomeninja chiepiu topgay topbelli topsexy toppigri topgeni
 ridere|🔞|PER MAGGIORENNI|menuvietati|solo adulti|adulti hot|menu18 hotconsenso pene tette culo figa ditalino sega pompino lecca scopahot threesome classificahot complimentohot domandahot votobacio rimorchiohot sfidasguardo
 racconta|📰|GIORNALE DEL GRUPPO|menustorie|notizie, film|giornale racconti|giornale notiziario rivista palinsesto puntata telecronaca trailer filmsettimana incopertina storia citta
 racconta|📸|RICORDI|menuricordi|frasi, capsula|ricordi|wrapped capsula ricordo anniversari frasi incornicia censimento parallelo indole fotogiorno nuvola temperatura stickervocale tela dipingi mosaico
@@ -58,7 +58,7 @@ racconta|🏆|CLASSIFICHE|menuclassifiche|podio|podio||classifiche
 persone|💍|COPPIE E FAMIGLIA|menucoppie|nozze, adozioni|amore relazioni matrimonio||relazioni
 persone|🏰|CLAN|menuclan|guerre tra clan|clan|clan guerraclan esciclan classificaclan raidboss torneogruppi
 persone|🪪|PROFILO|menuprofilo|la tua scheda|profilo scheda|iosono cancellascheda bioscheda profilo modifica setig settiktok ig like visite umore miotitolo
-persone|🤝|AMICIZIE|menuamici|trova e conosci|amici amicizie|trova affini cotta confessa conosci legame legami fiamme galassia portaamico miporta ambasciatori coinvolgi missionegruppo missionicoop reputazione
+persone|🤝|AMICIZIE|menuamici|trova e conosci|amici amicizie|trova affini cotta confessa conosci legame legami fiamme galassia portaamico miporta ambasciatori coinvolgi missionegruppo missionicoop reputazione badge
 persone|🚗|USCITE|menuuscite|uscire insieme|uscire eventi|uscita uscite vengo nonvengo annullauscita usciamo sabato eventowa presenzeevento cisono forsevento noncisono passaggio sonodi atlante regioni cero
 persone|📌|BACHECA E SONDAGGI|menubacheca|vendo, compro|bacheca annunci||community
 persone|🗳️|ELEZIONI|menuelezioni|sindaco|elezioni sindaco|elezioni candidami sindaco legge sfiducia re
@@ -71,21 +71,21 @@ gemme|🦹|FURTI E GALERA|menufurti|ruba e scappa|rubare furti|crimine ruba scas
 gemme|🚜|CUCINA E FATTORIA|menufattoria|ricette|cucina orto animali ricette|cucina dispensa faispesa ricettario fattoria orto raccogli annaffia pentolone
 gemme|🎰|CASINÒ|menucasino|slot e poker|casino scommesse|slot testacroce dadi roulette cavalli gratta blackjack poker calcioscommesse casino forziere
 creare|🧠|INTELLIGENZA ARTIFICIALE|menuai|chiedi a me|ia||ia
-creare|✨|STICKER|menusticker|crea sticker|adesivi||sticker
+creare|✨|STICKER|menusticker|crea sticker|adesivi|stickerpack|sticker
 creare|✍️|SCRITTE|menuscritte|la tua frase|scritte testo|saggio post timbro effetto quaderno titolofoto ttp attp brat cita luminoso scorrevole stile simboli spoiler puntini
 creare|🖼️|EFFETTI FOTO|menufoto|cambia la foto|effetti immagini||effetti
 creare|🤡|FOTO PER RIDERE|menufotoscherzi|buffe|foto scherzi|allargata arcobaleno bocciato promosso brucia carcere cartellone cellulare cuoricini eliminato ricercato tesserainnamorato tifoso vetrorotto meme mischia iocuore
 creare|📹|VIDEO|menuvideo|muto, leggero|video|boomerang colonnasonora titolovideo comprimi mutovideo videomuto videotondo togif
 creare|🎙️|VOCALI|menuvoce|cambia la voce|audio vocali|voce
 creare|🎵|MUSICA|menumusica|canzoni|canzoni|radio brani testo|musica
-utili|🧰|CERCARE E SAPERE|menuutili|wiki, notizie|utilita strumenti cercare|anime manga podcast|utilita
+utili|🧰|CERCARE E SAPERE|menuutili|wiki, notizie|utilita strumenti cercare|anime manga podcast riassumilink|utilita
 utili|🌤️|TEMPO E DATE|menutempo|meteo, feste|meteo date feste|meteo orario oranelmondo calendario festivita giornonascita faselunare tramonto
 utili|➗|CONTI|menuconti|sconti, cambi|conti calcoli|calcola tabelline converti cambio sconto romano calorie quotazioni
 utili|⚽|CALCIO E MOTORI|menucalcio|risultati veri|calcio partite motori|partite classificacalcio f1 bravicalcio giochigratis
 utili|🔗|LINK, QR E CODICI|menulink|qr, link, pdf|link qr|accorcia espandi controllalink screenshot qr leggiqr hash codiceabarre pdf pic password dispositivo morse braille binario codifica cifra decifra leet contaparole
 gestione|👥|GRUPPO|menugruppo|regole, link|regole||gruppo
-gestione|🧾|LISTE E CASSA|menuliste|conti in comune|liste cassa|cassa conti lista nota appunti appello partecipoalregalo estrai squadre
-gestione|🤖|IL BOT|menubot|aiuto, novità|bot aiuto|menu aiuto cerca checomando percorso piuusati sorprendimi novita nontaggarmi errore idea miglioralo giochi lingue ping funzionitotali supporto ticket id sfide crediti cosavede vogliobot
+gestione|🧾|LISTE E CASSA|menuliste|conti in comune|liste cassa|cassa conti lista nota recap appunti appello partecipoalregalo estrai squadre
+gestione|🤖|IL BOT|menubot|aiuto, novità|bot aiuto|menu aiuto cerca checomando regolebot percorso piuusati sorprendimi novita nontaggarmi errore idea miglioralo giochi lingue ping funzionitotali supporto ticket id sfide crediti cosavede vogliobot
 gestione|🛡️|PERSONE DEL GRUPPO|menuadmin|kick, warn, muto|menuadm admin gestire||admin|vip
 gestione|📣|MESSAGGI E TAG|menutag|tag a tutti|tag messaggi|tagall hidetag elimina clear fissa defissa programma impara filtro cronologia giveaway autoreazioni stickercomando statogruppo nonadmin||vip
 gestione|⚙️|IMPOSTAZIONI|menuimpostazioni|regole|impostazioni configurare|aperto chiuso notte slowmode congela scongela nuovolink nomegruppo fotogruppo ripristinafoto setregole setbenvenuto setaddio provabenvenuto provaaddio richieste accettane effimeri bloccainfo cittagruppo configura regoleadmin sempreaperto spengo riapro||vip
@@ -93,10 +93,10 @@ gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida primipas
 gestione|🔐|PROTEZIONI|menuprotezioni|antilink|antilink sicurezza||protezioni|vip
 tuoi|👑|IMPOSTAZIONI TUE|menuowner|solo tuoi|proprietario||proprietario|owner
 tuoi|🔐|PROPRIETARI E NUMERI|menusicurezza|chi comanda|proprietari blocchi|addowner delowner cambiaproprietario controllanumero soloio blocca sblocca banuser unbanuser banlist bloccabuio backupcifrato ripristinacifrato diritti||owner
-tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno ordinealle community approva scarta puliscicommunity||owner
-tuoi|🃏|TRUCCHI E GEMME|menutrucchi|gemme|trucchi|infinito vinco dritte trucchi dimmitutto addmoney togligemme credito autoadmin||owner
-tuoi|🔄|ACCENDERE E AGGIORNARE|menuaggiorna|riavvio|aggiornare riavviare|aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda salutebot diagnosi errori connessione chiaveia statoia||owner
-tuoi|👁️|SAPERE TUTTO|menusapere|gruppi, diario|sapere gruppi|dashboard gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni fatto scartala richiestebot avvisami storie movimenti lascia entra||owner`.trim().split('\n').map(r => { const [fam, e, t, cmd, breve, altri, l, cat, vede] = r.split('|'); return { fam, e, t, cmd, breve, altri: altri || '', l: nomi(l || ''), cat: cat ? c1(...cat.split(' ')) : null, vede: vede || '' } })
+tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno ordinealle community approva scarta puliscicommunity cambiamessaggio zittoovunque||owner
+tuoi|🃏|TRUCCHI E GEMME|menutrucchi|gemme|trucchi|infinito vinco dritte trucchi dimmitutto addmoney togligemme credito autoadmin dailivelli||owner
+tuoi|🔄|ACCENDERE E AGGIORNARE|menuaggiorna|riavvio|aggiornare riavviare|aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda salutebot diagnosi errori connessione chiaveia statoia ds modulistato velocita realme||owner
+tuoi|👁️|SAPERE TUTTO|menusapere|gruppi, diario|sapere gruppi|dashboard gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni fatto scartala richiestebot avvisami storie movimenti lascia entra pannellofile||owner`.trim().split('\n').map(r => { const [fam, e, t, cmd, breve, altri, l, cat, vede] = r.split('|'); return { fam, e, t, cmd, breve, altri: altri || '', l: nomi(l || ''), cat: cat ? c1(...cat.split(' ')) : null, vede: vede || '' } })
 const SCRITTO = new Map(MENU.flatMap(x => [...x.l].filter(Boolean).map(n => [n, x.cmd])))
 /** in che menu sta un comando: prima quello dove è scritto, poi quello della sua categoria */
 export const menuDi = c => SCRITTO.get(c.nome) || (c.cat === 'divertimento' && GESTO.test(c.desc) ? 'menufacce' : c.cat === 'divertimento' && PERC.test(c.desc) ? 'menuquanto' : c.cat === 'effetti' && VOCE.test(c.desc) ? 'menuvoce' : MENU.find(x => x.cat?.(c))?.cmd)

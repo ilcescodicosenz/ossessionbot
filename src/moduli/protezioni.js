@@ -124,6 +124,10 @@ export default bot => {
   /* il link di questo gruppo passa sempre, ma non fa da scudo agli altri link nello stesso messaggio */
   const motivoDi = async m => {
     let motivo = controlla(m)
+    /* .riassumilink deve poter ricevere l'URL da riassumere anche con antilink forte:
+       esenzione stretta, un solo URL e mai adulti/canali/altri gruppi/accorciati. */
+    if (motivo && new RegExp('^' + bot.cfg.prefisso.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:riassumilink|riassumiurl)\\s+https?://\\S+\\s*$', 'i').test(String(m.testo || '').trim())
+      && !/link di un altro gruppo|link di un canale|inoltrato un messaggio da un canale|link a siti per adulti|link accorciato/.test(motivo)) return null
     if (motivo && ['link di un altro gruppo', 'i link non sono ammessi'].includes(motivo) && await mioLink(m)) {
       const resto = strizza(smaschera(m.testo || '')).replace(/chat\.whatsapp\.com\/(?:invite\/)?[a-z0-9]{10,}/gi, ' ')
       motivo = m.c.on.antilinktutti && !m.c.esenti?.includes(m.chi) && LINK.antilinktutti.test(m.c.on.antiinsta ? resto : senzaInstagram(resto)) ? 'i link non sono ammessi (Instagram si può mandare)' : controlla(m, new Set(['antilink', 'antilinktutti']))

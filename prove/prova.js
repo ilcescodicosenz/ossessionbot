@@ -2741,11 +2741,60 @@ await T('novità 7.16: ricerca, primi passi, reputazione, coop, presenze, baratt
   ha(await di(10, '.salutebot', { dm: 1 }), /SALUTE DEL BOT|Moduli rotti|collauda/i)
 })
 
+await T('novità 7.17 punti 4-12: errori, regole, badge, pet, lupus extra, carta, note, stickerpack, link sicuro', async () => {
+  const N717 = await import('../src/moduli/novita717.js')
+  assert.equal(N717.validaUrl717('http://127.0.0.1/admin').ok, false)
+  assert.equal(N717.validaUrl717('http://192.168.1.1/').ok, false)
+  assert.equal(N717.validaUrl717('https://example.com/articolo').ok, true)
+  assert.equal(N717.ipPrivato717('10.0.0.5'), true)
+  assert.equal(N717.ipPrivato717('8.8.8.8'), false)
+  assert(N717.maschera717('errore 393330000010 ghp_1234567890123456789012345678901234').includes('[numero]'))
+  assert.equal(N717.mazzoLupus717(7, true).filter(x => x === 'lupo').length, 1)
+  assert.equal(N717.vincitoreVoti717([['a', 1], ['b', 1]]), null)
+  assert(!bot.comandi.has('lite') || bot.comandi.get('lite').desc !== 'modalità solo testo')
+  ha(await di(10, '.errori diagnostica', { dm: 1 }), /DIAGNOSTICA ERRORI|fingerprint|mascherato/i)
+  ha(await di(10, '.errori avvio', { dm: 1 }), /REPORT AVVIO|Moduli rotti|Niente segreti/i)
+  ha(await di(10, '.errori lenti', { dm: 1 }), /COMANDI PIÙ LENTI|nessun tempo/i)
+  ha(await di(12, '.regolebot'), /REGOLE DEL BOT|Cesco|Manuel|Arianne|Carola|Chri|Loki|Instagram/i)
+  const u12 = bot.utente(LID(12)); u12.xp = Math.max(u12.xp || 0, 600); u12.rep716 = { punti: 6, grazie: 6, da: {} }
+  ha(await di(12, '.badge'), /BADGE|Presenza viva|Persona fidata|niente classifiche umilianti/i)
+  u12.pet = { t: 'gatto', n: 'Micio717', xp: 120, cibo: Date.now() }; delete u12.pet717
+  ha(await di(12, '.pet'), /PET: Micio717|Streak cura|mascotte/i)
+  ha(await di(12, '.pet cura'), /Streak cura|Micio717/i)
+  ha(await di(12, '.pet gioca'), /già stato curato oggi|Streak/i)
+  ha(await di(11, '.note aggiungi Prova717 domani si gioca'), /Nota fissata|Prova717/i)
+  ha(await di(12, '.note lista'), /NOTE FISSATE|Prova717/i)
+  ha(await di(12, '.note aggiungi non admin'), /admin/i)
+  ha(await di(11, '.recap'), /RECAP DEL GRUPPO|Note fissate|Privacy/i)
+  const st = bot.db.doc('sticker', G, {}); st.risata717 = { b: Buffer.from('sticker717').toString('base64'), da: LID(12) }; st.ciao717 = { b: Buffer.from('ciao717').toString('base64'), da: LID(12) }
+  ha(await di(12, '.stickerpack crea risate717 risata717,ciao717'), /Pacchetto|risate717/i)
+  ha(await di(12, '.stickerpack lista'), /STICKERPACK|risate717/i)
+  ha(await di(12, '.stickerpack manda risate717'), /Mandati 2 sticker|sticker/i)
+  bot.attesaCarte = 1
+  ha(await di(12, '.cartadivertente'), /CARTA DIVERTENTE|Votate/i)
+  await di(13, '1'); await di(14, '1')
+  await finche(() => !bot.partite.has(G), 4000)
+  ha(out.map(o => o.text || o.caption || '').join('\n'), /RISULTATO|voti/i)
+  bot.attesaCarte = 0.01
+  ha(await di(12, '.lupusextra caos'), /LUPUS CAOS|bot dichiarati|Pareggio/i)
+  await di(12, 'via'); await aspetta(5)
+  ha(out.map(o => o.text || o.caption || '').join('\n'), /NOTTE UNICA|bot dichiarati/i)
+  bot.partite.clear()
+  ha(await di(12, '.riassumilink http://127.0.0.1/admin'), /Non riesco|interno|privato|sicuro/i)
+  const veroFetch = globalThis.fetch
+  try {
+    globalThis.fetch = async () => new Response('<html><head><title>Articolo prova</title><meta name="description" content="Il gruppo prova una funzione nuova e la spiega in parole semplici a tutti."></head><body><p>Il gruppo prova una funzione nuova e la spiega in parole semplici a tutti i partecipanti.</p><p>La funzione aiuta a leggere le pagine pubbliche senza scaricare file e senza aprire link interni o pericolosi.</p><p>Alla fine il gruppo controlla la fonte originale e decide insieme se la spiegazione è chiara e utile.</p></body></html>', { headers: { 'content-type': 'text/html' } })
+    // example.com risolve in DNS pubblico; fetch è finto, ma la validazione SSRF resta vera.
+    ha(await di(12, '.riassumilink https://example.com/articolo'), /RIASSUNTO LINK|Fonte: \*example\.com\*|Articolo prova/i)
+  } finally { globalThis.fetch = veroFetch; delete bot.attesaCarte }
+})
+
+
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }
   for (const k of ['updateProfileStatus', 'groupJoinApprovalMode']) bot.sock[k] ??= async () => { }
-  const img = { m: { imageMessage: { mimetype: 'image/jpeg' } }, da: LID(13) }, rete = new Set(['paese', 'tramonto', 'meteo', 'wiki', 'play', 'playlibera', 'anteprima', 'indovinacanzone', 'cambio', 'radio', 'giochigratis', 'screenshot', 'veroofalso', 'leggimente', 'creagruppo', 'mappe', 'espandi', 'infofilm', 'libro']); let provati = 0
+  const img = { m: { imageMessage: { mimetype: 'image/jpeg' } }, da: LID(13) }, rete = new Set(['paese', 'tramonto', 'meteo', 'wiki', 'play', 'playlibera', 'anteprima', 'indovinacanzone', 'cambio', 'radio', 'giochigratis', 'screenshot', 'riassumilink', 'veroofalso', 'leggimente', 'creagruppo', 'mappe', 'espandi', 'infofilm', 'libro']); let provati = 0
   for (const c of bot.comandi.values()) {
     if (['riavvia', 'aggiorna', 'tornaindietro', 'voce', 'notiziario'].includes(c.nome) || (!sharp && ['sticker', 'effetti'].includes(c.cat)) || c.uso === undefined && ['mp3', 'bassi', 'veloce', 'lento', 'robot', 'eco', 'contrario'].includes(c.nome)) continue
     for (const con of [0, 1]) { bot.partite.clear(); cfg.prefisso = '.'; const e = bot.conta.errori; bot.utente(LID(10)).soldi = 90000; bot.utente(LID(10)).cd = {}; bot.gruppi.get(G).participants.find(p => p.id === LID(10)).admin = 'admin'; bot.chat(G).spento = false

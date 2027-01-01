@@ -1,4 +1,4 @@
-OSSESSION BOT 7.16.0
+OSSESSION BOT 7.17.1
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,35 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.17.1
+Integra la 7.17.0 di Cesco (.colonnasonora, .titolovideo,
+.appunti, .chearia, .ordinealle) con i punti 4-12 per scelta di Francesco. Esclusi: .guida <comando>,
+.lite e .antinuke ripristina.
+- .errori diagnostica / comando play / avvio / lenti: integra
+  .errori gia' presente, messaggi mascherati e fingerprint,
+  niente segreti, numeri o testi delle persone.
+- .regolebot: trasparenza su autore Cesco, crediti Manuel,
+  Arianne, Carola, Chri e Loki, IA gratuita, dati, sponsor
+  una volta al giorno con consenso, link, hot, play e banca.
+- .badge: traguardi positivi e prossimi obiettivi, niente
+  classifiche umilianti.
+- .pet cura/gioca/riposa: streak giornaliera anti-farm,
+  collegato a .mascotte e .bestie senza duplicarli.
+- .lupusextra e .lupusextra caos: una notte, bot dichiarati
+  se siete in pochi, pareggio senza eliminazione. .lupus e
+  .lupusia restano.
+- .cartadivertente: carte italiane originali e pulite con
+  votazione 1-4.
+- .note aggiungi/lista/togli e .recap admin: note fissate e
+  recap solo su richiesta, senza testi privati. .nota,
+  .ricordo e .riassunto restano.
+- .stickerpack crea/lista/manda/togli: pacchetti personali
+  dagli sticker salvati con .salvasticker/.stk, max 5 alla
+  volta anti-raffica.
+- .riassumilink https://...: solo pagine pubbliche testuali,
+  fonte dichiarata, blocco link interni/locali/privati,
+  adulti e pirata, timeout e dimensione limitati.
 
 NOVITA' 7.16.0
 - .checomando voglio fare un sondaggio: capisce la frase e propone
