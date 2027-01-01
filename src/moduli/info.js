@@ -25,7 +25,7 @@ giocare|🧩|QUIZ|menuquiz|domande veloci|domande|quiz matematica quizcalcio cen
 giocare|🔎|INDOVINA|menuindovina|film, canzoni|indovina indovinelli|indovinacanzone emojifilm indovinafilm calciatore sfocato vocemisteriosa indovinello rebus leggimente chisono luogo bandiera numero
 giocare|🔤|PAROLE|menuparole|impiccato|parole lettere|anagramma impiccato parola paroladelgiorno lettereatempo catena parolasegreta telefonosenzafili nomicosecitta cercaparole completa tabu
 giocare|🧮|ROMPICAPI|menurompicapo|sudoku|rompicapi sudoku logica|sudoku quindici allaga provette spegniluci numeroamemoria vistaonuova serpente cassaforte 2048 mine labirinto memory floodcolori
-giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola tombolabot setteemezzo briscola altobasso scopa scopetta rubamazzo uno scf mercante seiprende congiura
+giocare|🃏|CARTE|menucarte|briscola, uno|carte mazzo|tombola tombolabot setteemezzo briscola altobasso scopa rubamazzo uno scf mercante seiprende congiura
 giocare|♟️|TAVOLO|menutavolo|scacchi, dama|tavolo scacchi dama|tris forza4 navale dama scacchi othello blocchi domino serpenti dadizombie
 giocare|👻|HORROR|menuhorror|case stregate|paura horror|villa thriller nascondino spirito ombra infezione disinnesco fuga saga avventura
 giocare|🕵️|MISTERI|menumisteri|spie, lupi|misteri lupo spie|spia delitto indagine talpa lupus lupo tamburo rouletteban sequestro
@@ -93,7 +93,7 @@ gestione|🎛️|BOT NEL GRUPPO|menuregolabot|limiti|regolare bot|guida logadmin
 gestione|🔐|PROTEZIONI|menuprotezioni|antilink|antilink sicurezza||protezioni|vip
 tuoi|👑|IMPOSTAZIONI TUE|menuowner|solo tuoi|proprietario||proprietario|owner
 tuoi|📢|FAR PARLARE IL BOT|menuparla|regia|parlare regia|chiamagruppo scherzi scherzo chitagga scrivi regia invisibile soprannome annuncio ognigiorno community approva scarta puliscicommunity||owner
-tuoi|🃏|TRUCCHI E GEMME|menutrucchi|gemme|trucchi|infinito vinco dritte trucchi dimmitutto addmoney credito autoadmin||owner
+tuoi|🃏|TRUCCHI E GEMME|menutrucchi|gemme|trucchi|infinito vinco dritte trucchi dimmitutto addmoney togligemme credito autoadmin||owner
 tuoi|🔄|ACCENDERE E AGGIORNARE|menuaggiorna|riavvio|aggiornare riavviare|aggiorna autoaggiorna tornaindietro riavvia spegni accendi tienisveglio backup trasloco collauda diagnosi errori connessione chiaveia statoia||owner
 tuoi|👁️|SAPERE TUTTO|menusapere|gruppi, diario|sapere gruppi|dashboard gruppi iagruppi miogruppo sponsor sponsortutti ospitatutti ospitachiedi diario controllogruppo chicomanda avvisigruppi ispeziona comandiusati segnalazioni fatto scartala richiestebot avvisami storie movimenti lascia entra||owner`.trim().split('\n').map(r => { const [fam, e, t, cmd, breve, altri, l, cat, vede] = r.split('|'); return { fam, e, t, cmd, breve, altri: altri || '', l: nomi(l || ''), cat: cat ? c1(...cat.split(' ')) : null, vede: vede || '' } })
 const SCRITTO = new Map(MENU.flatMap(x => [...x.l].filter(Boolean).map(n => [n, x.cmd])))

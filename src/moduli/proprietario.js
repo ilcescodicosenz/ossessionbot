@@ -15,6 +15,26 @@ export default bot => {
   bot.cmd(['banuser'], { ...O, desc: 'Il bot ignora questa persona ovunque e non la fa entrare', uso: '@persona' }, m => { const i = m.persona(); if (bot.isOwner(i) || bot.isIo(i)) stop('No, meglio di no.'); bot.db.doc('bandito', i).t = Date.now(); return m.rispondi(`⛔ ${tag(i)} bandito dal bot.`, { menziona: [i] }) })
   bot.cmd(['unbanuser'], { ...O, desc: 'Toglie il ban dal bot', uso: '@persona' }, m => { bot.db.elimina('bandito', m.persona()); return m.rispondi('✅ Fatto.') })
   bot.cmd(['banlist'], { ...O, desc: 'Chi è bandito dal bot' }, m => m.rispondi(bot.db.tutti('bandito').map(([i]) => '⛔ ' + bot.nome(i)).join('\n') || 'Nessuno.'))
+  /* il proprietario toglie gemme a chi vuole, anche quelle già messe via: prima la tasca, poi la banca, il salvadanaio e le vincolate */
+  const averi = u => { const b = u.conto || {}; return { b, tot: u.soldi + u.banca + (b.salva?.q || 0) + (b.vincoli || []).reduce((a, x) => a + x.q, 0) } }
+  const levaGemme = (i, n) => {
+    const u = bot.utente(i), { b } = averi(u), giu = (o, k) => { const q = Math.min(n, Math.max(0, o[k] || 0)); o[k] = (o[k] || 0) - q; n -= q }
+    giu(u, 'soldi'); giu(u, 'banca'); if (n && b.salva) giu(b.salva, 'q'); for (const x of b.vincoli || []) if (n) giu(x, 'q'); if (b.vincoli) b.vincoli = b.vincoli.filter(x => x.q > 0); bot.db.tocca('utente', i)
+  }
+  bot.cmd(['togligemme', 'levagemme', 'toglisoldi', 'removemoney'], { ...O, desc: 'Toglie gemme a una persona, anche dalla banca', uso: '@persona 500' }, m => {
+    const i = m.persona(), u = bot.utente(i), { tot } = averi(u), w = m.arg.filter(a => !a.startsWith('@')).map(pulisci).filter(a => !/^(gemme|le|a|di|sue)$/.test(a)), x = w.at(-1) || ''
+    const n = /^tutt[eoi]$/.test(x) ? tot : x === 'meta' ? Math.floor(tot / 2) : /^\d{1,3}(\.\d{3})+$|^\d+$/.test(x) ? +x.replace(/\./g, '') : 0
+    if (!n && tot > 0 || n && bot.id(x + '@s.whatsapp.net') === i) stop(`Quante ne tolgo a ${bot.nome(i)}? Ne ha *${num(tot)}* in tutto.\n\n▸ *${P()}togligemme @persona 500*\n▸ *${P()}togligemme @persona metà*\n▸ *${P()}togligemme @persona tutto*`)
+    if (tot <= 0) stop(`💎 ${bot.nome(i)} non ha gemme da togliere.`)
+    const q = Math.min(n, tot); levaGemme(i, q); bot.segnaConto?.(i, 'gemme tolte', -q)
+    return m.rispondi(`💎 Tolte *${num(q)}* gemme a ${tag(i)}.${q < n ? ' Di più non ne aveva.' : ''}\nGliene restano *${num(averi(u).tot)}*.`, { menziona: [i] })
+  })
+  /* a parole, senza punto: «togli 500 gemme a @persona» */
+  bot.ogniMessaggio(async m => {
+    if (!m.owner || m.raw.key.fromMe || m.testo.startsWith(P())) return
+    const q = /^(?:bot[, ]+)?(?:togli|leva|toglili|levagli|togligli|toglile)\s+(tutte|tutto|meta|\d[\d.]*)\s*(?:le\s+)?(?:sue\s+)?(?:gemme|💎)(?:\s|$)/.exec(pulisci(m.testo)); if (!q || !m.persona(false)) return
+    await bot.esegui(Object.assign(m, { testo: `${P()}togligemme ${q[1]}` })); return false
+  }, true)
   bot.cmd(['addmoney', 'daigemme'], { ...O, desc: 'Regala gemme', uso: '@persona 1000' }, m => { const i = m.persona(false) || m.chi, n = Math.floor(+m.arg.filter(a => !a.startsWith('@')).at(-1)); if (!Number.isSafeInteger(n) || !n) stop('Quante?'); const u = bot.utente(i); u.soldi = Math.max(0, u.soldi + n); return m.rispondi(`💎 ${tag(i)} ora ha ${num(u.soldi)} in tasca.`, { menziona: [i] }) })
   bot.cmd(['addowner'], { ...O, desc: 'Aggiunge un proprietario', uso: '@persona' }, m => { const n = bot.numero(m.persona()); if (!n) stop('Non conosco il suo numero: scrivilo per intero, es. 393331234567'); if (!bot.cfg.proprietari.includes(n)) bot.cfg.proprietari.push(n); bot.salvaCfg(); return m.rispondi('👑 Aggiunto. Ora ha tutti i poteri sul bot.') })
   bot.cmd(['soloio', 'unicoproprietario'], { ...O, desc: 'Resti tu l’unico proprietario del bot' }, m => { const n = bot.numero(m.chi); if (m.raw.key.fromMe || !n || bot.cfg.fondatori.length && !bot.cfg.fondatori.includes(n)) stop('👑 Questo lo può fare solo il fondatore, dal suo numero.'); const via = bot.cfg.proprietari.filter(x => x !== n); cambiaProprietari(bot.cfg, [n]); bot.salvaCfg(); return m.rispondi(via.length ? `👑 Fatto: ora comandi solo tu.\nTolti: ${via.map(x => '+' + x).join(', ')}` : '👑 Sei già l’unico proprietario.') })

@@ -2434,6 +2434,17 @@ await T('verifica d’ingresso: tempo largo e un promemoria solo', async () => {
     Date.now = () => vero() + 13 * 36e5; await bot.battito(); assert(!c.attesa[i]); ha(tx(), /scaduta/)
   } finally { Date.now = vero; bot.oraLocale = ora; bot.ioAdmin = io; delete c.attesa[i]; g.participants = pp; c.on = on }
 })
+await T('togligemme: solo il proprietario, anche dalla banca', async () => {
+  const u = bot.utente(LID(13)), v = structuredClone({ s: u.soldi, b: u.banca, bk: u.conto ?? null }); const via = (s, b, bk) => { u.soldi = s; u.banca = b; u.conto = { ...(u.conto || {}), salva: bk ? { n: 'moto', q: 300, m: 900 } : null, vincoli: bk ? [{ q: 200, r: 10, fino: Date.now() + 9e7 }] : [] } }
+  try {
+    via(1000, 5000); await di(12, '.togligemme 500', { tag: [LID(13)] }); await di(11, '.togligemme 500', { tag: [LID(13)] }); assert.equal(u.soldi + u.banca, 6000)
+    ha(await di(10, '.togligemme @x 1.500', { tag: [LID(13)] }), /Tolte \*1\.500\*[\s\S]*restano \*4\.500\*/); assert.equal(u.soldi, 0); assert.equal(u.banca, 4500)
+    ha(await di(10, '.togligemme @x metà', { tag: [LID(13)] }), /2\.250/); assert.equal(u.banca, 2250); ha(await di(10, '.togligemme @x', { tag: [LID(13)] }), /Quante ne tolgo/); ha(await di(10, '.togligemme @x -50', { tag: [LID(13)] }), /Quante ne tolgo/); assert.equal(u.banca, 2250)
+    ha(await di(10, 'togli 250 gemme a @x', { tag: [LID(13)] }), /Tolte \*250\*/); assert.equal(u.banca, 2000); await di(12, 'togli 250 gemme a @x', { tag: [LID(13)] }); assert.equal(u.banca, 2000)
+    via(10, 20, true); ha(await di(10, '.togligemme @x tutto', { tag: [LID(13)] }), /Tolte \*530\*[\s\S]*restano \*0\*/); assert.equal(u.soldi + u.banca + u.conto.salva.q + u.conto.vincoli.length, 0); ha(await di(10, '.togligemme @x 5', { tag: [LID(13)] }), /non ha gemme/)
+    via(100, 0); ha(await di(10, '.togligemme @x 9999', { tag: [LID(13)] }), /Tolte \*100\*[\s\S]*Di più non ne aveva/); assert.equal(u.soldi, 0)
+  } finally { u.soldi = v.s; u.banca = v.b; if (v.bk) u.conto = v.bk; else delete u.conto }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']
