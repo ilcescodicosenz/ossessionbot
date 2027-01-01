@@ -2451,6 +2451,12 @@ await T('verifica d’ingresso tolta ovunque, e chi aspettava può scrivere', as
     assert(!/CANCELLA/.test(await di(13, 'eccomi'))); c.on.captcha = true; await bot.battito(); assert(c.on.captcha, 'riaccesa a mano resta accesa')
   } finally { c.on = on; c.attesa = {} }
 })
+await T('ping: misura il viaggio vero fino a WhatsApp', async () => {
+  const q = bot.sock.query; try {
+    let n = 0; bot.sock.query = async x => { n++; assert.equal(x.content[0].tag, 'ping'); await U.attendi(60); return { tag: 'iq' } }; const r = await di(12, '.ping'); assert.equal(n, 3); const v = +/ritorno: (\d+) ms/.exec(r)[1]; assert(v >= 55, 'viaggio ' + v); ha(r, /a capire il comando[\s\S]*Acceso da/)
+    bot.sock.query = async () => { throw Error('chiuso') }; bot.cd.clear(); ha(await di(12, '.ping'), /non mi ha risposto/); bot.sock.query = () => new Promise(() => { }); assert.equal(await bot.viaggio(1, 30), null)
+  } finally { if (q) bot.sock.query = q; else delete bot.sock.query }
+})
 await T('google: modelli leggeri e pause giuste', async () => {
   const { Ai, attesaGoogle, mezzanotteGoogle } = await import('../src/ai.js'); assert.equal(Math.round(mezzanotteGoogle(Date.parse('2026-12-24T21:00:00Z')) / 36e5), 11); assert.equal(attesaGoogle('"retryDelay": "27.4s"'), 28); assert(attesaGoogle('GenerateRequestsPerDayPerProjectPerModel-FreeTier "retryDelay": "2s"', Date.parse('2026-12-24T21:00:00Z')) > 39000); assert.equal(attesaGoogle(''), 0)
   const f = globalThis.fetch, visti = []; let esito = () => 200; const ids = ['gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-omni-1.2-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-image', 'gemini-flash-lite-latest']

@@ -232,7 +232,21 @@ void L; void pr; void g; const con = bot.consigli(m); aperti.get(m.chat + m.chi)
     const a = pulisci(m.arg[0]); if (a && !['on', 'off'].includes(a)) stop(`*${P()}tasti on* oppure *off*`); if (a) { TA().off = a === 'off'; bot.db.tocca('sistema', 'tasti'); fermi = 0 }
     if (TA().off) return m.rispondi(`⌨️ *Tasti spenti.* Resta il menu scritto.\nPer riaccenderli: *${P()}tasti on*`); await m.rispondi(`⌨️ *Tasti accesi.* Qui sotto devi vederne due.\nSe non li vedi, il tuo WhatsApp non li mostra: *${P()}tasti off*`); if (!await bot.tasti(m.chat, '👇 *Prova a toccare*', [{ fa: 'menu', t: '📜 Menu' }, { fa: 'ping', t: '🏓 Funziona?' }], m)) return m.rispondi('⚠️ WhatsApp non li ha fatti partire. Il menu scritto funziona lo stesso.')
   })
-  bot.cmd(['ping', 'stato', 'info', 'botinfo', 'speed'], { ...I, pausa: 5, desc: 'Se il bot è sveglio e come sta' }, async m => { const t = Date.now(); await m.reagisci('🏓'); return m.rispondi(`🏓 *${Date.now() - t} ms*\n⏱️ Acceso da ${durata(Date.now() - bot.avvio)}\n👥 Gruppi: ${bot.gruppi.size}\n💬 Messaggi letti: ${num(bot.conta.messaggi)}\n⚡ Comandi eseguiti: ${num(bot.conta.comandi)}\n🧠 IA: ${bot.ai?.attiva ? 'accesa' : 'spenta'}\n💾 Memoria: ${Math.round(process.memoryUsage().rss / 1048576)} MB`) })
+  /** andata e ritorno vera fino a WhatsApp: gli chiede «ci sei?» e aspetta che risponda. Tre giri, conta quello di mezzo. null se non risponde */
+  bot.viaggio = async (giri = 3, max = 5000) => {
+    const s = bot.sock, l = []; if (typeof s?.query !== 'function') return null
+    for (let k = 0; k < giri; k++) {
+      const t = performance.now(); let scade, tardi = false; const fine = new Promise(r => { scade = setTimeout(() => { tardi = true; r() }, max) })
+      /* anche una risposta di errore è una risposta; il collegamento caduto invece no */
+      const ok = await Promise.race([s.query({ tag: 'iq', attrs: { to: '@s.whatsapp.net', type: 'get', xmlns: 'w:p' }, content: [{ tag: 'ping', attrs: {} }] }, max).then(r => !!r, () => false), fine]); clearTimeout(scade)
+      if (!ok || tardi) break; l.push(performance.now() - t)
+    }
+    return l.length ? l.sort((a, b) => a - b)[l.length >> 1] : null
+  }
+  const ms = x => x < 1 ? 'meno di 1 ms' : x < 1000 ? `${Math.round(x)} ms` : `${(x / 1000).toFixed(1).replace('.', ',')} secondi`
+  bot.cmd(['ping', 'stato', 'info', 'botinfo', 'speed'], { ...I, pausa: 5, desc: 'Se il bot è sveglio e come sta' }, async m => {
+    const qui = performance.now() - (bot.contesto.getStore()?.arrivo ?? performance.now()), coda = bot.inCoda; await m.reagisci('🏓'); const w = await bot.viaggio(), tot = qui + (w || 0)
+    return m.rispondi(`🏓 *${w === null ? 'WhatsApp non mi ha risposto in tempo' : `${ms(tot)}* · *${tot < 250 ? 'velocissimo' : tot < 700 ? 'normale' : tot < 2000 ? 'un po’ lento' : 'lento: guarda la connessione'}`}*\n🤖 Io, a capire il comando: ${ms(qui)}\n📡 WhatsApp, andata e ritorno: ${w === null ? 'nessuna risposta' : ms(w)}${coda ? `\n📬 Messaggi in fila da mandare: ${coda}` : ''}\n\n⏱️ Acceso da ${durata(Date.now() - bot.avvio)}\n👥 Gruppi: ${bot.gruppi.size}\n💬 Messaggi letti: ${num(bot.conta.messaggi)}\n⚡ Comandi eseguiti: ${num(bot.conta.comandi)}\n🧠 IA: ${bot.ai?.attiva ? 'accesa' : 'spenta'}\n💾 Memoria: ${Math.round(process.memoryUsage().rss / 1048576)} MB`) })
   bot.cmd(['funzionitotali', 'functions'], { ...I, desc: 'Quanti comandi ha il bot' }, m => m.rispondi(`⚡ *${bot.comandi.size}* comandi, più ${bot.alias.size - bot.comandi.size} nomi alternativi.`))
   bot.cmd(['supporto', 'creatore', 'presentazione', 'chitihafatto'], { ...I, desc: 'Il bot dice chi l’ha fatto, con Instagram e TikTok' }, m => bot.presentaCapo(m.chat, { m }))
   bot.cmd(['ticket'], { ...I, pausa: 300, desc: 'Scrivi al proprietario', uso: 'non funziona il quiz' }, async m => { if (m.resto.length < 5) stop('Descrivi il problema.'); await bot.avvisaOwner(`🎫 *Ticket* da ${m.nome}${m.gruppo ? ' in ' + bot.gruppi.get(m.chat)?.subject : ''}\n\n${m.resto.slice(0, 800)}`); await m.rispondi('🎫 Inviato, grazie!') })

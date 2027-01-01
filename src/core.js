@@ -312,7 +312,7 @@ export class Bot {
   }
 
   /* ogni messaggio porta con sé il gruppo da cui arriva: così i filtri per i ragazzi valgono anche nei menu e nei giochi a tempo */
-  ricevi(raw) { this.partite.controlla(); return this.contesto.run({ chat: raw?.key?.remoteJid }, () => this.leggi(raw)) }
+  ricevi(raw) { this.partite.controlla(); return this.contesto.run({ chat: raw?.key?.remoteJid, arrivo: performance.now() }, () => this.leggi(raw)) }
   async leggi(raw) {
     const k = raw?.key
     if (!raw?.message || !k?.remoteJid || k.remoteJid === 'status@broadcast' || /@(newsletter|broadcast|bot)$/.test(k.remoteJid)) return
