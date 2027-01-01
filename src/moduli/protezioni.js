@@ -134,11 +134,12 @@ export default bot => {
     if (!m.gruppo || m.raw.key.fromMe) return
     const { c } = m, posso = bot.ioAdmin(m.chat)
     if (!posso || m.vip) return
-    const at = c.attesa[m.chi]
+    const at = c.on.captcha ? c.attesa[m.chi] : null
     if (at) {
       const risposta = m.testo.trim().replace(/[.\s]/g, '')
       if (/^\d+$/.test(risposta) && +risposta === +at.r) {
         delete c.attesa[m.chi]; bot.db.tocca('chat', m.chat); await m.reagisci('✅')
+        if (c.on.benvenuto && m.mb?.giaAccolto) await bot.manda(m.chat, `✅ Perfetto ${m.tag}, adesso puoi scrivere!\n\n🪪 *Presentati*: come ti chiami, di dove sei e cosa ti piace fare?\nSe vuoi il profilo: *${bot.cfg.prefisso}iosono*`, { menziona: [m.chi] }).catch(() => { })
         if (!c.on.benvenuto) await bot.manda(m.chat, `✅ ${m.tag} verifica superata, benvenuto/a! Puoi scrivere.`, { menziona: [m.chi] }).catch(() => { })
         await bot.emetti('entrato', m.chat, m.chi)
       } else if (/^\d+$/.test(risposta)) {
@@ -214,7 +215,9 @@ export default bot => {
         /* chi è aggiunto da un admin (o è il proprietario) non fa la verifica: l’ha già deciso una persona */
         if (c.on.captcha && bot.ioAdmin(id) && !bot.isOwner(i) && !(a && a !== i && bot.isAdmin(id, a))) {
           const x = tra(2, 9), y = tra(1, 9), r = String(x + y); c.attesa[i] = { r, t: Date.now(), x, y, fine: Date.now() + TEMPO_VERIFICA, tentativi: 0 }; bot.db.tocca('chat', id)
-          await bot.manda(id, `👋 Ciao ${tag(i)}! Prima di scrivere dimostra che sei una persona:\n\n🧮 Quanto fa *${x} + ${y}*?\n\nScrivi solo il numero. Hai *${TEMPO_VERIFICA / 36e5} ore* e *3 tentativi*: se scade il tempo o li sbagli tutti, esci e puoi rientrare col link.`, { menziona: [i] })
+          /* prima il benvenuto di sempre, con le spiegazioni e l'invito a presentarsi; subito dopo la verifica */
+          const w = bot.membro(id, i); delete w.giaAccolto; if (c.on.benvenuto && bot.accogli) { await bot.accogli(id, i); w.giaAccolto = 1 }
+          await bot.manda(id, `${w.giaAccolto ? `🔐 ${tag(i)}, un’ultima cosa e poi ti presenti: dimostra che sei una persona.` : `👋 Ciao ${tag(i)}! Prima di scrivere dimostra che sei una persona:`}\n\n🧮 Quanto fa *${x} + ${y}*?\n\nScrivi solo il numero. Hai *${TEMPO_VERIFICA / 36e5} ore* e *3 tentativi*: se scade il tempo o li sbagli tutti, esci e puoi rientrare col link.`, { menziona: [i] })
         } else await bot.emetti('entrato', id, i)
       }
     }
@@ -242,6 +245,11 @@ export default bot => {
     viste.delete(id); viste.set(id, x); if (viste.size > 60) viste.delete(viste.keys().next().value); p.then(b => { if (!b) x.t = Date.now() + 6e4 }); return p
   }
 
+  /* la verifica d'ingresso il proprietario non la vuole: spenta una volta in tutti i gruppi. Chi la rivuole la riaccende con .attiva captcha */
+  bot.ogniMinuto(() => {
+    const s = bot.db.doc('sistema', 'verifica'); if (!s.tolta) { s.tolta = 1; bot.db.tocca('sistema', 'verifica'); for (const [id, c] of bot.db.tutti('chat')) if (c.on?.captcha) { c.on.captcha = false; bot.db.tocca('chat', id) } }
+    for (const [id, c] of bot.db.tutti('chat')) if (!c.on?.captcha && c.attesa && Object.keys(c.attesa).length) { c.attesa = {}; bot.db.tocca('chat', id) }
+  })
   /* --- scadenze: captcha, silenziati, admin a tempo, orario notturno --- */
   bot.ogniMinuto(async () => {
     const ora = Date.now(), { ora: hm } = bot.oraLocale()

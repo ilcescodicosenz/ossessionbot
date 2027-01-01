@@ -26,13 +26,15 @@ export default bot => {
   const foto = i => Promise.race([bot.foto(i).catch(() => null), new Promise(r => setTimeout(() => r(null), bot.attesaFoto ?? 2500).unref?.())])
   const manda = async (chat, ids, t, carta) => { const img = await carta?.catch(e => { bot.log('errore', 'saluto: ' + e.message); return null }); await bot.manda(chat, img ? { image: img, caption: t, mentions: ids.map(i => bot.jidMenzione(chat, i)) } : t, { menziona: ids, auto: true, urgente: true }) }
   const inizio = c => `\n\n*Per cominciare*\n🪪 *${P()}iosono* · quattro domande e hai il profilo\n📸 *${P()}setig nome* · il tuo Instagram, col link\n🎲 *${P()}menu* · tutto quello che si può fare${c.regole ? `\n📜 *${P()}regole* · due minuti, poi sei a posto` : ''}`
-  bot.su('entrato', (chat, id) => { const c = bot.chat(chat); if (!c.on.benvenuto || bot.bacheca(chat)) return; bot.membro(chat, id).salutato = 0; const g = bot.oraLocale().giorno; if (c.arrivi?.g !== g) c.arrivi = { g, n: 0 }; const mb = bot.membro(chat, id); if (Date.now() - (mb.accolto || 0) < 9e4) return; mb.accolto = Date.now(); c.arrivi.n++
+  /* con la verifica d'ingresso il benvenuto è già partito all'arrivo: dopo la risposta giusta non si ripete */
+  bot.su('entrato', (chat, id) => { const mb = bot.membro(chat, id); if (mb.giaAccolto) { delete mb.giaAccolto; return } return bot.accogli(chat, id) })
+  bot.accogli = (chat, id) => { const c = bot.chat(chat); if (!c.on.benvenuto || bot.bacheca(chat)) return; bot.membro(chat, id).salutato = 0; const g = bot.oraLocale().giorno; if (c.arrivi?.g !== g) c.arrivi = { g, n: 0 }; const mb = bot.membro(chat, id); if (Date.now() - (mb.accolto || 0) < 9e4) return; mb.accolto = Date.now(); c.arrivi.n++
     return inCoda('benvenuto', chat, id, async (chat, ids) => {
       ids = ids.filter(i => bot.parte(chat, i)); if (!ids.length) return; const G = bot.gruppi.get(chat), n = G?.participants?.length || 0
       if (ids.length > 1) return manda(chat, ids, `👋 *Benvenuti* ${ids.map(tag).join(' ')}!\nSiete arrivati in ${ids.length}: ora siamo *${num(n)}*.\n\n💬 ${scegli(DOMANDE)}${inizio(c)}`)
       const t = c.testoBenvenuto ? metti(c.testoBenvenuto, ids[0], chat) : `👋 *Benvenuto/a* ${tag(ids[0])}!\n${scegli(ARRIVO)}\n\n💬 ${scegli(DOMANDE)}${inizio(c)}`
       return manda(chat, ids, t, foto(ids[0]).then(f => bot.carta?.saluto(ids[0], G, f, { su: 'Benvenuto/a', celle: [[num(n), 'persone qui'], [num(c.arrivi.n), 'arrivi di oggi']] })))
-    }) })
+    }) }
   bot.su('uscito', (chat, id) => { const c = bot.chat(chat); if (!c.on.addio || bot.bacheca(chat) || bot.isIo(id)) return; const mu = bot.membro(chat, id); if (Date.now() - (mu.salutato || 0) < 9e4) return; mu.salutato = Date.now(); mu.accolto = 0
     return inCoda('addio', chat, id, async (chat, ids) => {
       ids = ids.filter(i => !bot.parte(chat, i)); if (!ids.length) return; const G = bot.gruppi.get(chat), n = G?.participants?.length || 0

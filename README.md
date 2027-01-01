@@ -61,7 +61,7 @@ Niente anti-porno/gore in questa versione, per scelta del proprietario.
 
 ## Novità 7.13.1
 
-- Contro raid e link spam: `.proteggi` accende insieme `antilink`, `anticanali`, antiflood (`antispam`), captcha per chi entra dal link e anti-link per piattaforma (TikTok, Telegram, YouTube, Facebook, X, Discord, Twitch; Instagram resta permesso, vedi 7.13.2). Non impone approvazione nuovi membri e non impone quarantena.
+- Contro raid e link spam: `.proteggi` accende insieme `antilink`, `anticanali`, antiflood (`antispam`), anti-link per piattaforma (TikTok, Telegram, YouTube, Facebook, X, Discord, Twitch; Instagram resta permesso, vedi 7.13.2). Non impone approvazione nuovi membri e non impone quarantena.
 - Se un nuovo membro manda subito link spam, il bot cancella il messaggio, registra il motivo in `.logadmin` e avvisa il proprietario in privato senza ripubblicare il link. Rimozione solo per spam chiaro (altro gruppo, canale, siti per adulti, link accorciato sospetto) o ripetizione; se è un errore si può contestare con `.contesta`. Il prefisso telefonico da solo non conta: conta il comportamento.
 - Link accorciati sospetti (per esempio `bit.ly`) vengono cancellati quando `antilink` è acceso. Il link del proprio gruppo resta permesso e `.whitelist @persona` resta rispettata.
 - Consigli pratici: non aprire link sporchi, segnalare e bloccare chi li manda su WhatsApp; se il link d'invito gira troppo, un admin lo cambia con `.nuovolink`.
@@ -69,7 +69,7 @@ Niente anti-porno/gore in questa versione, per scelta del proprietario.
 ## Novità 7.13.0
 
 - Protezioni più precise: `.protezioni` mostra i link vietati per piattaforma (Instagram, Telegram, TikTok, WhatsApp, YouTube, Facebook, X, Discord, Twitch). Esempio: `.attiva antiinstagram` oppure `.disattiva antiinstagram`. Il link del proprio gruppo resta sempre permesso.
-- `anticall` rifiuta le chiamate private al numero del bot; l'antiflood distingue messaggi e comandi. Il captcha dei nuovi membri chiede solo un numero, con 12 ore e 3 tentativi.
+- `anticall` rifiuta le chiamate private al numero del bot; l'antiflood distingue messaggi e comandi. La verifica di chi entra è spenta (`.attiva captcha` per accenderla): chiede solo un numero, con 12 ore e 3 tentativi.
 - `.logadmin` mostra le ultime azioni admin con motivo, senza numeri di telefono. Chi prende warn, silenzio, rimozione o ban può scrivere `.contesta motivo`; gli admin decidono con `.contesta accetta` o `.contesta respingi`.
 - Anti-porno/gore sulle foto: è spento e non si può accendere finché non viene collegato un vero servizio di controllo immagini. Senza quel servizio il bot lo dice chiaramente e suggerisce `antifoto`/`antiadulti`; non finge di controllare le foto da solo.
 - Se sbagli un comando, il bot propone “Forse intendevi…?” senza eseguirlo da solo. Esempio: `.bancaa` propone `.banca`.
@@ -81,7 +81,7 @@ Niente anti-porno/gore in questa versione, per scelta del proprietario.
 
 ## Protezioni nei gruppi
 
-Per accendere quelle consigliate in un colpo solo, un admin scrive `.proteggi`: antilink, anticanali, antiflood, captcha da link e anti-link per piattaforma. Instagram si può mandare, gli altri link no. Senza approvazione nuovi membri e senza quarantena imposte. Con `.funzioni` vedi cosa è acceso e cosa è spento; con `.attiva nome` e `.disattiva nome` cambi una cosa alla volta.
+Per accendere quelle consigliate in un colpo solo, un admin scrive `.proteggi`: antilink, anticanali, antiflood, anti-link per piattaforma. Instagram si può mandare, gli altri link no. Senza approvazione nuovi membri e senza quarantena imposte. Con `.funzioni` vedi cosa è acceso e cosa è spento; con `.attiva nome` e `.disattiva nome` cambi una cosa alla volta.
 
 - `antilink` cancella i link di altri gruppi. Il link di **questo** gruppo non viene punito.
 - `anticanali` cancella messaggi inoltrati dai canali e link dei canali, anche se `antilink` è spento.

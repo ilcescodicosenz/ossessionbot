@@ -94,7 +94,7 @@ NOVITA' 7.13.2
 
 NOVITA' 7.13.1
 - Contro raid e link spam: .proteggi accende insieme antilink, anticanali,
-  antiflood (antispam), captcha per chi entra dal link e anti-link per
+  antiflood (antispam), anti-link per
   piattaforma (TikTok, Telegram, YouTube, Facebook, X, Discord, Twitch;
   Instagram resta permesso, vedi 7.13.2). Non impone approvazione nuovi
   membri e non impone quarantena.
@@ -115,7 +115,8 @@ NOVITA' 7.13.0
   Twitch). Esempio: .attiva antiinstagram oppure .disattiva antiinstagram.
   Il link del proprio gruppo resta sempre permesso.
 - anticall rifiuta le chiamate private al numero del bot. L'antiflood
-  distingue messaggi e comandi. Il captcha dei nuovi membri chiede solo un
+  distingue messaggi e comandi. La verifica di chi entra e' spenta
+  (.attiva captcha per accenderla): chiede solo un
   numero, con 12 ore e 3 tentativi.
 - .logadmin mostra le ultime azioni admin con motivo, senza numeri di
   telefono. Chi prende warn, silenzio, rimozione o ban puo' scrivere
@@ -147,7 +148,7 @@ NOVITA' 7.13.0
 
 PROTEZIONI NEI GRUPPI
 Un admin scrive .proteggi per accendere antilink, anticanali, antiflood,
-captcha da link e anti-link per piattaforma. Instagram si puo' mandare,
+anti-link per piattaforma. Instagram si puo' mandare,
 gli altri link no. Senza approvazione nuovi membri e senza quarantena.
 .funzioni mostra cosa è acceso e cosa è spento.
 .attiva nome e .disattiva nome cambiano una cosa alla volta.
