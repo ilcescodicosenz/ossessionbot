@@ -1724,10 +1724,10 @@ await T('collaudo completo: legge i risultati', async () => {
     bot.giraProva = async () => { bot.collaudoScelta({ rispondi: async () => { } }, 'stop'); return { o: '' } }; ha(await dc('.collauda strani'), /FERMATO/); bot.giraProva = async () => ({ o: 'ladro · PERMESSI: membro riesce a usarlo (groupSettingUpdate)   [on]\nladro · CONTI: soldi di chi scrive diventa NaN   [x]\nx: 100 comandi, 800 prove, 2 segnalazioni' }); ha(await dc('.collauda strani'), /Da sistemare: 1\*[^]*chi non dovrebbe ci riesce[^]*conti delle gemme/); db.elimina('sistema', 'collaudo') }
     bot.giraProva = async f => ({ o: f === 'fondo.js' ? 'x: 100 comandi, 800 prove, 0 segnalazioni' : f === 'comandi.js' ? 'bene: 700 comandi, 4200 prove, 0 segnalazioni' : f === 'collaudo.js' ? 'bene: 151 giochi a posto su 151' : '❌ musica: play \n   x\n⚠️ 163 prove a posto, altre no' }); await bot.collaudoTutto({ chat: G, rispondi: async t => { detti.push(t) } }); ha(detti.at(-1), /resto funziona[\s\S]*play\* no: \*1\*/); assert(!/funziona tutto/.test(detti.at(-1))) } finally { bot.giraProva = g0 } for (const [n, , e] of await bot.controlliInterni()) assert(!e || /ultime 24|Invio/.test(n), n + ': ' + e)
 })
-await T('ia: undici gratuite, passano da sole, avvisano prima di finire', async () => {
+await T('ia: quindici gratuite, passano da sole, avvisano prima di finire', async () => {
   const { Ai, CHIAVI, riservato } = await import('../src/ai.js'), pf = globalThis.fetch, viste = [], stato = {}, h16 = 'ab12'.repeat(8); const R = (s, b, h = {}) => new Response(JSON.stringify(b), { status: s, headers: h })
   /* ogni chiave si riconosce da sola, una sola per servizio */
-  const es = { groq: 'gsk_' + 'a'.repeat(40), gemini: 'AIza' + 'b'.repeat(35), openrouter: 'sk-or-' + 'c'.repeat(40), zai: h16 + '.' + 'd'.repeat(16), ollama: h16 + '.' + 'e'.repeat(24), nvidia: 'nvapi-' + 'f'.repeat(40), sambanova: '12345678-1234-1234-1234-1234567890ab', cohere: 'G'.repeat(40), cloudflare: h16 + ':' + 'h'.repeat(40), requesty: 'rqsty-sk-' + 'aB+/'.repeat(26) + 'xyz=', siliconflow: 'sk-' + 'j'.repeat(40), novita: 'sk_' + 'k'.repeat(40) }
+  const es = { groq: 'gsk_' + 'a'.repeat(40), gemini: 'AIza' + 'b'.repeat(35), openrouter: 'sk-or-' + 'c'.repeat(40), zai: h16 + '.' + 'd'.repeat(16), ollama: h16 + '.' + 'e'.repeat(24), nvidia: 'nvapi-' + 'f'.repeat(40), sambanova: '12345678-1234-1234-1234-1234567890ab', cohere: 'G'.repeat(40), cloudflare: h16 + ':' + 'h'.repeat(40), requesty: 'rqsty-sk-' + 'aB+/'.repeat(26) + 'xyz=', siliconflow: 'sk-' + 'j'.repeat(40), novita: 'sk_' + 'k'.repeat(40), vaaya: 'vaaya_sk_' + 'l'.repeat(40), gonka: 'gnk-prx-' + 'm'.repeat(40), dlnew: 'dl_sk_' + 'n'.repeat(40) }
   for (const [s, k] of Object.entries(es)) assert.deepEqual(Object.keys(CHIAVI).filter(x => CHIAVI[x][1].test(k)), [s], s)
   const { pulito } = await import('../src/segnala.js'); for (const s of ['groq', 'nvidia', 'zai', 'ollama', 'requesty']) assert(!pulito('x ' + es[s]).includes(es[s].slice(-12)), 'chiave visibile: ' + s)
   const avvisi = [], ao = bot.avvisaOwner, cfgIa = bot.cfg.ia, ferma = bot.ai; const a = bot.ai
@@ -1742,10 +1742,10 @@ await T('ia: undici gratuite, passano da sole, avvisano prima di finire', async 
     /* l'attesa cresce se non dicono quanto */
     a.colpi = {}; const e = { stato: 429 }; assert.deepEqual([1, 2, 3, 4, 5].map(() => a.pausa(e, 'z') / 1000), [45, 180, 720, 2880, 2880])
     /* stato e guida */
-    pulisciStato(); for (const k of Object.keys(stato)) delete stato[k]; bot.cd.clear(); stato.gemini = [401, {}]; const st = await di(10, '.statoia', { dm: 1 }); ha(st, /🟢 \*Groq\*[\s\S]*🔴 \*Google Gemini\*: chiave sbagliata[\s\S]*🟢 \*Cloudflare\*[\s\S]*senza chiave[\s\S]*OVH[\s\S]*Ne puoi aggiungere 8/); ha(await di(10, '.chiaveia', { dm: 1 }), /Ne hai \*3\* su 11[\s\S]*Z\.AI/i); ha(await di(10, '.chiaveia salta', { dm: 1 }), /openrouter\.ai/); ha(await di(10, '.chiaveia cohere ' + es.cohere, { dm: 1 }), /IA ACCESA[\s\S]*\*4\* su 11/); assert.equal(bot.cfg.ia.cohere, es.cohere); assert(!/statoia/.test(await di(12, '.statoia') || ''))
+    pulisciStato(); for (const k of Object.keys(stato)) delete stato[k]; bot.cd.clear(); stato.gemini = [401, {}]; const st = await di(10, '.statoia', { dm: 1 }); ha(st, /🟢 \*Groq\*[\s\S]*🔴 \*Google Gemini\*: chiave sbagliata[\s\S]*🟢 \*Cloudflare\*[\s\S]*senza chiave[\s\S]*OVH[\s\S]*Ne puoi aggiungere 12/); ha(await di(10, '.chiaveia', { dm: 1 }), /Ne hai \*3\* su 15[\s\S]*Z\.AI/i); ha(await di(10, '.chiaveia salta', { dm: 1 }), /openrouter\.ai/); ha(await di(10, '.chiaveia cohere ' + es.cohere, { dm: 1 }), /IA ACCESA[\s\S]*\*4\* su 15/); assert.equal(bot.cfg.ia.cohere, es.cohere); assert(!/statoia/.test(await di(12, '.statoia') || ''))
   } finally { globalThis.fetch = pf; bot.avvisaOwner = ao; bot.cfg.ia = cfgIa; a.liberi = lib; a.locale = loc; pulisciStato(); bot.ai = ferma }
 })
-await T('ia nuove: niente GitHub ritirato, SiliconFlow gratis, Novita solo $0, Pollinations ultima', async () => {
+await T('ia nuove: niente GitHub ritirato, SiliconFlow/Novita/CLoD/Vaaya/Gonka/dl.new gratis, Pollinations ultima', async () => {
   const { Ai } = await import('../src/ai.js'), pf = globalThis.fetch, viste = []
   const R = (s, b) => new Response(JSON.stringify(b), { status: s })
   let novitaZero = true
@@ -1754,6 +1754,10 @@ await T('ia nuove: niente GitHub ritirato, SiliconFlow gratis, Novita solo $0, P
       { id: 'inclusionai/ling-gratis', model_type: 'chat', input_token_price_per_m: novitaZero ? 0 : 60, output_token_price_per_m: novitaZero ? 0 : 180, pricing: { prompt: { price_per_m_decimal: novitaZero ? '0' : '0.06' }, completion: { price_per_m_decimal: novitaZero ? '0' : '0.18' } } },
       { id: 'deepseek/pagato', model_type: 'chat', input_token_price_per_m: 3000, output_token_price_per_m: 12000, pricing: { prompt: { price_per_m_decimal: '0.3' }, completion: { price_per_m_decimal: '1.2' } } },
       { id: 'baai/embed-zero', model_type: 'embedding', input_token_price_per_m: 0, output_token_price_per_m: 0 }] })
+    if (/vaaya/.test(u) && /models$/.test(u)) return R(200, { data: [
+      { id: 'openai/gpt-oss-120b:free', pricing: { prompt: '0', completion: '0' } },
+      { id: 'openai/gpt-oss-120b', pricing: { prompt: '0.00000009', completion: '0.00000036' } },
+      { id: 'qwen/qwen3-embedding-8b:free', pricing: { prompt: '0', completion: '0' } }] })
     if (/kilo/.test(u)) return R(429, {})
     return R(200, { choices: [{ message: { content: 'ok ' + String(u).split('/')[2] } }] }) }
   const cfg = bot.cfg.ia, lib = bot.ai.liberi
@@ -1763,6 +1767,11 @@ await T('ia nuove: niente GitHub ritirato, SiliconFlow gratis, Novita solo $0, P
     novitaZero = false; bot.ai.modelli = {}; await assert.rejects(bot.ai.scelti('novita'), /nessun modello/, 'Novita senza $0 non si usa')
     novitaZero = true; bot.ai.modelli = {}
     await bot.ai.solo('siliconflow', [{ role: 'user', content: 'ciao' }]); assert(!/^Pro\//.test(viste.at(-1).b.model), 'SiliconFlow mai Pro a pagamento')
+    bot.cfg.ia = { clod: 'k', vaaya: 'k', gonka: 'k', dlnew: 'k' }; bot.ai.modelli = {}; viste.length = 0
+    assert.deepEqual(await bot.ai.scelti('vaaya'), ['openai/gpt-oss-120b:free'], 'Vaaya: solo :free a zero, niente embedding')
+    for (const s of ['clod', 'vaaya', 'gonka', 'dlnew']) { await bot.ai.solo(s, [{ role: 'system', content: 'sei il bot\n\n§PRIVATO segreto di Marco§FINE' }, { role: 'user', content: 'Anna: ciao' }, { role: 'user', content: 'Anna: che ore sono?' }]); if (s !== 'clod') assert(!/Marco|Anna/.test(JSON.stringify(viste.at(-1).b)), s + ': sola domanda') }
+    assert(viste.some(x => /api\.clod\.io/.test(x.u) && /^clod\/(gemma-4-31b-it|qwen3p5-9b|trinity-mini)$/.test(x.b.model)), 'CLoD solo modelli gratuiti fissi')
+    assert(viste.some(x => /proxy\.gonkabroker\.com/.test(x.u)), 'Gonka chiamato'); assert(viste.some(x => /api\.dl\.new/.test(x.u) && x.b.model === 'deepseek/deepseek-v4.1-flash-1214'), 'dl.new solo DeepSeek Free')
     /* Pollinations: ultima riserva, sola domanda, poi 45 secondi di pausa */
     bot.cfg.ia = {}; bot.ai.fermo = { ovh: Date.now() + 36e5, kilo: Date.now() + 36e5 }; bot.ai.modelli = {}; viste.length = 0
     const r = await bot.ai.chiedi([{ role: 'system', content: 'sei il bot\n\n§PRIVATO segreto di Marco§FINE' }, { role: 'user', content: 'Anna: ciao' }, { role: 'user', content: 'Anna: che ore sono?' }], { rete: 1 })
