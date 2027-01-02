@@ -80,7 +80,7 @@ export default bot => {
     const t = pulisci(testo).replace(/['’]/g, ' ').replace(/[^\p{L}\p{N}:. ]+/gu, ' ').replace(/\s+/g, ' ').trim(), r = {}; if (!t || t.length > 90) return null
     if (/\bperche no\b/.test(t)) r.s = 'si'; else if (/\b(?:forse|magari|dipende|non so|non lo so|boh|vediamo|devo vedere|vi dico|ti dico)\b/.test(t)) r.s = 'forse'; else if (/^(?:no+|nah|nono)\b|\bnon (?:posso|ci sono|ci saro|esco|vengo|riesco|mi va|ce la faccio)\b/.test(t)) r.s = 'no'; else if (VERO.test(t)) r.s = 'si'; else if (/\blavoro\b|\bsto male\b|\ba casa\b/.test(t)) r.s = 'no'; else if (/^(?:si+|certo|ok|okay|okk+|va bene|dai|presente|eccomi|yes|ovvio|volentieri|assolutamente|andiamo|io)\b/.test(t)) r.s = 'si'
     const c = COSE.find(x => x[1].test(t)), p = POSTI.find(x => x[1].test(t)); if (c && r.s !== 'no') r.cosa = c[0]; if (p && casa && r.s !== 'no') r.dove = p[0]
-    if (passo === 'dove' && !casa && !r.s && t.length > 2 && t.length < 26 && !/\d|\bvia\b|\bcas[ae]\b|\bmi[ao]\b|https?/.test(t)) r.dove = /^(?:a|al|in|da|ai)\b/.test(t) ? t : `a ${t}`
+    if (passo === 'dove' && !casa && !r.s && t.length > 2 && t.length < 26 && !/\d|\bvia\b|\bcas[ae]\b|\bmi[ao]\b|https?/.test(t)) r.dove = /^(?:a|al|in|da|ai)\b/.test(t) ? t : /^(?:centro|piazza|montagna|pizzeria|palestra|birreria|discoteca|campagna)\b/.test(t) ? `in ${t}` : `a ${t}`
     const h = /(?:^|\b(?:alle|per le|verso le|le|ore) )(\d{1,2})(?:[:.](\d{2})| e (mezza|mezzo|un quarto))?\b/.exec(t); if (h && (passo === 'ora' || /\b(?:alle|per le|verso le)\b/.test(t))) { let q = +h[1]; if (q >= 4 && q <= 11) q += 12; if (q >= 15 && q <= 23) r.ora = `${q}:${h[2] && +h[2] < 60 ? h[2] : h[3] ? h[3] === 'un quarto' ? '15' : '30' : '00'}` }
     return Object.keys(r).length ? r : null
   }
