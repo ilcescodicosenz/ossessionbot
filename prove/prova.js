@@ -1724,10 +1724,10 @@ await T('collaudo completo: legge i risultati', async () => {
     bot.giraProva = async () => { bot.collaudoScelta({ rispondi: async () => { } }, 'stop'); return { o: '' } }; ha(await dc('.collauda strani'), /FERMATO/); bot.giraProva = async () => ({ o: 'ladro · PERMESSI: membro riesce a usarlo (groupSettingUpdate)   [on]\nladro · CONTI: soldi di chi scrive diventa NaN   [x]\nx: 100 comandi, 800 prove, 2 segnalazioni' }); ha(await dc('.collauda strani'), /Da sistemare: 1\*[^]*chi non dovrebbe ci riesce[^]*conti delle gemme/); db.elimina('sistema', 'collaudo') }
     bot.giraProva = async f => ({ o: f === 'fondo.js' ? 'x: 100 comandi, 800 prove, 0 segnalazioni' : f === 'comandi.js' ? 'bene: 700 comandi, 4200 prove, 0 segnalazioni' : f === 'collaudo.js' ? 'bene: 151 giochi a posto su 151' : '❌ musica: play \n   x\n⚠️ 163 prove a posto, altre no' }); await bot.collaudoTutto({ chat: G, rispondi: async t => { detti.push(t) } }); ha(detti.at(-1), /resto funziona[\s\S]*play\* no: \*1\*/); assert(!/funziona tutto/.test(detti.at(-1))) } finally { bot.giraProva = g0 } for (const [n, , e] of await bot.controlliInterni()) assert(!e || /ultime 24|Invio/.test(n), n + ': ' + e)
 })
-await T('ia: nove gratuite, passano da sole, avvisano prima di finire', async () => {
+await T('ia: undici gratuite, passano da sole, avvisano prima di finire', async () => {
   const { Ai, CHIAVI, riservato } = await import('../src/ai.js'), pf = globalThis.fetch, viste = [], stato = {}, h16 = 'ab12'.repeat(8); const R = (s, b, h = {}) => new Response(JSON.stringify(b), { status: s, headers: h })
   /* ogni chiave si riconosce da sola, una sola per servizio */
-  const es = { groq: 'gsk_' + 'a'.repeat(40), gemini: 'AIza' + 'b'.repeat(35), openrouter: 'sk-or-' + 'c'.repeat(40), zai: h16 + '.' + 'd'.repeat(16), ollama: h16 + '.' + 'e'.repeat(24), nvidia: 'nvapi-' + 'f'.repeat(40), sambanova: '12345678-1234-1234-1234-1234567890ab', cohere: 'G'.repeat(40), cloudflare: h16 + ':' + 'h'.repeat(40), requesty: 'rqsty-sk-' + 'aB+/'.repeat(26) + 'xyz=' }
+  const es = { groq: 'gsk_' + 'a'.repeat(40), gemini: 'AIza' + 'b'.repeat(35), openrouter: 'sk-or-' + 'c'.repeat(40), zai: h16 + '.' + 'd'.repeat(16), ollama: h16 + '.' + 'e'.repeat(24), nvidia: 'nvapi-' + 'f'.repeat(40), sambanova: '12345678-1234-1234-1234-1234567890ab', cohere: 'G'.repeat(40), cloudflare: h16 + ':' + 'h'.repeat(40), requesty: 'rqsty-sk-' + 'aB+/'.repeat(26) + 'xyz=', siliconflow: 'sk-' + 'j'.repeat(40), novita: 'sk_' + 'k'.repeat(40) }
   for (const [s, k] of Object.entries(es)) assert.deepEqual(Object.keys(CHIAVI).filter(x => CHIAVI[x][1].test(k)), [s], s)
   const { pulito } = await import('../src/segnala.js'); for (const s of ['groq', 'nvidia', 'zai', 'ollama', 'requesty']) assert(!pulito('x ' + es[s]).includes(es[s].slice(-12)), 'chiave visibile: ' + s)
   const avvisi = [], ao = bot.avvisaOwner, cfgIa = bot.cfg.ia, ferma = bot.ai; const a = bot.ai
@@ -1742,8 +1742,33 @@ await T('ia: nove gratuite, passano da sole, avvisano prima di finire', async ()
     /* l'attesa cresce se non dicono quanto */
     a.colpi = {}; const e = { stato: 429 }; assert.deepEqual([1, 2, 3, 4, 5].map(() => a.pausa(e, 'z') / 1000), [45, 180, 720, 2880, 2880])
     /* stato e guida */
-    pulisciStato(); for (const k of Object.keys(stato)) delete stato[k]; bot.cd.clear(); stato.gemini = [401, {}]; const st = await di(10, '.statoia', { dm: 1 }); ha(st, /🟢 \*Groq\*[\s\S]*🔴 \*Google Gemini\*: chiave sbagliata[\s\S]*🟢 \*Cloudflare\*[\s\S]*senza chiave[\s\S]*OVH[\s\S]*Ne puoi aggiungere 6/); ha(await di(10, '.chiaveia', { dm: 1 }), /Ne hai \*3\* su 9[\s\S]*Z\.AI/i); ha(await di(10, '.chiaveia salta', { dm: 1 }), /openrouter\.ai/); ha(await di(10, '.chiaveia cohere ' + es.cohere, { dm: 1 }), /IA ACCESA[\s\S]*\*4\* su 9/); assert.equal(bot.cfg.ia.cohere, es.cohere); assert(!/statoia/.test(await di(12, '.statoia') || ''))
+    pulisciStato(); for (const k of Object.keys(stato)) delete stato[k]; bot.cd.clear(); stato.gemini = [401, {}]; const st = await di(10, '.statoia', { dm: 1 }); ha(st, /🟢 \*Groq\*[\s\S]*🔴 \*Google Gemini\*: chiave sbagliata[\s\S]*🟢 \*Cloudflare\*[\s\S]*senza chiave[\s\S]*OVH[\s\S]*Ne puoi aggiungere 8/); ha(await di(10, '.chiaveia', { dm: 1 }), /Ne hai \*3\* su 11[\s\S]*Z\.AI/i); ha(await di(10, '.chiaveia salta', { dm: 1 }), /openrouter\.ai/); ha(await di(10, '.chiaveia cohere ' + es.cohere, { dm: 1 }), /IA ACCESA[\s\S]*\*4\* su 11/); assert.equal(bot.cfg.ia.cohere, es.cohere); assert(!/statoia/.test(await di(12, '.statoia') || ''))
   } finally { globalThis.fetch = pf; bot.avvisaOwner = ao; bot.cfg.ia = cfgIa; a.liberi = lib; a.locale = loc; pulisciStato(); bot.ai = ferma }
+})
+await T('ia nuove: niente GitHub ritirato, SiliconFlow gratis, Novita solo $0, Pollinations ultima', async () => {
+  const { Ai } = await import('../src/ai.js'), pf = globalThis.fetch, viste = []
+  const R = (s, b) => new Response(JSON.stringify(b), { status: s })
+  let novitaZero = true
+  globalThis.fetch = async (u, o) => { viste.push({ u: String(u), b: o?.body ? JSON.parse(o.body) : null, h: o?.headers || {} })
+    if (/novita/.test(u) && /models$/.test(u)) return R(200, { data: [
+      { id: 'inclusionai/ling-gratis', model_type: 'chat', input_token_price_per_m: novitaZero ? 0 : 60, output_token_price_per_m: novitaZero ? 0 : 180, pricing: { prompt: { price_per_m_decimal: novitaZero ? '0' : '0.06' }, completion: { price_per_m_decimal: novitaZero ? '0' : '0.18' } } },
+      { id: 'deepseek/pagato', model_type: 'chat', input_token_price_per_m: 3000, output_token_price_per_m: 12000, pricing: { prompt: { price_per_m_decimal: '0.3' }, completion: { price_per_m_decimal: '1.2' } } },
+      { id: 'baai/embed-zero', model_type: 'embedding', input_token_price_per_m: 0, output_token_price_per_m: 0 }] })
+    if (/kilo/.test(u)) return R(429, {})
+    return R(200, { choices: [{ message: { content: 'ok ' + String(u).split('/')[2] } }] }) }
+  const cfg = bot.cfg.ia, lib = bot.ai.liberi
+  try {
+    bot.cfg.ia = { github: 'k', siliconflow: 'k', novita: 'k' }; assert(!bot.ai.chiavi().includes('github'), 'chiave GitHub già salvata ignorata'); bot.ai.liberi = true; bot.ai.fermo = {}; bot.ai.modelli = {}
+    assert.deepEqual(await bot.ai.scelti('novita'), ['inclusionai/ling-gratis'], 'Novita: solo chat a $0 vero')
+    novitaZero = false; bot.ai.modelli = {}; await assert.rejects(bot.ai.scelti('novita'), /nessun modello/, 'Novita senza $0 non si usa')
+    novitaZero = true; bot.ai.modelli = {}
+    await bot.ai.solo('siliconflow', [{ role: 'user', content: 'ciao' }]); assert(!/^Pro\//.test(viste.at(-1).b.model), 'SiliconFlow mai Pro a pagamento')
+    /* Pollinations: ultima riserva, sola domanda, poi 45 secondi di pausa */
+    bot.cfg.ia = {}; bot.ai.fermo = { ovh: Date.now() + 36e5, kilo: Date.now() + 36e5 }; bot.ai.modelli = {}; viste.length = 0
+    const r = await bot.ai.chiedi([{ role: 'system', content: 'sei il bot\n\n§PRIVATO segreto di Marco§FINE' }, { role: 'user', content: 'Anna: ciao' }, { role: 'user', content: 'Anna: che ore sono?' }], { rete: 1 })
+    ha(r, /text\.pollinations\.ai/); assert(!/Marco|Anna/.test(JSON.stringify(viste.at(-1).b)), 'a Pollinations solo la domanda'); assert(!viste.at(-1).h.Authorization)
+    assert(bot.ai.fermo.pollinations > Date.now() + 40000, 'pausa 45 secondi dopo Pollinations')
+  } finally { globalThis.fetch = pf; bot.cfg.ia = cfg; bot.ai.liberi = lib; bot.ai.fermo = {}; bot.ai.modelli = {} }
 })
 await T('menu a riquadri, sfide, instagram', async () => {
   const ca = bot.carta; bot.carta = null; try { bot.cd.clear(); await di(12, '.menu'); const t = out.map(o => o.text || '').find(x => /BOT DI CESCO/.test(x)) || ''; ha(t, /BOT DI CESCO/); ha(t, /🧩 \*\.menuquiz\* domande veloci\n[\s\S]*👻 \*\.menuhorror\*[\s\S]*\.sfide[\s\S]*instagram\.com\/ceschino5_/); for (const r of t.split('\n')) assert([...r.replace(/[*]/g, '')].length <= 34, 'riga che va a capo: ' + r); assert(!/[━╭┃]/.test(t)); assert(!/undefined|NaN|SOLO TUOI|menuowner|menuadmin/.test(t)); ha(await di(12, '.menuquiz'), /🧩 \*QUIZ\*[\s\S]*▸ \*\.quiz\*/); ha(await di(12, '0'), /Scrivi uno di questi/); ha(await di(12, '.menu quiz'), /▸ \*\.quiz\*/); bot.cd.clear(); ha(await di(12, '.sfide'), /che fai\?/); bot.cd.clear(); ha(await di(12, '.creatore'), /https:\/\/instagram\.com\/ceschino5_/); bot.cd.clear(); ha(await di(10, '.menu', { dm: 1 }), /menuowner\* solo tuoi/) } finally { bot.carta = ca }
@@ -2807,7 +2832,7 @@ await T('IA più umana e protezioni chiare', async () => {
   const { umano } = await import('../src/testa.js'), { IA_GRATIS } = await import('../src/ai.js')
   assert.equal(umano('Certo! Ottima domanda: **hai ragione tu**. Fammi sapere se hai bisogno di altro.'), '*Hai ragione tu*.')
   assert.equal(umano('Come assistente, ti dico che va bene così!!!'), 'Ti dico che va bene così!')
-  const ia = IA_GRATIS(); assert(ia.length >= 12, ia.map(x => x.nome).join()); assert.deepEqual(ia.filter(x => x.senzaChiave).map(x => x.nome), ['OVH', 'Kilo']); assert(ia.some(x => x.nome === 'IA sul computer'))
+  const ia = IA_GRATIS(); assert(ia.length >= 12, ia.map(x => x.nome).join()); assert.deepEqual(ia.filter(x => x.senzaChiave).map(x => x.nome), ['OVH', 'Kilo', 'Pollinations']); assert(ia.some(x => x.nome === 'IA sul computer'))
   const c = bot.chat(G), on = { ...c.on }, pu = c.punizione, w = bot.membro(G, LID(12)), warn = w.warn, esenti = c.esenti
   try {
     c.punizione = 'warn'; w.warn = []; c.esenti = []
