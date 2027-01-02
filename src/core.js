@@ -404,7 +404,6 @@ export class Bot {
     if (m.gruppo && m.c.bloccati?.includes(c.nome) && !m.owner) return m.rispondi('🚫 Questo comando è bloccato in questo gruppo.')
     const no = this.vietato?.(c, m); if (no) return m.rispondi(no)
     if (c.owner && !m.owner) return m.rispondi('🔒 Questo comando è solo per il proprietario del bot.')
-    if (!m.gruppo && !m.owner && c.nome === 'play') return m.rispondi(`🎵 In privato questo non c’è. Per sentire un pezzetto: *${this.cfg.prefisso}anteprima artista titolo*`)
     if (this.spentoOra(c) && (m.gruppo || !m.owner)) return m.rispondi('🤫 Questo usa i messaggi privati, che qui sono spenti.')
     if (c.cat === 'proprietario' && m.gruppo && !m.lontano) { const a = m.raw.key.fromMe ? this.cfg.proprietari[0] && this.cfg.proprietari[0] + '@s.whatsapp.net' : m.chi; if (a) { m.pv = a; m.rispondi = t => this.manda(a, t); m.reagisci('📩') } }
     await this.nascondi?.(m, c)

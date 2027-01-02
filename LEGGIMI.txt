@@ -1,4 +1,4 @@
-BOT DI CESCO 7.17.1
+BOT DI CESCO 7.19.1
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,16 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.19.1
+- .play anche in chat privata per tutti: .play artista titolo,
+  alias come .canzone e .sp/.playsp funzionano in privato senza
+  essere proprietario. Restano pausa anti-spam, antiflood e limiti
+  delle risposte private.
+- .anteprima resta solo su richiesta esplicita; .play continua a
+  scartare le anteprime troppo corte e cerca l'audio intero.
+- Base 7.19.0 integrata: IA che cerca su internet nomi e
+  notizie che non conosce, .tendenze e lavoro di Cesco restano intatti.
 
 NOVITA' 7.17.1
 Integra la 7.17.0 di Cesco (.colonnasonora, .titolovideo,
