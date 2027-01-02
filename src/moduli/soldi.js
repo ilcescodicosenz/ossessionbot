@@ -34,7 +34,7 @@ export default bot => {
     if (Date.now() - (xpt.get(m.chi) || 0) > 20000) { // 20 secondi: chi spamma non sale di livello
       xpt.set(m.chi, Date.now()); if (xpt.size > 5000) xpt.clear()
       const a = bot.livello(m.u.xp).n; m.u.xp += tra(8, 15); const L = bot.livello(m.u.xp)
-      if (L.n > a) { m.u.soldi += L.n * 50; if (m.c.on.livelli) await m.scrivi(`🎉 ${m.tag} sale al livello *${L.n}* · ${L.titolo}\n+${num(L.n * 50)} ${d}`, { menziona: [m.chi] }); if (L.n >= 10) await bot.emetti('traguardo', m, 'livello10'); if (L.n >= 25) await bot.emetti('traguardo', m, 'livello25') }
+      if (L.n > a) { m.u.soldi += L.n * 50; if (m.c.on.livelli && !bot.livelliZitti) await m.scrivi(`🎉 ${m.tag} sale al livello *${L.n}* · ${L.titolo}\n+${num(L.n * 50)} ${d}`, { menziona: [m.chi] }); if (L.n >= 10) await bot.emetti('traguardo', m, 'livello10'); if (L.n >= 25) await bot.emetti('traguardo', m, 'livello25') }
     }
     if (m.u.msg >= 1000) await bot.emetti('traguardo', m, 'chiacchierone'); if (m.u.msg >= 10000) await bot.emetti('traguardo', m, 'leggenda')
   })

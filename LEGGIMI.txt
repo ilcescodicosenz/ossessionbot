@@ -341,7 +341,10 @@ SE NON VA
   nome tuo: chi riceve legge il tuo nome.
 - Abbreviazioni: il bot capisce sts, cmq, nn... e impara le vostre. Elenco e
   correzioni: .gergo
-- Foto e sticker: il bot li guarda se rispondi a lui o scrivi bot nella
+- Vocali: rispondi al bot con un vocale e lui risponde a voce. Serve la chiave
+  gratuita di Gemini. Si spegne con .disattiva vocali. Voce: .vocebot profonda
+- Chi manca: .chimanca in privato, chi scriveva tanto ed e' sparito.
+- Foto, video e sticker: il bot li guarda se rispondi a lui o scrivi bot nella
   didascalia. Si spegne con .disattiva occhi. Mai le foto da vedere una volta,
   mai nei gruppi in modalita' ragazzi. Le foto vanno a Google o Groq.
 - L'IA non sa chi e' uno streamer o una notizia: la cerca da sola su internet
