@@ -125,12 +125,25 @@ await T('musica: play senza anteprima automatica', async () => {
     try {
       durataApi = 30
       const anteprima = await di(12, '.play Celentano Azzurro')
-      ha(anteprima, /Non ho trovato l’audio intero[\s\S]*anteprime troppo corte[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*youtube\.com\/results/)
+      ha(anteprima, /Spotify letto, ma non ho trovato l’audio intero[\s\S]*anteprime troppo corte[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*youtube\.com\/results/)
       assert(!out.some(o => o.audio), 'anteprima da 30 secondi inviata come canzone intera')
       // Stessa fonte, durata giusta: ora l'audio intero deve partire.
       durataApi = 215
       ha(await di(12, '.play Celentano Azzurro'), /Azzurro[\s\S]*open\.spotify\.com\/track\/abc123/)
       assert(out.some(o => o.audio), 'audio intero non inviato')
+      // .spotify distinto da .play: dice chiaro se Spotify legge o no.
+      durataApi = 215
+      ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto:\* Azzurro — Celentano · ⏱️ 3:40[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*audio intero fuori da Spotify/)
+      assert(out.some(o => o.audio), '.spotify audio intero non inviato')
+      ha(await di(12, '.spotify https://open.spotify.com/track/abc123'), /✅ \*Spotify letto:\* Azzurro — Celentano · ⏱️ 3:40[\s\S]*open\.spotify\.com\/track\/abc123/)
+      spotifyOk = false
+      const nonLetto = await di(12, '.spotify Celentano Azzurro')
+      ha(nonLetto, /❌ \*Spotify non letto:\* Spotify ha risposto HTTP 500[\s\S]*Non uso YouTube al posto di Spotify/)
+      assert(!out.some(o => o.audio), '.spotify non letto non deve mandare audio fallback')
+      const fetchPrima = globalThis.fetch
+      globalThis.fetch = async u => String(u).includes('open.spotify.com/oembed') ? new Response('', { status: 404 }) : fetchPrima(u)
+      try { ha(await di(12, '.spotify https://open.spotify.com/track/nope'), /❌ \*Spotify non letto:\* impossibile leggere questo link Spotify/) } finally { globalThis.fetch = fetchPrima }
+      spotifyOk = true
     } finally {
       delete bot.cfg.apiAudio
     }
@@ -829,10 +842,10 @@ await T('in privato risponde a chi scrive, senza spam', async () => {
   try {
     await assert.rejects(bot.manda(LID(12), 'mai per primo')); ha(await di(12, 'ciao', { dm: 1 }), /un bot[\s\S]*menu/); assert.equal(await di(12, 'ci sei', { dm: 1 }), ''); ha(await di(12, '.ping', { dm: 1 }), /ms/)
     { const veroFetch = fetch; globalThis.fetch = async u => String(u).includes('accounts.spotify.com') ? Response.json({ access_token: 'prova' }) : String(u).includes('api.spotify.com/v1/search') ? Response.json({ tracks: { items: [{ name: 'Azzurro', artists: [{ name: 'Celentano' }], duration_ms: 220000, external_urls: { spotify: 'https://open.spotify.com/track/abc123' } }] } }) : String(u).includes('itunes') ? Response.json({ results: [{ trackName: 'Azzurro', artistName: 'Celentano', artworkUrl100: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg', previewUrl: 'https://audio-ssl.itunes.apple.com/x.m4a' }] }) : String(u).includes('deezer') ? Response.json({ data: [{ type: 'track', link: 'https://www.deezer.com/track/1', title: 'Azzurro', artist: { name: 'Celentano' }, duration: 220 }] }) : Response.json({ response: { docs: [] } })
-      try { for (const c of ['.play azzurro', '.canzone azzurro', '.sp azzurro']) { bot.cd.clear(); bot.flood.clear(); ha(await di(12, c, { dm: 1 }), /Azzurro[\s\S]*youtube\.com\/results/); assert(out.length && out.every(o => o.c === LID(12)), c + ' risponde in privato'); assert(!out.some(o => o.audio), c + ' non manda anteprime come audio intero') }
+      try { for (const c of ['.play azzurro', '.canzone azzurro', '.sp azzurro', '.spotify azzurro']) { bot.cd.clear(); bot.flood.clear(); ha(await di(12, c, { dm: 1 }), /Azzurro[\s\S]*youtube\.com\/results/); assert(out.length && out.every(o => o.c === LID(12)), c + ' risponde in privato'); assert(!out.some(o => o.audio), c + ' non manda anteprime come audio intero') }
         bot.cd.clear(); bot.flood.clear(); await di(12, '.play azzurro', { dm: 1 }); assert(bot.cd.get('play' + LID(12)) > Date.now(), 'pausa anti-spam play attiva anche in privato')
       } finally { globalThis.fetch = veroFetch } }
-    ha(await di(12, '.tabu', { dm: 1 }), /spenti|gruppi/)
+    bot.cd.clear(); bot.flood.clear(); for (const a of bot.aperte.values()) { a.min = a.min.slice(-3); a.fino = 0 } ha(await di(12, '.tabu', { dm: 1 }), /spenti|gruppi/)
     assert.equal(await di(77, '.ping', { dm: 1 }), '', 'uno sconosciuto'); let r = ''; for (let i = 0; i < 6; i++) { bot.cd.clear(); bot.flood.clear(); r += await di(12, '.ping', { dm: 1 }) } ha(r, /Troppi messaggi/); assert.equal(await di(12, '.ping', { dm: 1 }), ''); ha(await di(13, '.ping', { dm: 1 }), /ms/)
     bot.aperte.get([...bot.aperte.keys()][1]).n = 400; ha(await di(13, '.ping', { dm: 1 }), /Per oggi/); assert.equal(await di(13, '.ping', { dm: 1 }), ''); for (const a of bot.aperte.values()) a.t = Date.now() - 7e5; await assert.rejects(bot.manda(LID(12), 'troppo tardi'))
   } finally { [cfg.privatoAltri, cfg.privatoRisposte] = v; bot.aperte = new Map() }

@@ -509,9 +509,11 @@ export default bot => {
     return spotifyInfo ? [youtube, soundcloud, archivio, api] : [archivio, youtube, soundcloud, api]
   }
 
-  const handlerMusica = async (m, { richiediSpotify = false } = {}) => {
+  const handlerMusica = async (m, { richiediSpotify = false, comandoSpotify = false } = {}) => {
+    const motivoSpotify = () => /Nessun risultato/.test(ultimoErroreSpotify) ? 'nessun brano trovato su Spotify' : /HTTP (\d+)/.test(ultimoErroreSpotify) ? `Spotify ha risposto HTTP ${ultimoErroreSpotify.match(/HTTP (\d+)/)[1]}` : /Chiavi mancanti|Token vuoto/.test(ultimoErroreSpotify) ? 'accesso Spotify non disponibile' : 'Spotify non raggiungibile adesso'
+    const lettoSpotify = info => `✅ *Spotify letto:* ${info.titolo}${info.artista ? ` — ${info.artista}` : ' — artista non fornito da Spotify'}${info.durata ? ` · ⏱️ ${info.durata}` : ' · durata non fornita da Spotify'}\n🟢 *Spotify:* ${info.spotifyUrl}`
     const testo = taglia(m.resto?.trim() || '', 180)
-    if (!testo) stop(`◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈\n▸ Scrivi artista e titolo, oppure incolla un link Spotify, es:\n*${bot.cfg.prefisso}play The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}play https://open.spotify.com/track/...*`)
+    if (!testo) stop(comandoSpotify ? `🟢 *SPOTIFY*\n▸ Scrivi artista e titolo, oppure incolla un link Spotify, es:\n*${bot.cfg.prefisso}spotify The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}spotify https://open.spotify.com/track/...*\n▸ Ti dico subito se Spotify lo legge o no.` : `◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈\n▸ Scrivi artista e titolo, oppure incolla un link Spotify, es:\n*${bot.cfg.prefisso}play The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}play https://open.spotify.com/track/...*`)
 
     const matchSpotify = testo.match(SPOTIFY_URL_RE)
     let spotifyInfo = null
@@ -519,7 +521,7 @@ export default bot => {
 
     if (matchSpotify) {
       const linkIniziale = matchSpotify[0]
-      await m.rispondi([
+      if (!comandoSpotify) await m.rispondi([
         '◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈',
         `🔗 ${linkIniziale}`,
         '',
@@ -527,7 +529,7 @@ export default bot => {
       ].join('\n'))
       spotifyInfo = await risolviSpotify(linkIniziale)
       if (!spotifyInfo) {
-        if (richiediSpotify) stop('◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗘𝗥𝗥𝗢𝗥 ◈\n▸ Impossibile leggere questo link Spotify. Controlla che sia un brano valido.')
+        if (richiediSpotify) stop(`❌ *Spotify non letto:* impossibile leggere questo link Spotify. Controlla che sia un brano valido.\n🔗 ${linkIniziale}\n▸ Non uso YouTube al posto di Spotify con ${bot.cfg.prefisso}spotify: per quello c’è ${bot.cfg.prefisso}play.`)
         return m.rispondi(`🎵 Non riesco a leggere bene questo link Spotify, ma da qui lo ascolti:\n🟢 *Spotify:* ${linkIniziale}\n▶️ *YouTube:* https://www.youtube.com/results?search_query=${encodeURIComponent('Spotify track')}`)
       }
       // Dal link spesso arriva solo il titolo: Spotify cerca anche artista e durata.
@@ -536,26 +538,31 @@ export default bot => {
         spotifyInfo = { ...arricchito, spotifyUrl: spotifyInfo.spotifyUrl }
       }
       query = taglia(spotifyInfo.searchQuery || spotifyInfo.titolo, 120)
+      if (comandoSpotify) await m.rispondi(lettoSpotify(spotifyInfo) + '\n▸ Ora cerco l’audio intero fuori da Spotify (YouTube/SoundCloud/altre fonti): Spotify non fornisce l’audio intero via API.')
     } else {
       const trovato = await cercaSuSpotify(testo)
       // Per .play Spotify arricchisce, ma non deve sostituire il brano con un altro.
       if (trovato && (richiediSpotify || somiglianza(testo, trovato.searchQuery))) spotifyInfo = trovato
       if (!spotifyInfo && richiediSpotify) {
-        stop(`◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈\n▸ Nessun brano trovato per *${testo}*. Prova con *${bot.cfg.prefisso}play ${testo}* per cercare anche su YouTube.`)
+        stop(`❌ *Spotify non letto:* ${motivoSpotify()} per *${testo}*.\n▸ Non uso YouTube al posto di Spotify con ${bot.cfg.prefisso}spotify: per cercare ovunque usa ${bot.cfg.prefisso}play ${testo}.`)
       }
       if (spotifyInfo) query = taglia(spotifyInfo.searchQuery || spotifyInfo.titolo, 120)
     }
 
     const fallbackUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
     if (!matchSpotify) {
-      await m.rispondi(spotifyInfo ? [
+      await m.rispondi(spotifyInfo ? (comandoSpotify ? [
+        lettoSpotify(spotifyInfo),
+        `▶️ *YouTube:* ${fallbackUrl}`,
+        '▸ Ora cerco l’audio intero fuori da Spotify (YouTube/SoundCloud/altre fonti): Spotify non fornisce l’audio intero via API.'
+      ].join('\n') : [
         '◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈',
         `▸ Trovato: ${spotifyInfo.titolo}${spotifyInfo.artista ? ` — ${spotifyInfo.artista}` : ''}`,
         `🟢 *Spotify:* ${spotifyInfo.spotifyUrl}`,
         `▶️ *YouTube:* ${fallbackUrl}`,
         '',
         '▱▱▱▱▱▱▱▱▱▱  Caricamento audio...'
-      ].join('\n') : [
+      ].join('\n')) : [
         '◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗦𝗬𝗦𝗧𝗘𝗠 ◈',
         `▸ Scansione: ${query}`,
         '▸ Spotify non ha trovato il brano: provo YouTube e SoundCloud.',
@@ -586,7 +593,7 @@ export default bot => {
     if (spotifyInfo) {
       return m.rispondi([
         `🎵 *${spotifyInfo.titolo}*${spotifyInfo.artista ? ` — ${spotifyInfo.artista}` : ''}`,
-        anteprimeScartate ? 'Non ho trovato l’audio intero: ho scartato le anteprime troppo corte. Il brano è questo:' : 'L’audio intero adesso non arriva, ma il brano è questo:',
+        anteprimeScartate ? '✅ Spotify letto, ma non ho trovato l’audio intero fuori da Spotify: ho scartato le anteprime troppo corte. Il brano è questo:' : '✅ Spotify letto, ma l’audio intero fuori da Spotify adesso non arriva. Il brano è questo:',
         `🟢 *Spotify:* ${spotifyInfo.spotifyUrl}`,
         `▶️ *YouTube:* ${fallbackUrl}`
       ].join('\n'))
@@ -597,7 +604,7 @@ export default bot => {
   }
 
   const handlerPlay = m => handlerMusica(m)
-  const handlerSpotify = m => handlerMusica(m, { richiediSpotify: true })
+  const handlerSpotify = m => handlerMusica(m, { richiediSpotify: true, comandoSpotify: true })
 
   if (bot.comandi.has('play')) {
     const vecchio = bot.comandi.get('play')
@@ -611,7 +618,7 @@ export default bot => {
     bot.cmd(['play'], { cat: 'musica', pausa: 15, desc: 'Cerca su Spotify e YouTube: card con i link e audio intero quando una fonte lo restituisce', uso: 'artista titolo oppure link Spotify' }, handlerPlay)
   }
 
-  bot.cmd(['sp', 'playsp'], { cat: 'musica', pausa: 15, desc: 'Come .play, ma parte da Spotify: card con link Spotify e YouTube e audio intero quando una fonte lo restituisce', uso: 'titolo o link Spotify' }, handlerSpotify)
+  bot.cmd(['spotify', 'sp', 'playsp'], { cat: 'musica', pausa: 15, desc: 'Solo Spotify: dice se Spotify legge il brano, con artista, durata e link; audio intero cercato fuori da Spotify', uso: 'artista titolo oppure link Spotify' }, handlerSpotify)
 
   bot.cmd(['playlibera'], { cat: 'musica', pausa: 15, desc: 'Cerca e invia un brano intero con licenza Creative Commons', uso: 'artista titolo' }, async m => {
     if (!m.resto) stop(`🎵 Scrivi artista e titolo. Esempio: *${bot.cfg.prefisso}playlibera artista titolo*`)

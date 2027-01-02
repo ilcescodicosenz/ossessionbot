@@ -21,7 +21,7 @@ export default bot => {
   /** Deezer dà il link esatto del brano senza chiavi */
   const deezer = async q => { try { const r = (await bot.prendi('https://api.deezer.com/search?limit=1&q=' + encodeURIComponent(q)))?.data?.[0]; return r?.link && r.type === 'track' ? r : null } catch { return null } }
   const min = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
-  bot.cmd(['play', 'musica', 'cercamusica', 'spotify', 'canzone'], { cat: 'musica', pausa: 8, desc: 'Cerca una canzone: copertina e link per ascoltarla intera', uso: 'artista titolo' }, async m => {
+  bot.cmd(['play', 'musica', 'cercamusica', 'canzone'], { cat: 'musica', pausa: 8, desc: 'Cerca una canzone: copertina e link per ascoltarla intera', uso: 'artista titolo' }, async m => {
     if (!m.resto) stop(`🎵 Che canzone? Esempio: *${P()}play Lucio Battisti Il mio canto libero*`)
     await m.reagisci('🔎'); const [y, c, z] = await Promise.all([tubo(m.resto), canzone(m.resto).catch(() => null), deezer(m.resto)])
     const cerca = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(pulisci(q)).replace(/%20/g, '+')

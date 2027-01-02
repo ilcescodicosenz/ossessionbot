@@ -1,4 +1,4 @@
-BOT DI CESCO 7.19.1
+BOT DI CESCO 7.19.2
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -35,7 +35,13 @@ Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
 
-NOVITA' 7.19.1
+NOVITA' 7.19.2
+- .spotify distinto da .play: .spotify artista titolo oppure
+  .spotify link Spotify dice subito Spotify letto, con artista,
+  durata e link, oppure Spotify non letto col motivo semplice.
+  Se Spotify non legge non usa YouTube al posto suo; se legge,
+  cerca l'audio intero fuori da Spotify e scarta le anteprime
+  troppo corte. .sp e .playsp sono alias di .spotify.
 - .play anche in chat privata per tutti: .play artista titolo,
   alias come .canzone e .sp/.playsp funzionano in privato senza
   essere proprietario. Restano pausa anti-spam, antiflood e limiti

@@ -77,7 +77,7 @@ creare|🖼️|EFFETTI FOTO|menufoto|cambia la foto|effetti immagini||effetti
 creare|🤡|FOTO PER RIDERE|menufotoscherzi|buffe|foto scherzi|allargata arcobaleno bocciato promosso brucia carcere cartellone cellulare cuoricini eliminato ricercato tesserainnamorato tifoso vetrorotto meme mischia iocuore
 creare|📹|VIDEO|menuvideo|muto, leggero|video|boomerang colonnasonora titolovideo comprimi mutovideo videomuto videotondo togif
 creare|🎙️|VOCALI|menuvoce|cambia la voce|audio vocali|voce
-creare|🎵|MUSICA|menumusica|canzoni|canzoni|radio brani testo|musica
+creare|🎵|MUSICA|menumusica|canzoni|canzoni|play spotify anteprima playlibera|musica
 utili|🧰|CERCARE E SAPERE|menuutili|wiki, notizie|utilita strumenti cercare|anime manga podcast riassumilink|utilita
 utili|🌤️|TEMPO E DATE|menutempo|meteo, feste|meteo date feste|meteo orario oranelmondo calendario festivita giornonascita faselunare tramonto
 utili|➗|CONTI|menuconti|sconti, cambi|conti calcoli|calcola tabelline converti cambio sconto romano calorie quotazioni

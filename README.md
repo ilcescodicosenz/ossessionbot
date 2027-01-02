@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.19.1** (branch `v3`).
+Versione attuale: **7.19.2** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -32,7 +32,9 @@ Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
 
-## Novità 7.19.1
+## Novità 7.19.2
+
+- **`.spotify` distinto da `.play`:** `.spotify artista titolo` oppure `.spotify link Spotify` dice subito **Spotify letto** con artista, durata e link, oppure **Spotify non letto** con il motivo semplice. Non usa YouTube al posto di Spotify se Spotify non legge; se Spotify legge, cerca l'audio intero fuori da Spotify e scarta le anteprime troppo corte. `.sp` e `.playsp` sono alias dello stesso comando. `.play` resta il comando unico Spotify + YouTube.
 
 - **`.play` anche in privato per tutti:** chi scrive al bot in chat privata può usare `.play artista titolo`, gli alias come `.canzone` e `.sp`/`.playsp`, senza essere proprietario. Restano pausa anti-spam, antiflood e limiti delle risposte private. `.anteprima` resta solo su richiesta esplicita e `.play` continua a scartare le anteprime troppo corte cercando l'audio intero.
 - **Base 7.19.0 integrata:** IA che cerca su internet nomi e notizie che non conosce, `.tendenze` e lavoro di Cesco restano intatti.
@@ -141,10 +143,10 @@ Controlla ogni notte questo ramo: qualsiasi modifica al codice viene provata e i
 
 - Il bot parla solo italiano: niente dialetto nelle frasi, nei giochi e nelle istruzioni per l'IA (deciso dal proprietario).
 - `src/moduli/`: i comandi. `src/core.js`: il motore. `src/wa.js`: il collegamento a WhatsApp. `src/ai.js`: le IA gratuite e il carattere. `src/moduli/protezioni.js`: le protezioni dei gruppi.
-- Musica: `.play artista titolo` oppure `.play link Spotify` è il comando unico: cerca il brano anche su Spotify, manda la card con link Spotify e YouTube e invia l'audio intero quando una fonte (YouTube, SoundCloud, archivio libero o API) lo restituisce. Spotify riconosce brano, artista e durata; l'audio intero non arriva da Spotify, che non lo fornisce via API. `.sp` e `.playsp` restano come alias che partono da Spotify. `.play`, `.canzone`, `.sp` e `.playsp` funzionano anche in chat privata per tutti, con pausa anti-spam. `.play` non invia anteprime da 30 secondi: controlla la durata attesa di Spotify/YouTube e quella dell'audio trovato, scarta gli audio troppo corti e prova la fonte successiva; se nessuna fonte dà l'audio intero, lo dice e lascia i link Spotify/YouTube. `.playlibera artista titolo` invia il brano intero solo se trova un MP3 con licenza Creative Commons BY, BY-SA o CC0. `.anteprima artista titolo` invia l'estratto breve ufficiale solo su richiesta. In gruppo: `.richiedibrano`, `.coda`, `.prossimabrano`, `.branoattuale`, `.votabrano 1-5`. Le conversioni audio non tagliano il contenuto in base alla durata; restano i limiti pratici di dimensione e invio di WhatsApp.
+- Musica: `.play artista titolo` oppure `.play link Spotify` è il comando unico: cerca il brano anche su Spotify, manda la card con link Spotify e YouTube e invia l'audio intero quando una fonte (YouTube, SoundCloud, archivio libero o API) lo restituisce. Spotify riconosce brano, artista e durata; l'audio intero non arriva da Spotify, che non lo fornisce via API. `.spotify` è distinto: dice se Spotify legge o no, con artista/durata/link; `.sp` e `.playsp` sono alias di `.spotify`. `.play`, `.canzone`, `.spotify`, `.sp` e `.playsp` funzionano anche in chat privata per tutti, con pausa anti-spam. `.play` non invia anteprime da 30 secondi: controlla la durata attesa di Spotify/YouTube e quella dell'audio trovato, scarta gli audio troppo corti e prova la fonte successiva; se nessuna fonte dà l'audio intero, lo dice e lascia i link Spotify/YouTube. `.playlibera artista titolo` invia il brano intero solo se trova un MP3 con licenza Creative Commons BY, BY-SA o CC0. `.anteprima artista titolo` invia l'estratto breve ufficiale solo su richiesta. In gruppo: `.richiedibrano`, `.coda`, `.prossimabrano`, `.branoattuale`, `.votabrano 1-5`. Le conversioni audio non tagliano il contenuto in base alla durata; restano i limiti pratici di dimensione e invio di WhatsApp.
 - Canzoni tue: pannello, scheda **Musica**. Arrivano intere con `.play`.
 - Prove: `npm test`
-- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.19.1 "cosa cambia"` e carica anche `versione.json`.
+- Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.19.2 "cosa cambia"` e carica anche `versione.json`.
 
 ## Attenzione
 
