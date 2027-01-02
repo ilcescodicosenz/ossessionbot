@@ -247,6 +247,9 @@ Per tornare alla versione di prima: .tornaindietro
 
 SE NON VA
 - Non risponde nel gruppo: controlla che sia admin e scrivi .funzioni
+- L'IA non sa chi e' uno streamer o una notizia: la cerca da sola su internet
+  (Google, Groq, giornali, Wikipedia, pagine). Se non trova lo dice, non inventa.
+  Di cosa si parla oggi: .tendenze. Una ricerca: .web e quello che vuoi.
 - L'IA non risponde: in privato scrivi .statoia, poi .chiaveia se serve
 - Il QR non si legge: ingrandisci la pagina e riprova con buona luce
 - Computer spento o riavviato: riapri AVVIA.bat oppure ./avvia.sh

@@ -1,6 +1,6 @@
 {
   "name": "ossession-bot",
-  "version": "7.18.2",
+  "version": "7.19.0",
   "description": "Bot di Cesco - il bot WhatsApp per i gruppi italiani",
   "type": "module",
   "main": "index.js",

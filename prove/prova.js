@@ -1311,8 +1311,8 @@ await T('ascolto: capisce, non si ripete, chiede', async () => {
     /* chi parla d'altro non viene disturbato */
     for (const t of ['ho aggiunto lo zucchero al caffè', 'chi ha fatto la spesa?', 'mi spieghi matematica', 'aggiungimi su instagram', 'chi ha creato sto casino', 'propongo di uscire stasera', 'cioè non ci credo']) { assert.equal(await D(14, t) || '', '', 'si è intromesso: ' + t) }
     /* stessa domanda due volte: non ripete, propone; il numero apre la spiegazione */
-    bot.ai = ai; const kg = bot.cfg.ia, vera = ai.chiedi; bot.cfg.ia = { groq: 'x' }; ai.chiedi = async l => { chiesto.push(l[0].content); return 'Boh, prova qualcosa.' }; bot.chat(G).on.ia = true; try { await aspetta(1); await D(10, 'bot pensavo alla nonna colorata sulla neve'); const a = await D(10, 'bot pensavo alla nonna colorata sulla neve'); ha(a, /Aspetta[\s\S]*\*1\*[\s\S]*Scrivi il numero/); const quante = (a.match(/^\*\d\*/gm) || []).length; if (quante !== 4) ha(await D(10, '1'), /📖/); else ha(await D(10, '2'), /che cosa aggiungeresti/); await D(10, 'no')
-    await D(10, 'bot xyzzy plugh frotz'); await D(10, 'bot xyzzy plugh frotz'); ha(tx(), /Aspetta/); chiesto = []; await D(10, 'bot xyzzy plugh frotz'); assert(chiesto.some(x => /ATTENZIONE/.test(x) && /UNA domanda/.test(x)), 'l’IA non sa che non ha aiutato') } finally { ai.chiedi = vera; bot.cfg.ia = kg }
+    bot.ai = ai; const kg = bot.cfg.ia, vera = ai.chiedi; bot.cfg.ia = { groq: 'x' }; ai.chiedi = async l => { chiesto.push(l[0].content); return 'Boh, prova qualcosa.' }; bot.chat(G).on.ia = true; try { await aspetta(1); await D(10, 'bot pensavo alla nonna colorata sulla neve'); chiesto = []; ha(await D(10, 'bot pensavo alla nonna colorata sulla neve'), /Boh, prova/); assert(chiesto.some(x => /ATTENZIONE/.test(x)), 'chiacchiera ripetuta: ci ripensa l’IA, niente elenco'); await D(10, 'bot frotz xyzzy livello plugh'); const a = await D(10, 'bot frotz xyzzy livello plugh'); ha(a, /Aspetta[\s\S]*\*1\*[\s\S]*Scrivi il numero/); const quante = (a.match(/^\*\d\*/gm) || []).length; if (quante !== 4) ha(await D(10, '1'), /📖/); else ha(await D(10, '2'), /che cosa aggiungeresti/); await D(10, 'no')
+    for (let i = 0; i < 2; i++) await D(10, 'bot xyzzy plugh frotz errore'); ha(tx(), /Aspetta/); chiesto = []; await D(10, 'bot xyzzy plugh frotz errore'); assert(chiesto.some(x => /ATTENZIONE/.test(x) && /UNA domanda/.test(x)), 'l’IA non sa che non ha aiutato') } finally { ai.chiedi = vera; bot.cfg.ia = kg }
     bot.ai = { attiva: false }
     /* il dettaglio aggiunto rispondendo alla scheda */
     const s = db.leggi('segnalazione', String(n)); void s
@@ -2140,6 +2140,32 @@ await T('internet: ricette e domande vere hanno la risposta intera, e cerca davv
     groqOk = false; bot.cd.clear(); await di2('.web risultato del Cosenza'); ha(tx(), /28 dicembre/); assert(visti.includes('news'))
     const X = { gruppo: true, chat: G, chi: 'z' }; for (const t of ['bot come stai?', 'bot come si gioca a tombola', 'bot chi ha vinto la partita', 'bot perché non parli', 'bot come si fa ad avere più gemme']) assert.equal(bot.internet.tipo(t, X), '', t); for (const t of ['bot quanto costa un iphone', 'bot chi era Garibaldi']) assert.equal(bot.internet.tipo(t, X), 'web', t)
   } finally { globalThis.fetch = pf; bot.cfg.ia = cfgIa; bot.iaPausa = p0; bot.attesaDue = d0; bot.attesaWeb = w0; Object.assign(bot.chat(G).on, on); a.modelli = {}; a.fermo = {} }
+})
+await T('IA sveglia: un nome che non conosce lo cerca prima di parlare, e se non trova lo dice', async () => {
+  const { leggiTesta: L } = await import('../src/testa.js'), N = bot.internet, a = bot.ai, pf = globalThis.fetch, cfgIa = bot.cfg.ia, p0 = bot.iaPausa, c = bot.chat(G), on = { ...c.on }, vero = a.chiedi, st = bot.storico.get(G), X = { gruppo: true, chat: G, chi: LID(12) }, rete = [], visti = [], coda = []; let google = 'Patrizio Official è uno streamer italiano su Twitch e Kick, fa dirette in giro per le città e parla con la gente.'
+  const tx = () => out.filter(o => o.c === G).map(o => o.text || o.caption || '').filter(Boolean).join('\n'), parla = async (n, t) => { out.length = 0; visti.length = 0; rete.length = 0; bot.cd.clear(); await di(n, t); await finche(() => tx()); return tx() }
+  await di(12, 'ciao a tutti'); await di(13, 'ciao a tutti')
+  let x = L('CAPITO: uno\nCERCA: «Marlon streamer Twitch».\nIMPARO: niente\nRISPOSTA: ok'); assert.deepEqual([x.cerca, x.risposta], ['Marlon streamer Twitch', 'ok']); assert.equal(L('CERCA: niente.\nRISPOSTA: ok').cerca, ''); assert.equal(L('CERCA: niente\nRISPOSTA: ok').risposta, 'ok')
+  for (const [t, q] of [['Patrizio official', 'patrizio official'], ['bot conosci tony effe', 'tony effe'], ['bot hai visto marlon streamer', 'marlon streamer'], ['bot come stai', ''], ['bot ti piace la pizza margherita', ''], ['bot conosci qualche gioco bello', ''], ['bot hai visto che bello oggi', ''], ['bot parlo di mia sorella', ''], ['voglio fare lo streamer', '']]) assert.equal(N.nomeDetto(t, X), q, t)
+  assert.equal(N.nomeDetto('marlon tivu italia', { ...X, cit: { io: true, testo: 'Hai un link, un tag?' } }), 'marlon tivu italia'); for (const q of [bot.nome(LID(12)), 'dove abita patrizio', '3331234567 chi e', 'porno star']) assert(!N.sipuo(q, X), q); assert(N.sipuo('Patrizio Official streamer', X))
+  globalThis.fetch = async (u, o) => { u = String(u); rete.push(u); if (/generateContent/.test(u)) { assert(!/U13|segreto/.test(String(o?.body)), 'la chat è uscita'); return google ? Response.json({ candidates: [{ content: { parts: [{ text: google }] } }] }) : new Response('{}', { status: 429 }) } throw Error('fetch failed') }
+  Object.defineProperty(a, 'attiva', { value: true, configurable: true }); a.chiedi = async l => { const s = l[0].content; if (!/RAGIONA PRIMA/.test(s)) return 'NESSUNO'; visti.push(s); return coda.shift() || 'RISPOSTA: eccomi' }; const pulisciTutto = () => { db.elimina('sistema', 'saputo'); N.dimentica() }
+  bot.cfg.ia = { gemini: 'k' }; bot.iaPausa = 0; bot.partite.delete(G); Object.assign(c.on, { ia: true, animatore: false }); bot.storico.set(G, ['U13: segreto']); pulisciTutto()
+  try {
+    /* il caso vero: il nome da solo, rispondendo al bot */
+    coda.push('RISPOSTA: Quello che gira le città in diretta parlando con tutti'); ha(await parla(12, 'bot Patrizio official'), /in diretta/); assert.equal(visti.length, 1); ha(visti[0], /TI SEI APPENA INFORMATO[\s\S]*streamer italiano su Twitch/)
+    /* la seconda volta lo sa già */
+    await parla(12, 'bot Patrizio official'); assert(!rete.some(u => /generateContent/.test(u))); ha(visti[0], /TI SEI APPENA INFORMATO/)
+    /* lo decide lui pensando */
+    coda.push('CAPITO: parla di uno\nCERCA: Blur streamer\nRISPOSTA: Boh, uno che urla'); coda.push('RISPOSTA: Blur sta su Twitch'); assert.equal(await parla(12, 'bot secondo te blur è meglio di tutti gli altri'), 'Blur sta su Twitch'); assert.equal(visti.length, 2); ha(visti[1], /TI SEI APPENA INFORMATO[\s\S]*Blur/)
+    /* non trova niente: non inventa */
+    google = 'NIENTE'; coda.push('RISPOSTA: Questo non lo conosco'); await parla(12, 'bot conosci pinco pallinaro'); ha(visti[0], /NON HAI TROVATO NIENTE[\s\S]*non descriverlo/); google = ''; N.dimentica(); coda.push('CERCA: Tizio streamer\nRISPOSTA: Urla sempre'); coda.push(' '); ha(await parla(12, 'bot allora tizio oggi che combina secondo te'), /non voglio inventare/)
+    /* chi sta nel gruppo non si cerca mai */
+    coda.push(`CERCA: ${bot.nome(LID(13))}\nRISPOSTA: Sta lì`); assert.equal(await parla(12, 'bot allora che mi dici di quello là'), 'Sta lì'); assert(!rete.some(u => /generateContent|bing|news\.google/.test(u)))
+    /* di cosa si parla */
+    db.elimina('sistema', 'tendenze'); N.dimentica(); google = '▸ Patrizio Official: streamer, gira le città in diretta\n▸ Una serie nuova: la guardano tutti in questi giorni'; ha(await parla(12, '.tendenze'), /DI COSA SI PARLA[\s\S]*Patrizio/); await parla(12, 'bot allora come va oggi amico mio'); ha(visti[0], /DI COSA SI PARLA IN ITALIA[\s\S]*Patrizio/)
+  } catch (e) { if (process.env.SOLO) console.log(e.stack, visti.length, tx(), rete); throw e
+  } finally { globalThis.fetch = pf; a.chiedi = vero; delete a.attiva; bot.cfg.ia = cfgIa; bot.iaPausa = p0; Object.assign(c.on, on); st ? bot.storico.set(G, st) : bot.storico.delete(G); pulisciTutto(); db.elimina('sistema', 'tendenze'); db.elimina('cuore', G) }
 })
 await T('gemme infinite: solo al proprietario, si riempiono e non si rubano', async () => {
   const u = bot.utente(LID(10)), a = bot.utente(LID(12)), s0 = u.soldi, b0 = u.banca, a0 = a.soldi; bot.partite.delete(G)
