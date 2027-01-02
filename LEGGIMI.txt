@@ -1,4 +1,4 @@
-BOT DI CESCO 7.19.2
+BOT DI CESCO 7.19.3
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,20 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.19.3
+- Correzione Spotify 403: .spotify distingue token, ricerca e
+  link oEmbed negli errori 401/403/429, rinnova una volta il
+  token in cache se Spotify lo rifiuta e cerca con market=IT.
+  Se la ricerca API risponde 401/403, prova una lettura
+  pubblica di riserva: trova un link Spotify pubblico e lo
+  verifica con oEmbed prima di dire Spotify letto (verifica
+  pubblica). Se non verifica, resta Spotify non letto e spiega
+  al proprietario di controllare app Spotify Developer,
+  Premium/quota e chiavi. Nel pannello Musica si possono
+  salvare Client ID e Client Secret Spotify nuovi, mascherati
+  e solo sul computer. .play continua con fallback YouTube e
+  SoundCloud; .spotify non usa YouTube al posto di Spotify.
 
 NOVITA' 7.19.2
 - .spotify distinto da .play: .spotify artista titolo oppure

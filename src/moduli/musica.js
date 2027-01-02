@@ -74,17 +74,31 @@ const creaCard = ({ titolo, artista, durata, url, spotifyUrl, fonte }) => {
 
 let spotifyToken = ''
 let spotifyTokenScade = 0
-let ultimoErroreSpotify = ''
+let spotifyCredenzialiUsate = ''
+let cfgSpotifyBot = null
+let ultimoErroreSpotify = null
 
-async function getSpotifyToken() {
-  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
-    ultimoErroreSpotify = 'Chiavi mancanti'
-    return null
-  }
-  if (spotifyToken && Date.now() < spotifyTokenScade) return spotifyToken
+const erroreSpotify = (fase, status = 0, codice = '') => { ultimoErroreSpotify = { fase, status, codice }; return null }
+const credenzialiSpotify = () => ({
+  id: String(cfgSpotifyBot?.spotify?.clientId || process.env.SPOTIFY_CLIENT_ID || SPOTIFY_CLIENT_ID || '').trim(),
+  secret: String(cfgSpotifyBot?.spotify?.clientSecret || process.env.SPOTIFY_CLIENT_SECRET || SPOTIFY_CLIENT_SECRET || '').trim()
+})
+const normalizzaQuerySpotify = query => pulisci(query)
+  .replace(/\bthe weekend\b/g, 'the weeknd')
+  .replace(/[^a-z0-9 ]/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .slice(0, 120)
+
+async function getSpotifyToken(forza = false) {
+  const { id, secret } = credenzialiSpotify()
+  if (!id || !secret) return erroreSpotify('token', 0, 'chiavi-mancanti')
+  const firma = `${id}\0${secret}`
+  if (firma !== spotifyCredenzialiUsate) { spotifyToken = ''; spotifyTokenScade = 0; spotifyCredenzialiUsate = firma }
+  if (!forza && spotifyToken && Date.now() < spotifyTokenScade) return { token: spotifyToken, cache: true }
 
   try {
-    const auth = Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString('base64')
+    const auth = Buffer.from(`${id}:${secret}`).toString('base64')
     const res = await fetch('https://accounts.spotify.com/api/token', {
       method: 'POST',
       headers: {
@@ -94,57 +108,108 @@ async function getSpotifyToken() {
       body: 'grant_type=client_credentials',
       signal: AbortSignal.timeout(8000)
     })
-    if (!res.ok) {
-      ultimoErroreSpotify = `Token HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`
-      return null
-    }
+    if (!res.ok) return erroreSpotify('token', res.status)
     const data = await res.json().catch(() => null)
-    if (!data?.access_token) {
-      ultimoErroreSpotify = 'Token vuoto'
-      return null
-    }
+    if (!data?.access_token) return erroreSpotify('token', 0, 'token-vuoto')
     spotifyToken = data.access_token
     spotifyTokenScade = Date.now() + Math.max(60, (Number(data.expires_in) || 3600) - 60) * 1000
-    return spotifyToken
-  } catch (e) {
-    ultimoErroreSpotify = String(e?.message || e)
-    return null
+    return { token: spotifyToken, cache: false }
+  } catch {
+    return erroreSpotify('token', 0, 'rete')
   }
 }
 
-async function cercaSuSpotify(query) {
-  ultimoErroreSpotify = ''
-  const token = await getSpotifyToken()
-  if (!token) return null
+const infoDaTrackSpotify = (track, query) => {
+  const artista = (track.artists || []).map(a => a.name).filter(Boolean).join(', ')
+  return {
+    titolo: track.name || query,
+    artista: artista || 'Artista',
+    durata: formattaDurata((track.duration_ms || 0) / 1000),
+    durataSec: Math.round((track.duration_ms || 0) / 1000),
+    spotifyUrl: track.external_urls?.spotify || '',
+    searchQuery: `${artista} ${track.name}`.trim(),
+    lettura: 'api'
+  }
+}
+
+async function cercaSpotifyApi(query, riprovaToken = true) {
+  const accesso = await getSpotifyToken()
+  if (!accesso?.token) return null
   try {
-    const url = `https://api.spotify.com/v1/search?type=track&limit=1&q=${encodeURIComponent(query)}`
+    const q = normalizzaQuerySpotify(query)
+    const url = `https://api.spotify.com/v1/search?type=track&limit=5&market=IT&q=${encodeURIComponent(q)}`
     const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${accesso.token}` },
       signal: AbortSignal.timeout(8000)
     })
     if (!res.ok) {
-      ultimoErroreSpotify = `Search HTTP ${res.status}: ${(await res.text()).slice(0, 120)}`
-      return null
+      if (riprovaToken && accesso.cache && [401, 403].includes(res.status)) {
+        spotifyToken = ''; spotifyTokenScade = 0
+        const nuovo = await getSpotifyToken(true)
+        if (nuovo?.token) return cercaSpotifyApi(query, false)
+        return null
+      }
+      return erroreSpotify('search', res.status)
     }
     const data = await res.json().catch(() => null)
-    const track = data?.tracks?.items?.[0]
-    if (!track) {
-      ultimoErroreSpotify = 'Nessun risultato'
-      return null
-    }
-    const artista = (track.artists || []).map(a => a.name).filter(Boolean).join(', ')
-    return {
-      titolo: track.name || query,
-      artista: artista || 'Artista',
-      durata: formattaDurata((track.duration_ms || 0) / 1000),
-      durataSec: Math.round((track.duration_ms || 0) / 1000),
-      spotifyUrl: track.external_urls?.spotify || '',
-      searchQuery: `${artista} ${track.name}`.trim()
-    }
-  } catch (e) {
-    ultimoErroreSpotify = String(e?.message || e)
-    return null
+    const tracks = data?.tracks?.items || []
+    if (!tracks.length) return erroreSpotify('search', 0, 'nessun-risultato')
+    const track = tracks.find(t => somiglianza(q, `${(t.artists || []).map(a => a.name).join(' ')} ${t.name || ''}`)) || tracks[0]
+    ultimoErroreSpotify = null
+    return infoDaTrackSpotify(track, q)
+  } catch {
+    return erroreSpotify('search', 0, 'rete')
   }
+}
+
+const decodificaXml = testo => String(testo || '')
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+
+async function cercaSpotifyPubblico(query) {
+  const q = normalizzaQuerySpotify(query)
+  if (!q) return null
+  try {
+    const ricerca = `site:open.spotify.com/track/ ${q}`
+    const res = await fetch(`https://www.bing.com/search?format=rss&setlang=it&cc=IT&q=${encodeURIComponent(ricerca)}`, {
+      headers: { 'user-agent': 'OssessionBot/7' },
+      signal: AbortSignal.timeout(8000)
+    })
+    if (!res.ok) return null
+    const xml = await res.text()
+    const candidati = []
+    for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+      const campo = nome => decodificaXml(new RegExp(`<${nome}[^>]*>([\\s\\S]*?)</${nome}>`).exec(item)?.[1]).replace(/<[^>]+>/g, ' ')
+      const link = campo('link').match(/https?:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/[a-zA-Z0-9]+/i)?.[0]
+      if (link && !candidati.some(x => x.link === link)) candidati.push({ link, contesto: `${campo('title')} ${campo('description')}` })
+      if (candidati.length >= 5) break
+    }
+    for (const candidato of candidati) {
+      const info = await risolviSpotify(candidato.link)
+      if (!info) continue
+      const verificato = somiglianza(q, `${info.artista} ${info.titolo}`) ||
+        (somiglianza(info.titolo, q) && somiglianza(q, `${candidato.contesto} ${info.titolo}`))
+      if (verificato) {
+        ultimoErroreSpotify = null
+        return { ...info, lettura: 'pubblica', searchQuery: `${info.artista} ${info.titolo}`.trim() || q }
+      }
+    }
+  } catch { /* resta l'errore API originale */ }
+  return null
+}
+
+async function cercaSuSpotify(query) {
+  ultimoErroreSpotify = null
+  const info = await cercaSpotifyApi(query)
+  if (info) return info
+  const erroreApi = ultimoErroreSpotify
+  if (erroreApi?.fase === 'search' && [401, 403].includes(erroreApi.status)) {
+    const pubblico = await cercaSpotifyPubblico(query)
+    if (pubblico) return pubblico
+    ultimoErroreSpotify = erroreApi
+  }
+  return null
 }
 
 async function risolviSpotify(urlIniziale) {
@@ -156,19 +221,23 @@ async function risolviSpotify(urlIniziale) {
     }
     const oembedUrl = `https://open.spotify.com/oembed?url=${encodeURIComponent(finalUrl)}`
     const res = await fetch(oembedUrl, { signal: AbortSignal.timeout(8000) })
-    if (!res.ok) return null
+    if (!res.ok) return erroreSpotify('oembed', res.status)
     const data = await res.json().catch(() => null)
-    if (!data?.title) return null
+    if (!data?.title) return erroreSpotify('oembed', 0, 'titolo-mancante')
+    const titolo = String(data.title).trim()
+    const artista = String(data.author_name || '').trim()
+    ultimoErroreSpotify = null
     return {
-      titolo: String(data.title).trim(),
-      artista: '',
+      titolo,
+      artista,
       durata: '',
       durataSec: 0,
       spotifyUrl: finalUrl.split('?')[0],
-      searchQuery: String(data.title).trim()
+      searchQuery: `${artista} ${titolo}`.trim(),
+      lettura: 'oembed'
     }
   } catch {
-    return null
+    return erroreSpotify('oembed', 0, 'rete')
   }
 }
 
@@ -196,6 +265,7 @@ async function leggiAudio(risposta, limite = LIMITE_AUDIO) {
 }
 
 export default bot => {
+  cfgSpotifyBot = bot.cfg
   CATEGORIE.musica ??= ['🎧', 'Musica', 'Ricerca, brani interi e coda condivisa']
   const cercaCompleta = async ricerca => {
     const frase = pulisci(ricerca).replace(/[^a-z0-9 ]/g, ' ').trim().slice(0, 100)
@@ -510,8 +580,26 @@ export default bot => {
   }
 
   const handlerMusica = async (m, { richiediSpotify = false, comandoSpotify = false } = {}) => {
-    const motivoSpotify = () => /Nessun risultato/.test(ultimoErroreSpotify) ? 'nessun brano trovato su Spotify' : /HTTP (\d+)/.test(ultimoErroreSpotify) ? `Spotify ha risposto HTTP ${ultimoErroreSpotify.match(/HTTP (\d+)/)[1]}` : /Chiavi mancanti|Token vuoto/.test(ultimoErroreSpotify) ? 'accesso Spotify non disponibile' : 'Spotify non raggiungibile adesso'
-    const lettoSpotify = info => `✅ *Spotify letto:* ${info.titolo}${info.artista ? ` — ${info.artista}` : ' — artista non fornito da Spotify'}${info.durata ? ` · ⏱️ ${info.durata}` : ' · durata non fornita da Spotify'}\n🟢 *Spotify:* ${info.spotifyUrl}`
+    const motivoSpotify = () => {
+      const e = ultimoErroreSpotify || {}
+      if (e.codice === 'nessun-risultato') return 'nessun brano trovato su Spotify'
+      if (e.codice === 'chiavi-mancanti' || e.codice === 'token-vuoto') return 'accesso Spotify non configurato (token)'
+      if (e.fase === 'token' && [401, 403].includes(e.status)) return `token Spotify rifiutato, HTTP ${e.status}: credenziali o app Spotify non autorizzate`
+      if (e.fase === 'search' && e.status === 401) return 'ricerca Spotify rifiutata, HTTP 401: token non accettato'
+      if (e.fase === 'search' && e.status === 403) return 'ricerca Spotify rifiutata, HTTP 403: app Spotify non autorizzata alla ricerca'
+      if (e.status === 429) return `${e.fase === 'token' ? 'token' : 'ricerca'} Spotify in limite, HTTP 429: troppe richieste`
+      if (e.fase === 'oembed') return `link Spotify non verificato da oEmbed${e.status ? `, HTTP ${e.status}` : ''}`
+      if (e.status) return `${e.fase === 'token' ? 'token' : 'ricerca'} Spotify ha risposto HTTP ${e.status}`
+      return 'Spotify non raggiungibile adesso'
+    }
+    const aiutoSpotify = () => {
+      const e = ultimoErroreSpotify || {}
+      if (!((e.fase === 'token' || e.fase === 'search') && [401, 403].includes(e.status)) && e.codice !== 'chiavi-mancanti') return ''
+      return m.owner
+        ? '\n▸ Proprietario: controlla app in Spotify Developer Dashboard, account Premium del proprietario app, quota/modalità sviluppo e chiavi Spotify nel pannello Musica o variabili SPOTIFY_CLIENT_ID/SPOTIFY_CLIENT_SECRET.'
+        : '\n▸ Il proprietario deve controllare app Spotify Developer, Premium/quota e chiavi Spotify nel pannello.'
+    }
+    const lettoSpotify = info => `✅ *Spotify letto${info.lettura === 'pubblica' ? ' (verifica pubblica)' : ''}:* ${info.titolo}${info.artista ? ` — ${info.artista}` : ' — artista non fornito da Spotify'}${info.durata ? ` · ⏱️ ${info.durata}` : ' · durata non fornita da Spotify'}\n🟢 *Spotify:* ${info.spotifyUrl}`
     const testo = taglia(m.resto?.trim() || '', 180)
     if (!testo) stop(comandoSpotify ? `🟢 *SPOTIFY*\n▸ Scrivi artista e titolo, oppure incolla un link Spotify, es:\n*${bot.cfg.prefisso}spotify The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}spotify https://open.spotify.com/track/...*\n▸ Ti dico subito se Spotify lo legge o no.` : `◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈\n▸ Scrivi artista e titolo, oppure incolla un link Spotify, es:\n*${bot.cfg.prefisso}play The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}play https://open.spotify.com/track/...*`)
 
@@ -529,7 +617,7 @@ export default bot => {
       ].join('\n'))
       spotifyInfo = await risolviSpotify(linkIniziale)
       if (!spotifyInfo) {
-        if (richiediSpotify) stop(`❌ *Spotify non letto:* impossibile leggere questo link Spotify. Controlla che sia un brano valido.\n🔗 ${linkIniziale}\n▸ Non uso YouTube al posto di Spotify con ${bot.cfg.prefisso}spotify: per quello c’è ${bot.cfg.prefisso}play.`)
+        if (richiediSpotify) stop(`❌ *Spotify non letto:* ${motivoSpotify()}. Controlla che sia un brano valido.\n🔗 ${linkIniziale}${aiutoSpotify()}\n▸ Non uso YouTube al posto di Spotify con ${bot.cfg.prefisso}spotify: per quello c’è ${bot.cfg.prefisso}play.`)
         return m.rispondi(`🎵 Non riesco a leggere bene questo link Spotify, ma da qui lo ascolti:\n🟢 *Spotify:* ${linkIniziale}\n▶️ *YouTube:* https://www.youtube.com/results?search_query=${encodeURIComponent('Spotify track')}`)
       }
       // Dal link spesso arriva solo il titolo: Spotify cerca anche artista e durata.
@@ -544,7 +632,7 @@ export default bot => {
       // Per .play Spotify arricchisce, ma non deve sostituire il brano con un altro.
       if (trovato && (richiediSpotify || somiglianza(testo, trovato.searchQuery))) spotifyInfo = trovato
       if (!spotifyInfo && richiediSpotify) {
-        stop(`❌ *Spotify non letto:* ${motivoSpotify()} per *${testo}*.\n▸ Non uso YouTube al posto di Spotify con ${bot.cfg.prefisso}spotify: per cercare ovunque usa ${bot.cfg.prefisso}play ${testo}.`)
+        stop(`❌ *Spotify non letto:* ${motivoSpotify()} per *${testo}*.${aiutoSpotify()}\n▸ Non uso YouTube al posto di Spotify con ${bot.cfg.prefisso}spotify: per cercare ovunque usa ${bot.cfg.prefisso}play ${testo}.`)
       }
       if (spotifyInfo) query = taglia(spotifyInfo.searchQuery || spotifyInfo.titolo, 120)
     }

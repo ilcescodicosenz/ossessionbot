@@ -136,13 +136,45 @@ await T('musica: play senza anteprima automatica', async () => {
       ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto:\* Azzurro — Celentano · ⏱️ 3:40[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*audio intero fuori da Spotify/)
       assert(out.some(o => o.audio), '.spotify audio intero non inviato')
       ha(await di(12, '.spotify https://open.spotify.com/track/abc123'), /✅ \*Spotify letto:\* Azzurro — Celentano · ⏱️ 3:40[\s\S]*open\.spotify\.com\/track\/abc123/)
-      spotifyOk = false
+      spotifyOk = false; bot.cfg.spotify = { clientId: 'prova1', clientSecret: 'prova1' }
       const nonLetto = await di(12, '.spotify Celentano Azzurro')
-      ha(nonLetto, /❌ \*Spotify non letto:\* Spotify ha risposto HTTP 500[\s\S]*Non uso YouTube al posto di Spotify/)
+      ha(nonLetto, /❌ \*Spotify non letto:\* token Spotify ha risposto HTTP 500[\s\S]*Non uso YouTube al posto di Spotify/)
       assert(!out.some(o => o.audio), '.spotify non letto non deve mandare audio fallback')
       const fetchPrima = globalThis.fetch
       globalThis.fetch = async u => String(u).includes('open.spotify.com/oembed') ? new Response('', { status: 404 }) : fetchPrima(u)
-      try { ha(await di(12, '.spotify https://open.spotify.com/track/nope'), /❌ \*Spotify non letto:\* impossibile leggere questo link Spotify/) } finally { globalThis.fetch = fetchPrima }
+      try { ha(await di(12, '.spotify https://open.spotify.com/track/nope'), /❌ \*Spotify non letto:\* link Spotify non verificato da oEmbed, HTTP 404/) } finally { globalThis.fetch = fetchPrima }
+      // Search API 403: fallback pubblico Bing -> link Spotify -> verifica oEmbed.
+      let ricerche403 = 0
+      globalThis.fetch = async u => {
+        u = String(u)
+        if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+        if (u.includes('api.spotify.com/v1/search')) { ricerche403++; assert(u.includes('market=IT')); return new Response('', { status: 403 }) }
+        if (u.includes('bing.com/search')) return new Response('<rss><channel><item><title>Azzurro - song and lyrics by Celentano | Spotify</title><link>https://open.spotify.com/track/abc123</link><description>Celentano Azzurro Spotify</description></item></channel></rss>')
+        if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro', author_name: 'Celentano' })
+        return fetchPrima(u)
+      }
+      try {
+        ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/abc123/)
+        assert(ricerche403 >= 1)
+        // Fallback pubblico senza candidati: resta errore search 403 con istruzioni proprietario.
+        const fetch403 = globalThis.fetch
+        globalThis.fetch = async u => String(u).includes('bing.com/search') ? new Response('<rss><channel></channel></rss>') : fetch403(u)
+        ha(await di(10, '.spotify Celentano Azzurro'), /❌ \*Spotify non letto:\* ricerca Spotify rifiutata, HTTP 403[\s\S]*Spotify Developer Dashboard[\s\S]*Premium[\s\S]*quota/)
+        // Token 403 distinto da search 403.
+        bot.cfg.spotify = { clientId: 'prova2', clientSecret: 'prova2' }; globalThis.fetch = async u => String(u).includes('accounts.spotify.com') ? new Response('', { status: 403 }) : fetch403(u)
+        ha(await di(10, '.spotify Celentano Azzurro'), /❌ \*Spotify non letto:\* token Spotify rifiutato, HTTP 403[\s\S]*credenziali o app Spotify/)
+        // Token in cache rifiutato dalla search: rinnova una volta e riprova.
+        let tokenNuovi = 0, searchGiri = 0, primaCache = true
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('accounts.spotify.com')) { tokenNuovi++; return Response.json({ access_token: 'nuovo', expires_in: 3600 }) }
+          if (u.includes('api.spotify.com/v1/search')) return primaCache ? Response.json({ tracks: { items: [{ name: 'Azzurro', artists: [{ name: 'Celentano' }], duration_ms: 220000, external_urls: { spotify: 'https://open.spotify.com/track/abc123' } }] } }) : ++searchGiri === 1 ? new Response('', { status: 403 }) : Response.json({ tracks: { items: [{ name: 'Azzurro', artists: [{ name: 'Celentano' }], duration_ms: 220000, external_urls: { spotify: 'https://open.spotify.com/track/abc123' } }] } })
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto:\* Azzurro — Celentano/); primaCache = false; tokenNuovi = 0
+        ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto:\* Azzurro — Celentano/)
+        assert.equal(tokenNuovi, 1); assert.equal(searchGiri, 2)
+      } finally { globalThis.fetch = fetchPrima; delete bot.cfg.spotify }
       spotifyOk = true
     } finally {
       delete bot.cfg.apiAudio
