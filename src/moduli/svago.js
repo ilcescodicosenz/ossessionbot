@@ -64,8 +64,8 @@ export default bot => {
   })
   bot.cmd(['allargata', 'allarga', 'wide'], { cat: 'effetti', pausa: 5, desc: 'La foto stirata, larghissima (con una foto)' }, async m => { const f = await m.media(); if (!f || !['imageMessage', 'stickerMessage'].includes(f.tipo)) stop('🖼️ Manda una foto con questo comando, o rispondi a una foto.'); return m.rispondi({ image: await (await S())(f.dati, { limitInputPixels: 5e7 }).rotate().resize(1400, 420, { fit: 'fill' }).flatten({ background: '#fff' }).jpeg({ quality: 85 }).toBuffer() }) })
   const VIETATI = /porn|xvideos|xnxx|xhamster|redtube|onlyfans|chaturbate|stripchat|hentai|escort|sex/i
-  bot.cmd(['screenshot', 'fotosito', 'vedisito'], { cat: 'utilita', gruppo: 1, admin: 1, pausa: 30, desc: 'La foto di un sito, senza doverlo aprire', uso: 'comune.cosenza.it' }, async m => {
-    let u; try { u = new URL(/^https?:\/\//i.test(m.arg[0] || '') ? m.arg[0] : 'https://' + (m.arg[0] || '')) } catch { /* sotto */ } if (!u || !/\.[a-z]{2,}$/i.test(u.hostname) || u.username) stop(`🌐 Quale sito? *${P()}screenshot comune.cosenza.it*`); if (VIETATI.test(u.hostname)) stop('🙅 Questo sito no.'); await m.reagisci('📸')
+  bot.cmd(['screenshot', 'fotosito', 'vedisito'], { cat: 'utilita', gruppo: 1, admin: 1, pausa: 30, desc: 'La foto di un sito, senza doverlo aprire', uso: 'wikipedia.org' }, async m => {
+    let u; try { u = new URL(/^https?:\/\//i.test(m.arg[0] || '') ? m.arg[0] : 'https://' + (m.arg[0] || '')) } catch { /* sotto */ } if (!u || !/\.[a-z]{2,}$/i.test(u.hostname) || u.username) stop(`🌐 Quale sito? *${P()}screenshot wikipedia.org*`); if (VIETATI.test(u.hostname)) stop('🙅 Questo sito no.'); await m.reagisci('📸')
     for (let k = 0; k < 6; k++) { const r = await fetch(`https://s0.wp.com/mshots/v1/${encodeURIComponent(u.href)}?w=1280&h=900`, { signal: AbortSignal.timeout(15000) }); if (r.ok && /jpe?g|png/i.test(r.headers.get('content-type') || '')) return m.rispondi({ image: Buffer.from(await r.arrayBuffer()), caption: `📸 ${u.hostname}` }); await new Promise(f => setTimeout(f, bot.attesaSito ?? 4000)) } stop('🌐 La foto non è ancora pronta. Riprova tra un minuto.')
   })
 

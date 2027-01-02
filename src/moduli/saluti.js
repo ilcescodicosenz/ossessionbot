@@ -3,7 +3,7 @@ import { stop } from '../core.js'
 import { tag, scegli, num, taglia, durata, pulisci } from '../util.js'
 const ARRIVO = ['Da oggi il gruppo ha una scusa in meno per annoiarsi.', 'Mettiti comodo/a: qui si parte dal meteo e si finisce a parlare di ex.', 'Regola non scritta: chi entra e non saluta offre il primo giro.', 'Ti stavamo aspettando, qualcuno anche con troppa curiosità.', 'Non mordiamo. Quasi nessuno, almeno.', 'Un consiglio: rompi tu il ghiaccio, gli altri fanno finta di essere timidi.', 'Sei nel posto giusto. Quello sbagliato era il gruppo del condominio.']
 const ADDIO = ['La porta resta aperta, il suo posto sul divano no.', 'Meno uno a dividere il conto.', 'È uscito/a a comprare le sigarette. Così ha detto.', 'Ha scelto il silenzio. Rispettiamo.', 'Ci mancherà. A qualcuno anche davvero.', 'Tornerà: tornano sempre.', 'Un minuto di silenzio. Facciamo dieci secondi.']
-const DOMANDE = ['Racconta: di dove sei e cosa fai il venerdì sera?', 'Prima domanda di rito: mare o Sila?', 'Presentati con una cosa che nessuno indovinerebbe di te.', 'Dicci subito: spritz, birra o amaro?', 'Che cosa ti porta da queste parti?']
+const DOMANDE = ['Racconta: di dove sei e cosa fai il venerdì sera?', 'Prima domanda di rito: mare o montagna?', 'Presentati con una cosa che nessuno indovinerebbe di te.', 'Dicci subito: spritz, birra o amaro?', 'Che cosa ti porta da queste parti?']
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', code = new Map()
   bot.attesaSaluti = 7000

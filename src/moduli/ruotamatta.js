@@ -3,7 +3,7 @@ import { tag, tra, scegli, mescola, num, pulisci } from '../util.js'
 import { firma } from './strumenti.js'
 const T = { 3: { n: '×3', c: '#2b6cb0' }, 4: { n: '×4', c: '#d9912b', t: '#2a0f1c' }, 7: { n: '×7', c: '#c03a6b' }, 20: { n: '×20', c: '#5b3a9e' }, treno: { n: 'TRENO', c: '#1f8a5b', bonus: 1 }, forno: { n: 'FORNO', c: '#d3432f', bonus: 1 }, dadi: { n: 'DADI', c: '#17202e', bonus: 1 } }
 export const GIRO = [3, 'treno', 4, 3, 7, 3, 'forno', 4, 3, 20, 3, 'dadi', 4, 7, 3, 'treno', 4, 3, 'forno', 7, 3, 4, 'treno', 'dadi']
-const FERMATE = [['Cosenza', 2], ['Castiglione', 4], ['Paola', 7], ['Amantea', 12], ['Scalea', 20], ['Fine del mondo', 40]], TETTO = 1000
+const TRENI = [[['Cosenza', 2], ['Castiglione', 4], ['Paola', 7], ['Amantea', 12], ['Scalea', 20], ['Fine del mondo', 40]], [['Milano', 2], ['Bologna', 4], ['Firenze', 7], ['Roma', 12], ['Napoli', 20], ['Fine del mondo', 40]]], TETTO = 1000
 const nome = k => T[k].bonus ? T[k].n[0] + T[k].n.slice(1).toLowerCase() : T[k].n
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', dice = (m, t, men = []) => bot.manda(m.chat, t, { menziona: men, auto: true })
@@ -27,7 +27,7 @@ export default bot => {
     }
     const chi = ok => ok.map(x => tag(x[0])).join(' '), men = ok => ok.map(x => x[0])
     const treno = async (ok, x2) => {
-      const scesi = new Map(); let f = 0; const fine = async t => paga(ok.map(([i, q]) => [i, scesi.has(i) ? q * scesi.get(i) * x2 : 0]), t); await dice(m, `🚂 *BONUS TRENO*${x2 > 1 ? ' · vale doppio 🔥' : ''}\nA bordo: ${chi(ok)}\n\nA ogni fermata il premio sale. Scrivi *scendo* per prenderlo. Se deraglia, chi è sopra perde tutto.\n\n🚉 ${FERMATE[0][0]}: *×${FERMATE[0][1]}*`, men(ok))
+      const scesi = new Map(), FERMATE = TRENI[bot.luogo(m.chat).casa ? 0 : 1]; let f = 0; const fine = async t => paga(ok.map(([i, q]) => [i, scesi.has(i) ? q * scesi.get(i) * x2 : 0]), t); await dice(m, `🚂 *BONUS TRENO*${x2 > 1 ? ' · vale doppio 🔥' : ''}\nA bordo: ${chi(ok)}\n\nA ogni fermata il premio sale. Scrivi *scendo* per prenderlo. Se deraglia, chi è sopra perde tutto.\n\n🚉 ${FERMATE[0][0]}: *×${FERMATE[0][1]}*`, men(ok))
       g.gioca = async (x, t) => { if (!/^(scendo|scendi|stop|giu)$/.test(t) || scesi.has(x.chi)) return; scesi.set(x.chi, FERMATE[f][1]); await x.reagisci('🎒'); if (scesi.size === ok.length) { g.gioca = null; clearTimeout(g.timer); await fine(`🚂 Siete scesi tutti a *${FERMATE[f][0]}*. Il treno riparte vuoto.`) } }
       const corre = async () => { if (tra(1, 100) <= 30) { g.gioca = null; return fine(`💥 *DERAGLIATO* dopo ${FERMATE[f][0]}!${scesi.size < ok.length ? ` Erano ancora a bordo: ${ok.filter(x => !scesi.has(x[0])).map(x => bot.nome(x[0])).join(', ')}.` : ''}`) } f++; if (f === FERMATE.length - 1) { g.gioca = null; ok.forEach(([i]) => { if (!scesi.has(i)) scesi.set(i, FERMATE[f][1]) }); return fine(`🌅 *CAPOLINEA!* Chi è rimasto fino in fondo prende *×${FERMATE[f][1]}*.`) } await dice(m, `🚉 *${FERMATE[f][0]}*: *×${FERMATE[f][1]}*\nA bordo: ${ok.length - scesi.size}. *Scendo* o resto?`); fra(g, bot.attesaTreno ?? 15, corre) }; fra(g, bot.attesaTreno ?? 15, corre)
     }

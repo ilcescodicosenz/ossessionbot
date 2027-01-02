@@ -2934,7 +2934,7 @@ await T('pacchetto fiducia: +18 sicuro, chiuso del capo, scopa carte, crediti, i
     assert.equal(bot.comandi.get('scopa').nome, 'scopa'); assert(!/\+18/.test(bot.comandi.get('scopa').desc)); assert(bot.comandi.has('scopahot'))
     const cred = bot.elencoCrediti().map(x => x.nome); for (const nome of ['Manuel', 'Arianne', 'Carola', 'Chri', 'Loki']) assert(cred.includes(nome), 'credito ' + nome)
     assert.equal(bot.ENTRATA, 80)
-    delete c.citta; assert.equal(bot.luogo(G).citta, 'Italia'); assert(!bot.luogo(G).casa); assert(!/Cosenza|Calabria|Sila|nduja/i.test(bot.adattaLuogo(G, 'Ci vediamo a Cosenza, in Sila, con la nduja')))
+    delete c.citta; { const g = bot.gruppi.get(G), n = g.subject; g.subject = 'Prova'; try { assert.equal(bot.luogo(G).citta, 'Italia'); assert(!bot.luogo(G).casa); assert(!/Cosenza|Calabria|Sila|nduja/i.test(bot.adattaLuogo(G, 'Ci vediamo a Cosenza, in Sila, con la nduja'))) } finally { g.subject = n } }
     /* chiuso dal proprietario: un altro admin non riapre */
     await di(10, '.chiuso'); assert.equal(c.chiusoDa, 'proprietario'); ha(await di(11, '.aperto'), /proprietario/); ha(await di(10, '.aperto'), /aperto/i); assert(!c.chiusoDa)
   } finally { [12, 13, 14].forEach((n, i) => bot.utente(LID(n)).profilo = prof[i]); c.hotOn = hot0; c.ragazzi = ragazzi0; c.tipo = tipo0; c.citta = citta0; delete c.chiusoDa; delete c.chiusoFino; for (const n of [12, 13, 14]) { delete bot.utente(LID(n)).hotConsenso; delete bot.utente(LID(n)).hotNo } }
@@ -3212,6 +3212,21 @@ await T('novità 7.17 punti 4-12: errori, regole, badge, pet, lupus extra, carta
 })
 
 
+await T('negli altri gruppi non si parla di Cosenza', async () => {
+  const X = /\b(?:Cosenza|cosentin\w*|Calabria|calabres\w*|Corso Mazzini|Busento|Crati|Sila|Camigliatello|Quattromiglia|Castrolibero|Piazza Bilotti|Castello Svevo|Unical|Arcavacata)\b|\b(?:a|di|da|zona|e|o) Rende\b/, c = bot.chat(G), g = bot.gruppi.get(G), nome = g.subject, cit = c.citta, cf = bot.cfg.citta, ai = bot.ai, trovati = new Set()
+  /* la città si capisce dal nome del gruppo, non da com'è impostato il bot */
+  const rag = c.ragazzi; delete c.ragazzi; delete c.citta; bot.cfg.citta = 'Cosenza'; try {
+    for (const [n, casa] of [['Gruppo Milano', false], ['Chi si rende conto', false], ['Amici d’Italia', false], ['𝐂𝐨𝐬𝐞𝐧𝐳𝐚 & 𝐑𝐞𝐧𝐝𝐞', true], ['Rende e dintorni', true], ['MIGLIORE GRUPPO CS', true]]) { g.subject = n; assert.equal(bot.luogo(G).casa, casa, n); assert.equal(bot.luogo(G).italia, !casa, n) } g.subject = 'Gruppo'; c.citta = 'Torino'; assert.equal(bot.luogo(G).citta, 'Torino'); c.citta = 'Reggio Calabria'; assert(!bot.luogo(G).casa); delete c.citta
+    for (const n of [12, 13, 14]) { const u = bot.utente(LID(n)); delete u.vengoDa; if (u.profilo) u.profilo.zona = 'Roma' }
+    bot.ai = { attiva: false }; const salta = /^(torneogruppi|passaggio|puntata|crediti|casuale|fine|configura|cittagruppo|italia|derby|menu|comandi|cerca|novita|collauda|gruppi|province|info)$/, nomi = [...bot.comandi.values()].filter(x => !x.owner && !['proprietario', 'admin', 'protezioni', 'musica'].includes(x.cat) && !salta.test(x.nome)).map(x => x.nome)
+    for (const n of nomi) { const p = bot.partite.get(G); if (p) { clearTimeout(p.timer); bot.partite.delete(G) } bot.utente(LID(12)).soldi = 1e5; bot.cd.clear(); bot.flood.clear(); const r = await Promise.race([di(12, '.' + n).catch(() => ''), aspetta(3000)]); const k = X.exec(out.filter(o => o.c === G).map(o => o.text || o.caption || '').join('\n')); if (k) trovati.add(n + ': ' + k.input.slice(Math.max(0, k.index - 40), k.index + 30).replace(/\n/g, ' ')) }
+    for (const x of bot.comandi.values()) { const k = X.exec(`${x.desc || ''} ${x.uso || ''}`); if (k && !/^(notizie|italia|cittagruppo)$/.test(x.nome)) trovati.add('aiuto di ' + x.nome + ': ' + k.input) }
+    assert.deepEqual([...trovati], [])
+    /* chi la nomina può sempre sceglierla, e a Cosenza resta tutto */
+    g.subject = 'Cosenza e Rende'; const visti = new Set(); await bot.contesto.run({ chat: G }, async () => { for (let k = 0; k < 80; k++) visti.add(U.scegli(['a Rende', 'a Milano'])) }); assert.equal(visti.size, 2); g.subject = 'Gruppo'; visti.clear(); await bot.contesto.run({ chat: G }, async () => { for (let k = 0; k < 80; k++) visti.add(U.scegli(['a Rende', 'a Milano'])) }); assert.deepEqual([...visti], ['a Milano'])
+    bot.cd.clear(); ha(await di(13, '.sonodi Milano'), /Milano[\s\S]*ci sei solo tu/); bot.cd.clear(); ha(await di(12, '.atlante'), /DA DOVE VENIAMO[\s\S]*Milano/)
+  } finally { const p = bot.partite.get(G); if (p) { clearTimeout(p.timer); bot.partite.delete(G) } g.subject = nome; if (rag) c.ragazzi = rag; cit ? c.citta = cit : delete c.citta; bot.cfg.citta = cf; bot.ai = ai; for (const n of [12, 13]) { delete bot.utente(LID(n)).vengoDa } }
+})
 await T('mai un errore interno su nessun comando', async () => {
   const sharp = await import('sharp').then(x => x.default).catch(() => null); if (sharp) globalThis.FOTO = await sharp({ create: { width: 900, height: 700, channels: 3, background: '#48a' } }).jpeg().toBuffer(); else console.log('(sharp non presente: salto le immagini)')
   const vero = fetch; globalThis.fetch = async () => { throw Error('rete finta') }

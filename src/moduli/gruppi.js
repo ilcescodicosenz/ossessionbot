@@ -15,7 +15,7 @@ export default bot => {
   const PAROLE = { messaggi: 'messaggi', messaggio: 'messaggi', chat: 'messaggi', persone: 'persone', gente: 'persone', attivi: 'persone', giochi: 'vinte', gioco: 'vinte', vittorie: 'vinte', vinte: 'vinte', sempre: 'sempre', totale: 'sempre', settimana: 'punti', punti: 'punti' }
   const vero = c => taglia((bot.gruppi.get(c)?.subject || 'Gruppo').normalize('NFKC').replace(/[*_~`@]/g, '').split(/\s*[|•·]\s*/)[0].trim(), 24) || 'Gruppo'
   /** il nome di un gruppo lo vedono gli altri solo se un suo admin ha detto di sì */
-  const nome = (c, m) => m && (c === m.chat || m.owner && !m.gruppo) || bot.chat(c).mostraNome ? vero(c) : `Un gruppo ${bot.luogo?.(c)?.italia ? 'd’Italia' : `di ${bot.luogo?.(c)?.citta || 'Cosenza'}`}`
+  const nome = (c, m) => m && (c === m.chat || m.owner && !m.gruppo) || bot.chat(c).mostraNome ? vero(c) : `Un gruppo ${bot.luogo?.(c)?.italia ? 'd’Italia' : `di ${bot.luogo?.(c)?.citta || 'qui'}`}`
   const fila = k => [...bot.gruppi.keys()].filter(vale).map(c => ({ c, n: conti(c)[k] })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
   /* ogni ora si segna la situazione: quando cambia la settimana si sa chi ha vinto, anche se il telefono era spento */
   let prossimo = 0

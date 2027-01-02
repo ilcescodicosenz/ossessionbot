@@ -1,12 +1,20 @@
 // Tutta Italia: ogni gruppo ha la sua città e si prepara con quattro domande. E il derby: due gruppi di città diverse si sfidano in diretta.
 import { stop } from '../core.js'
 import { QUIZ } from '../dati.js'
-import { mescola, pulisci, taglia, num, scegli } from '../util.js'
-const LOCALE = /\b(?:Cosenza|cosentin\w*|Rende|Calabria|calabres\w*|Corso Mazzini|Busento|Crati|Sila|Camigliatello|Quattromiglia|Commenda|Castrolibero|Piazza Bilotti|Castello Svevo|nduja|Montalto|Andreotta)\b/
+import { mescola, pulisci, taglia, num, scegli, regolaLuogo } from '../util.js'
+const LOCALE = /\b(?:Cosenza|cosentin\w*|Rende|Calabria|calabres\w*|Corso Mazzini|Busento|Crati|Sila|Camigliatello|Quattromiglia|Commenda|Castrolibero|Piazza Bilotti|Castello Svevo|nduja|Montalto|Andreotta|Unical|Arcavacata|Amantea|Portapiana|Bilotti|Castiglione Cosentino)\b/, DI_QUI = /cosenz|cosentin|cosangeles|(?<!\b(?:si|ci|ti|mi|vi|lo|la|li|le|chi|che|ne|non|ve|ce|te|me|se) )\brende\b/i
+const CASA = /^(?:cosenza|rende|calabria)\b|\bcosenza\b/i
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎', G = { cat: 'serate', gruppo: 1 }
   /** dove sta un gruppo: la sua città, e se è di casa nostra (così le cose di Cosenza restano a Cosenza) */
-  bot.luogo = chat => { const c = String(chat || '').endsWith('@g.us') ? bot.db.leggi('chat', chat)?.citta : ''; const n = c || bot.cfg.citta || 'Italia', casa = /cosenza|rende|calabria/i.test(n); return { citta: n, casa, italia: /^italia$/i.test(n), dove: /^italia$/i.test(n) ? 'in tutta Italia' : casa ? 'a Cosenza e provincia' : `a ${n} e dintorni` } }
+  bot.luogo = chat => {
+    /* conta quello che hanno scelto gli admin; se non hanno scelto, il nome del gruppo; se non dice niente, tutta Italia */
+    const g = String(chat || '').endsWith('@g.us'), sua = g ? bot.db.leggi('chat', chat)?.citta : '', nome = g ? String(bot.gruppi.get(chat)?.subject || '').normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ') : '', gen = bot.cfg.citta && !CASA.test(bot.cfg.citta) ? bot.cfg.citta : 'Italia'
+    const n = sua || (DI_QUI.test(nome) || /\bCS\b(?! (?:GO|2)\b)/.test(nome) ? 'Cosenza' : gen), casa = CASA.test(n), italia = /^italia$/i.test(n); return { citta: n, casa, italia, dove: italia ? 'in tutta Italia' : casa ? 'a Cosenza e provincia' : `a ${n} e dintorni` }
+  }
+  /* chi pesca una frase a caso non pesca i posti di Cosenza negli altri gruppi, a meno che non li abbia nominati chi scrive */
+  const dentro = (x, n = 0) => typeof x === 'string' ? LOCALE.test(x) : typeof x === 'function' ? LOCALE.test(String(x)) || /\(rende\||aznesoc/.test(String(x)) : Array.isArray(x) ? n < 3 && x.length < 40 && x.some(y => dentro(y, n + 1)) : !!x && n < 2 && Object.getPrototypeOf(x) === Object.prototype && Object.values(x).some(y => dentro(y, n + 1))
+  regolaLuogo(x => { const s = bot.contesto?.getStore(); return !!s?.chat && !!x && typeof x !== 'number' && dentro(x) && !bot.luogo(s.chat).casa && !LOCALE.test(s.resto || '') })
   /* le frasi già pronte che parlano di Cosenza non escono negli altri gruppi */
   const freschi = bot.freschi; bot.freschi = (chat, tipo, lista, n = 1) => { if (bot.luogo(chat).casa) return freschi(chat, tipo, lista, n); const l = lista.filter(x => !LOCALE.test(typeof x === 'string' ? x : JSON.stringify(x))); if (l.length < Math.max(n, 3)) return freschi(chat, tipo, lista, n); for (let k = 0; k < 6; k++) { const r = freschi(chat, tipo, l, n); if (!LOCALE.test(JSON.stringify(r))) return r } return n === 1 ? scegli(l) : mescola(l).slice(0, n) }
   /* quello che il bot dice di sua iniziativa si adatta alla città del gruppo */

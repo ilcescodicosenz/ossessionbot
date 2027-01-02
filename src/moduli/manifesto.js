@@ -41,7 +41,7 @@ const S = [
   { c: 'ombra', r: ['QUALCUNO', 'VI SEGUE'], d: '🌑 L’Ombra sta arrivando nel gruppo', notte: 1 },
   { c: 'delitto', r: ['C’È UN MORTO', 'CHI È STATO?'], d: '🔍 Un delitto, quattro sospettati, un colpevole' },
   { c: 'fuga', r: ['CHIUSI DENTRO', 'USCITE SE POTETE'], d: '🔐 Tre serrature, tutti insieme' },
-  { c: 'esplora', r: ['C’È UNA BESTIA', 'NEL GRUPPO'], d: '🐺 Esci a cercare le bestie della Calabria' },
+  { c: 'esplora', r: ['C’È UNA BESTIA', 'NEL GRUPPO'], d: '🐺 Esci a cercare le bestie' },
   { c: 'votagioco', r: ['DECIDETE VOI', 'IL GIOCO'], d: '🗳️ Quattro giochi: parte il più votato' },
   { c: 'colpo', r: ['STASERA', 'SI FA IL COLPO'], d: '🥷 Colpo in banca di gruppo: più siete, meglio è' },
   { c: 'luminoso', io: 1, r: ['IL TUO NOME', 'AL NEON'], d: '💡 Il tuo nome si accende al neon, in video' },

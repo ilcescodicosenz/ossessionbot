@@ -117,7 +117,7 @@ Solo personaggi pubblici e solo vita pubblica: niente indirizzi, contatti, salut
     const D = TEND(); if (D.g !== giorno()) m.reagisci('🔎')?.catch?.(() => { }); const x = D.g === giorno() ? D.x : await leggiTendenze(true).catch(() => ''); return m.rispondi(x ? `🔥 *DI COSA SI PARLA*\n\n${x}\n\nVuoi sapere di più? *${P()}web* e il nome` : '😮‍💨 Adesso non riesco a leggere le novità. Riprova tra un po’.')
   })
   bot.internet = { tipo, rispondi, stato, cerca, appunti, nomeDetto, sipuo, approfondisci, leggiTendenze, dimentica: () => { for (const k of Object.keys(fermo)) delete fermo[k] } }
-  bot.cmd(['web', 'google', 'cercaweb', 'chiedi'], { cat: 'ia', pausa: 8, desc: 'Cerca su internet e ti dà la risposta già pronta', uso: 'quando gioca il Cosenza' }, async m => {
+  bot.cmd(['web', 'google', 'cercaweb', 'chiedi'], { cat: 'ia', pausa: 8, desc: 'Cerca su internet e ti dà la risposta già pronta', uso: 'quando gioca la Nazionale' }, async m => {
     const t = m.resto || m.cit?.testo; if (!t) return m.rispondi(`🔎 Chiedi quello che vuoi: *${P()}web quanto costa un volo per Londra*`); await m.reagisci('🔎')?.catch?.(() => { })
     try { const r = await rispondi(t, m, 'web'); return m.rispondi(r || '🔎 Ho cercato, ma non ho trovato niente di sicuro. Prova con parole diverse.') } catch (e) { bot.log('internet', e.message); return m.rispondi('😮‍💨 Adesso non riesco a cercare. Riprova tra un minuto.') }
   })

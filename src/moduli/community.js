@@ -8,10 +8,10 @@ export default bot => {
   const perCodice = c => bot.db.leggi('codice', String(c || '').toUpperCase())?.id
   const scheda = (i, p) => `🪪 *${p.nome}*${maggiorenne(p) ? `, ${p.eta} anni\n📍 ${p.zona || '—'}` : ''}\n✨ ${p.interessi?.join(', ') || '—'}${p.bio ? '\n💬 ' + p.bio : ''}${bot.extraProfilo?.(i) || ''}\n🔖 Codice: *${p.codice}*`
 
-  bot.cmd(['iosono', 'presentati', 'reg', 'registrami', 'verify'], { cat: 'community', desc: 'Entra nel giro: quattro domande e hai il profilo', uso: 'Marco, 24, Rende, musica, palestra' }, async m => {
+  bot.cmd(['iosono', 'presentati', 'reg', 'registrami', 'verify'], { cat: 'community', desc: 'Entra nel giro: quattro domande e hai il profilo', uso: 'Marco, 24, Roma, musica, palestra' }, async m => {
     if (!m.resto) return bot.guidaProfilo(m)
     const x = m.resto.split(',').map(s => s.trim()).filter(Boolean), eta = +x[1]
-    if (x.length < 3 || !Number.isInteger(eta)) stop(`✍️ Scrivi così:\n*${P()}iosono Marco, 24, Rende, musica, palestra*\n\n(nome, età, zona, e poi quello che ti piace)\n\nOppure scrivi solo *${P()}iosono* e ti guido io.`)
+    if (x.length < 3 || !Number.isInteger(eta)) stop(`✍️ Scrivi così:\n*${P()}iosono Marco, 24, Roma, musica, palestra*\n\n(nome, età, zona, e poi quello che ti piace)\n\nOppure scrivi solo *${P()}iosono* e ti guido io.`)
     if (eta < 14 || eta > 99) stop('🔞 Per la scheda servono almeno 14 anni.')
     const nuovo = !m.u.profilo, c = m.u.profilo?.codice || codice()
     m.u.profilo = { ...m.u.profilo, nome: taglia(x[0].replace(/[@\n*_~]/g, ''), 24), eta, zona: taglia(x[2], 30), interessi: x.slice(3, 9).map(s => taglia(s.toLowerCase(), 24)), codice: c, bio: m.u.profilo?.bio || '' }
@@ -26,7 +26,7 @@ export default bot => {
     const img = await bot.carta?.profilo(i, u, L, await bot.foto(i)).catch(() => null); const f = i === m.chi ? `${t}\n\n✏️ *${P()}modifica* per cambiarlo` : t; await m.rispondi(img ? { image: img, caption: f } : f)
   })
   bot.cmd(['trova', 'chi'], { cat: 'community', gruppo: 1, desc: 'Cerca persone per zona o interesse', uso: 'palestra' }, m => {
-    const q = pulisci(m.resto); if (q.length < 3) stop(`Cosa cerchi? Esempio: *${P()}trova Rende*`)
+    const q = pulisci(m.resto); if (q.length < 3) stop(`Cosa cerchi? Esempio: *${P()}trova Roma*`)
     const l = bot.membri(m.chat).filter(i => i !== m.chi).map(i => [i, prof(i)]).filter(([, p]) => maggiorenne(p) && pulisci([p.zona, ...(p.interessi || [])].join(' ')).includes(q)).slice(0, 15)
     return m.rispondi(l.length ? `🔎 *${m.resto}*\n\n${l.map(([, p]) => `▸ *${p.nome}*, ${p.eta} · ${p.zona}\n   ${p.interessi.join(', ')} · codice ${p.codice}`).join('\n')}` : '🤷 Ancora nessuno. Invita gli altri a presentarsi!')
   })

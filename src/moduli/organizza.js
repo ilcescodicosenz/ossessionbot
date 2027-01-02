@@ -47,7 +47,7 @@ export default bot => {
     if (JSON.stringify([x.cosa, x.dove, x.ora, x.si, x.no, x.forse]) === prima) return; x.t = Date.now(); bot.db.tocca('organizza', m.chat); if (s) await m.reagisci(s === 'si' ? '🙋' : s === 'no' ? '👌' : '🤞'); fra(m.chat)
   })
   bot.cmd(['ilpiano', 'chesifa'], { cat: 'community', gruppo: 1, pausa: 5, desc: 'Il piano che state facendo in chat: cosa, dove, a che ora e chi viene', uso: 'annulla' }, async m => {
-    const x = D(m.chat), a = pulisci(m.arg[0] || ''); if (!x || x.g < bot.oraLocale().giorno) stop(`📍 Non state organizzando niente. Basta scrivere normale, per esempio: *usciamo stasera? pizza a Rende*`)
+    const x = D(m.chat), a = pulisci(m.arg[0] || ''); if (!x || x.g < bot.oraLocale().giorno) stop(`📍 Non state organizzando niente. Basta scrivere normale, per esempio: *usciamo stasera? pizza in centro*`)
     if (a === 'annulla') { if (x.da !== m.chi && !m.vip) stop('Lo annulla chi l’ha proposto o un admin.'); if (x.fatta) bot.db.elimina('uscita', x.fatta); bot.db.elimina('organizza', m.chat); clearTimeout(timer.get(m.chat)); return m.rispondi('❌ Piano annullato.') } return mostra(m.chat, true)
   })
 }

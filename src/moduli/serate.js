@@ -32,10 +32,10 @@ export default bot => {
   bot.ENTRATA = 80
   bot.richiamo = (chat, g, chi, emo = '⏳') => { const x = setTimeout(() => { if (bot.partite.get(chat) !== g || !g.apre?.()) return; const l = [...chi()]; bot.manda(chat, `${emo} Mancano *30 secondi*. ${l.length ? `${l.length === 1 ? 'Per ora c’è solo' : `Siete in *${l.length}*:`} ${l.slice(0, 20).map(i => bot.nome(i)).join(', ')}.` : 'Ancora nessuno.'}\nPer giocare basta scrivere *io*.`, { auto: true }).catch(() => { }) }, (bot.ENTRATA - 30) * 1000); x.unref?.() }
   /* ---------- chi c'è stasera ---------- */
-  bot.cmd(['stasera'], { ...S, desc: 'Chi è libero stasera: segnati e vedi gli altri', uso: 'io dopo le 21, zona Rende' }, m => {
+  bot.cmd(['stasera'], { ...S, desc: 'Chi è libero stasera: segnati e vedi gli altri', uso: 'io dopo le 21, zona centro' }, m => {
     const g = bot.oraLocale(Date.now() - 5 * 36e5).giorno; if (m.c.stasera?.g !== g) m.c.stasera = { g, l: {} }; const l = m.c.stasera.l, a = pulisci(m.arg[0])
     if (a === 'no') { delete l[m.chi]; return m.rispondi('👌 Ti ho tolto.') } if (a) { l[m.chi] = taglia(m.resto.replace(/^(io|si|sì)\b[\s,]*/i, '').replace(/[*_~]/g, '') || 'ci sono', 70) }
-    const v = Object.entries(l); if (!v.length) return m.rispondi(`🌃 Ancora nessuno per stasera. Comincia tu: *${P()}stasera io dopo le 21, zona Rende*`)
+    const v = Object.entries(l); if (!v.length) return m.rispondi(`🌃 Ancora nessuno per stasera. Comincia tu: *${P()}stasera io dopo le 21, zona centro*`)
     return m.scrivi(`🌃 *STASERA CI SONO*\n\n${v.map(([i, t]) => `▸ ${tag(i)} · ${t}`).join('\n')}\n\n${v.length >= 3 ? `Siete in *${v.length}*: manca solo il posto. *${P()}uscita Aperitivo | ${String(bot.oraLocale().g).padStart(2, '0')}/${String(bot.oraLocale().m).padStart(2, '0')} 21:30 | dove*` : `Ci sei? *${P()}stasera io*`}`, { menziona: a ? v.map(x => x[0]).filter(i => i !== m.chi).slice(0, 15) : [] })
   })
 

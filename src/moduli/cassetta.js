@@ -33,8 +33,8 @@ export default bot => {
 
   /* ---------- strade ---------- */
   const posto = async q => { const r = (await chiedi('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=it&q=' + encodeURIComponent(taglia(q, 120))))?.[0]; if (!r) stop(`🗺️ Non trovo *${taglia(q, 60)}*.`); return { la: +r.lat, lo: +r.lon, n: r.display_name } }
-  bot.cmd(['mappe', 'maps', 'strada', 'dovesta'], { ...U, desc: 'Manda la posizione di un posto, o quanto ci vuole da un posto a un altro', uso: 'da Cosenza a Tropea' }, async m => {
-    if (!m.resto) stop(`🗺️ Un posto: *${P()}mappe Castello Svevo Cosenza*\nUn viaggio: *${P()}mappe da Cosenza a Tropea*`); const r = /^da\s+(.+?)\s+(?:a|ad|fino a|verso)\s+(.+)$/i.exec(m.resto.trim()); if (!r) { const p = await posto(m.resto); return m.rispondi({ location: { degreesLatitude: p.la, degreesLongitude: p.lo, name: taglia(m.resto, 60), address: taglia(p.n, 120) } }) }
+  bot.cmd(['mappe', 'maps', 'strada', 'dovesta'], { ...U, desc: 'Manda la posizione di un posto, o quanto ci vuole da un posto a un altro', uso: 'da Roma a Napoli' }, async m => {
+    if (!m.resto) stop(`🗺️ Un posto: *${P()}mappe Colosseo Roma*\nUn viaggio: *${P()}mappe da Roma a Napoli*`); const r = /^da\s+(.+?)\s+(?:a|ad|fino a|verso)\s+(.+)$/i.exec(m.resto.trim()); if (!r) { const p = await posto(m.resto); return m.rispondi({ location: { degreesLatitude: p.la, degreesLongitude: p.lo, name: taglia(m.resto, 60), address: taglia(p.n, 120) } }) }
     const a = await posto(r[1]); await new Promise(f => setTimeout(f, bot.attesaMappe ?? 1100)); const b = await posto(r[2]), v = (await chiedi(`https://router.project-osrm.org/route/v1/driving/${a.lo},${a.la};${b.lo},${b.la}?overview=false`))?.routes?.[0]; if (!v) stop('🚗 In macchina non ci si arriva, o non so come.'); return m.rispondi(`🚗 *${taglia(r[1], 40)} → ${taglia(r[2], 40)}*\n\n📏 *${num(v.distance / 1000)} km*\n⏱️ circa *${durata(Math.round(v.duration / 60) * 6e4)}* senza traffico\n\nhttps://www.google.com/maps/dir/${a.la},${a.lo}/${b.la},${b.lo}\n\n_Dati OpenStreetMap._`)
   })
 

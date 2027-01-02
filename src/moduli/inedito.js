@@ -51,7 +51,7 @@ export default bot => {
   const monte = c => bot.db.doc('monte', c, { n: 1000, vinto: [] }), T = c => bot.db.doc('trofei', c, { l: [], n: 0 }), finali = new Map()
   bot.su('reazione', (m, id) => { const x = id && finali.get(id); if (!x || x.gia.has(m.chi)) return; const e = m.cont.reactionMessage.text, si = /❤|🔥|😂|🤣|👏|👍|😍|💯/u.test(e), no = /👎|😴|🤮|🙄|😡|💩/u.test(e); if (!si && !no) return; x.gia.add(m.chi); const s = S(), k = si ? 'si' : 'no'; if (!s[k].includes(x.t)) s[k] = [...s[k], x.t].slice(-20); salva() })
 
-  bot.cmd(['inedito', 'giocoia', 'maivisto', 'sorprendici'], { cat: 'serate', gruppo: 1, pausa: 30, desc: 'Un gioco inventato dall’IA adesso, mai esistito prima. Scegli tu il tema, se vuoi', uso: 'pirati a Paola' }, async m => {
+  bot.cmd(['inedito', 'giocoia', 'maivisto', 'sorprendici'], { cat: 'serate', gruppo: 1, pausa: 30, desc: 'Un gioco inventato dall’IA adesso, mai esistito prima. Scegli tu il tema, se vuoi', uso: 'pirati a Venezia' }, async m => {
     if (bot.partite.has(m.chat)) stop('🎮 C’è già una partita in corso.'); if (!bot.ai?.attiva) stop('🧠 Per inventare un gioco mi serve l’IA, che qui è spenta.')
     const tema = taglia((m.resto || '').replace(/[*_~`\n]/g, ' ').trim(), 80); if (tema && NO.test(tema)) stop('🙅 Con questo tema no. Dammene un altro.'); const s = S(); let G = null
     if (!tema) { const i = s.l.findIndex(g => g.f[0]); G = s.l.splice(i < 0 ? 0 : i, 1)[0] || null; if (G) salva() }
