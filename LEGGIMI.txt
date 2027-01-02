@@ -1,4 +1,4 @@
-BOT DI CESCO 7.19.4
+BOT DI CESCO 7.20.1
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,23 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.20.0
+- Il bot guarda foto e sticker e risponde come a un
+  messaggio normale. Si spegne con .disattiva occhi
+
+NOVITA' 7.20.1
+- Spotify 403, meno dipendenza dai motori: sul telefono Bing
+  puo' dare 0 link, DuckDuckGo 202 e MusicBrainz 503. Ora
+  .spotify identifica prima con iTunes/Deezer, poi prova
+  conversioni pubbliche da ID Apple/Deezer e ISRC con
+  song.link, Wikidata, TheAudioDB e Kworb dai brani dell’artista, MusicBrainz con riprove,
+  motori alternativi e ricerca pubblica Spotify; Bing e
+  DuckDuckGo restano alla fine. Ogni link viene verificato
+  con Spotify oEmbed/embed. Successi in cache persistente
+  30 giorni. Diagnostica compatta senza ripetizioni. Se
+  tutto fallisce servono app Spotify autorizzata, Premium/
+  quota e chiavi valide nel pannello Musica.
 
 NOVITA' 7.19.4
 - Spotify 403, catena pubblica forte: se l'API Spotify rifiuta
@@ -289,9 +306,6 @@ Per tornare alla versione di prima: .tornaindietro
 
 SE NON VA
 - Non risponde nel gruppo: controlla che sia admin e scrivi .funzioni
-- Foto e sticker: il bot li guarda se rispondi a lui o scrivi bot nella
-  didascalia. Si spegne con .disattiva occhi. Mai le foto da vedere una volta,
-  mai nei gruppi in modalita' ragazzi. Le foto vanno a Google o Groq.
 - L'IA non sa chi e' uno streamer o una notizia: la cerca da sola su internet
   (Google, Groq, giornali, Wikipedia, pagine). Se non trova lo dice, non inventa.
   Di cosa si parla oggi: .tendenze. Una ricerca: .web e quello che vuoi.

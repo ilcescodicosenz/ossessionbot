@@ -168,8 +168,32 @@ const decodificaXml = testo => String(testo || '')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n) || 32))
 
-const UA_MUSICA = 'OssessionBot/7.19 (bot WhatsApp di Cesco; verifica pubblica Spotify)'
+const UA_MUSICA = 'OssessionBot/7.20.1 (https://github.com/ilcescodicosenz/ossessionbot; verifica pubblica Spotify)'
 const cacheSpotifyPubblico = new Map()
+let dbSpotifyBot = null
+const stradeCompatte = strade => {
+  const conteggi = new Map()
+  for (const s of strade || []) conteggi.set(s, (conteggi.get(s) || 0) + 1)
+  return [...conteggi].map(([s, n]) => n > 1 ? `${s} ×${n}` : s)
+}
+const chiaviCacheSpotify = (q, identita = []) => [...new Set([
+  q ? `q:${q}` : '',
+  ...identita.flatMap(x => [x.isrc ? `isrc:${String(x.isrc).toUpperCase()}` : '', x.appleId ? `apple:${x.appleId}` : '', x.deezerId ? `deezer:${x.deezerId}` : ''])
+].filter(Boolean))]
+const leggiCacheSpotify = (q, identita = []) => {
+  for (const chiave of chiaviCacheSpotify(q, identita)) {
+    const v = dbSpotifyBot?.leggi?.('spotifycache', chiave)
+    if (v?.info?.spotifyUrl && Date.now() - Number(v.t || 0) < 30 * 864e5 && punteggioBranoSpotify(q, { titolo: v.info.titolo, artista: v.info.artista, contesto: v.info.searchQuery || '' }).ok) return v.info
+  }
+  return null
+}
+const salvaCacheSpotify = (q, info, identita = []) => {
+  if (!info?.spotifyUrl || !dbSpotifyBot?.doc) return
+  for (const chiave of chiaviCacheSpotify(q, identita)) {
+    Object.assign(dbSpotifyBot.doc('spotifycache', chiave, {}), { info, t: Date.now() })
+    dbSpotifyBot.tocca?.('spotifycache', chiave)
+  }
+}
 const PAROLE_DEBOLI = new Set(['the', 'a', 'an', 'di', 'de', 'da', 'e', 'and', 'feat', 'ft', 'featuring', 'with', 'con', 'song', 'lyrics', 'spotify'])
 const paroleMusica = testo => [...new Set(normalizzaQuerySpotify(testo).split(/\s+/).filter(x => x.length > 1 && !PAROLE_DEBOLI.has(x)))]
 const coperturaParole = (richieste, testo) => {
@@ -177,6 +201,7 @@ const coperturaParole = (richieste, testo) => {
   return a.length ? a.filter(x => b.has(x)).length / a.length : 0
 }
 const titoloPulitoMusica = titolo => String(titolo || '')
+  .replace(/\s*-\s*remaster(?:ed)?(?:\s+\d{4})?.*$/i, '')
   .replace(/\s*-\s*(song|single)( and lyrics)? by .+$/i, '')
   .replace(/\s*\|\s*spotify.*$/i, '')
   .trim()
@@ -192,7 +217,7 @@ const punteggioBranoSpotify = (query, candidato = {}) => {
   const titolo = titoloPulitoMusica(candidato.titolo)
   const artista = candidato.artista || artistaDaTitoloSpotify(candidato.titolo)
   const contesto = candidato.contesto || ''
-  const titoloCore = titolo.replace(/\s*[\(\[]\s*(with|feat\.?|featuring|con)\b[^\)\]]*[\)\]]/gi, '').trim()
+  const titoloCore = titolo.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').trim() || titolo
   const titoloInQuery = coperturaParole(titoloCore, query)
   const artistaInQuery = artista ? coperturaParole(artista, query) : 0
   const artistaInContesto = artista ? coperturaParole(artista, contesto) : 0
@@ -215,12 +240,37 @@ const prendiTestoMusica = async (url, opzioni = {}) => {
     return res.ok ? { ok: true, status: res.status, testo: await res.text(), url: res.url || url } : { ok: false, status: res.status, testo: '' }
   } catch { return { ok: false, status: 0, testo: '' } }
 }
-const prendiJsonMusica = async url => {
-  const r = await prendiTestoMusica(url)
+const prendiJsonMusica = async (url, opzioni = {}) => {
+  const r = await prendiTestoMusica(url, opzioni)
   if (!r.ok) return { ok: false, status: r.status, dati: null }
   try { return { ok: true, status: r.status, dati: JSON.parse(r.testo) } } catch { return { ok: false, status: r.status, dati: null } }
 }
-const linkSpotifyDaTesto = testo => [...String(testo || '').matchAll(/https?:\/\/(?:open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/[a-zA-Z0-9]+|spotify\.link\/[a-zA-Z0-9]+)/gi)].map(m => m[0].split('?')[0])
+let ultimoMusicBrainz = 0, codaMusicBrainz = Promise.resolve()
+const prendiMusicBrainz = url => {
+  const lavoro = async () => {
+    let r = null
+    for (let tentativo = 0; tentativo < 2; tentativo++) {
+      const attesa = ultimoMusicBrainz + 1100 - Date.now()
+      if (attesa > 0) await new Promise(ok => setTimeout(ok, attesa))
+      ultimoMusicBrainz = Date.now()
+      r = await prendiJsonMusica(url, { headers: { 'user-agent': UA_MUSICA } })
+      if (r.ok || r.status !== 503) return r
+      if (tentativo < 1) await new Promise(ok => setTimeout(ok, 1200))
+    }
+    return r
+  }
+  codaMusicBrainz = codaMusicBrainz.then(lavoro, lavoro)
+  return codaMusicBrainz
+}
+const linkSpotifyDaTesto = testo => {
+  const grezzo = decodificaXml(String(testo || '')).replace(/\\\//g, '/')
+  const decodificati = [...grezzo.matchAll(/(?:uddg|url|u|q)=([^&"'<> ]+)/gi)].map(m => { try { return decodeURIComponent(m[1]) } catch { return m[1] } })
+  const tutto = [grezzo, ...decodificati].join(' ')
+  return [...new Set([
+    ...[...tutto.matchAll(/https?:\/\/(?:open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/[a-zA-Z0-9]+|spotify\.link\/[a-zA-Z0-9]+)/gi)].map(m => m[0].split('?')[0]),
+    ...[...tutto.matchAll(/spotify:track:([a-zA-Z0-9]{10,})/gi)].map(m => `https://open.spotify.com/track/${m[1]}`)
+  ])]
+}
 
 async function leggiSpotifyPubblico(urlIniziale) {
   let finalUrl = urlIniziale
@@ -308,27 +358,27 @@ async function identitaMusicaPubblica(q, strade) {
   const aggiungi = (x, riferimento = q) => {
     if (!x?.titolo || !punteggioBranoSpotify(riferimento, x).ok) return
     const vecchia = identita.find(y => normalizzaQuerySpotify(`${y.artista} ${y.titolo}`) === normalizzaQuerySpotify(`${x.artista} ${x.titolo}`))
-    if (vecchia) Object.assign(vecchia, { isrc: vecchia.isrc || x.isrc || '', link: vecchia.link || x.link || '', durataSec: vecchia.durataSec || x.durataSec || 0 })
+    if (vecchia) Object.assign(vecchia, { isrc: vecchia.isrc || x.isrc || '', link: vecchia.link || x.link || '', appleId: vecchia.appleId || x.appleId || '', deezerId: vecchia.deezerId || x.deezerId || '', mbid: vecchia.mbid || x.mbid || '', durataSec: vecchia.durataSec || x.durataSec || 0 })
     else identita.push(x)
   }
   const itunes = await prendiJsonMusica(`https://itunes.apple.com/search?country=IT&media=music&entity=song&limit=5&term=${encodeURIComponent(q)}`)
-  for (const x of itunes.dati?.results || []) aggiungi({ titolo: x.trackName, artista: x.artistName, durataSec: Math.round((x.trackTimeMillis || 0) / 1000), link: x.trackViewUrl || '', fonte: 'iTunes' })
+  for (const x of itunes.dati?.results || []) aggiungi({ titolo: x.trackName, artista: x.artistName, durataSec: Math.round((x.trackTimeMillis || 0) / 1000), link: x.trackViewUrl || '', appleId: String(x.trackId || x.trackViewUrl?.match(/[?&]i=(\d+)/)?.[1] || ''), fonte: 'iTunes' })
   strade.push(`iTunes ${itunes.ok ? `${identita.length} identità` : `HTTP ${itunes.status || 'rete'}`}`)
   const deezer = await prendiJsonMusica(`https://api.deezer.com/search/track?limit=5&q=${encodeURIComponent(q)}`)
   const primaDeezer = identita.length
-  for (const x of deezer.dati?.data || []) aggiungi({ titolo: x.title, artista: x.artist?.name, durataSec: Number(x.duration || 0), link: x.link || '', isrc: x.isrc || '', fonte: 'Deezer' })
+  for (const x of deezer.dati?.data || []) aggiungi({ titolo: x.title, artista: x.artist?.name, durataSec: Number(x.duration || 0), link: x.link || '', deezerId: String(x.id || x.link?.match(/track\/(\d+)/)?.[1] || ''), isrc: x.isrc || '', fonte: 'Deezer' })
   strade.push(`Deezer ${deezer.ok ? `${identita.length - primaDeezer} identità` : `HTTP ${deezer.status || 'rete'}`}`)
   for (const id of identita.filter(x => !x.isrc).slice(0, 2)) {
     const artistaPrincipale = String(id.artista || '').split(/\s*(?:&|,| feat\.? | featuring | with )\s*/i)[0].trim() || id.artista
     const esatto = await prendiJsonMusica(`https://api.deezer.com/search/track?limit=5&q=${encodeURIComponent(`artist:"${artistaPrincipale}" track:"${id.titolo}"`)}`)
-    for (const x of esatto.dati?.data || []) aggiungi({ titolo: x.title, artista: x.artist?.name, durataSec: Number(x.duration || 0), link: x.link || '', isrc: x.isrc || '', fonte: 'Deezer' }, `${id.artista} ${id.titolo}`)
+    for (const x of esatto.dati?.data || []) aggiungi({ titolo: x.title, artista: x.artist?.name, durataSec: Number(x.duration || 0), link: x.link || '', deezerId: String(x.id || x.link?.match(/track\/(\d+)/)?.[1] || ''), isrc: x.isrc || '', fonte: 'Deezer' }, `${id.artista} ${id.titolo}`)
     strade.push(`Deezer identità ${esatto.ok ? (identita.some(x => x.isrc) ? 'ISRC trovato' : 'nessun ISRC') : `HTTP ${esatto.status || 'rete'}`}`)
   }
   const mbQuery = identita[0] ? `recording:"${identita[0].titolo}" AND artist:"${String(identita[0].artista || '').split(/\s*(?:&|,| feat\.? | featuring | with )\s*/i)[0].trim()}"` : q
-  const mb = await prendiJsonMusica(`https://musicbrainz.org/ws/2/recording/?fmt=json&limit=5&query=${encodeURIComponent(mbQuery)}`)
+  const mb = identita.some(x => x.isrc) ? { ok: true, status: 200, dati: { recordings: [] }, saltato: true } : await prendiMusicBrainz(`https://musicbrainz.org/ws/2/recording/?fmt=json&limit=5&query=${encodeURIComponent(mbQuery)}`)
   const primaMb = identita.length
   for (const x of mb.dati?.recordings || []) aggiungi({ titolo: x.title, artista: (x['artist-credit'] || []).map(a => a.name || a.artist?.name).filter(Boolean).join(', '), durataSec: Math.round((x.length || 0) / 1000), link: '', mbid: x.id || '', fonte: 'MusicBrainz' })
-  strade.push(`MusicBrainz ${mb.ok ? `${identita.length - primaMb} identità` : `HTTP ${mb.status || 'rete'}`}`)
+  if (!mb.saltato) strade.push(`MusicBrainz ${mb.ok ? `${identita.length - primaMb} identità` : `HTTP ${mb.status || 'rete'}`}`)
   return identita.slice(0, 4)
 }
 
@@ -356,18 +406,149 @@ async function candidatiMusicBrainzSpotify(identita, strade) {
   }
   for (const id of identita.slice(0, 3)) {
     if (id.isrc) {
-      const r = await prendiJsonMusica(`https://musicbrainz.org/ws/2/isrc/${encodeURIComponent(id.isrc)}?fmt=json&inc=artist-credits+url-rels`)
+      const r = await prendiMusicBrainz(`https://musicbrainz.org/ws/2/isrc/${encodeURIComponent(id.isrc)}?fmt=json&inc=artist-credits+url-rels`)
       for (const rec of r.dati?.recordings || []) daRecording(rec, id)
       strade.push(`MusicBrainz ISRC ${candidati.length ? 'link Spotify' : r.ok ? 'nessun link Spotify' : `HTTP ${r.status || 'rete'}`}`)
       if (candidati.length) break
     }
     if (id.mbid) {
-      const r = await prendiJsonMusica(`https://musicbrainz.org/ws/2/recording/${encodeURIComponent(id.mbid)}?fmt=json&inc=artist-credits+url-rels`)
+      const r = await prendiMusicBrainz(`https://musicbrainz.org/ws/2/recording/${encodeURIComponent(id.mbid)}?fmt=json&inc=artist-credits+url-rels`)
       if (r.dati) daRecording(r.dati, id)
       strade.push(`MusicBrainz relazioni ${candidati.length ? 'link Spotify' : r.ok ? 'nessun link Spotify' : `HTTP ${r.status || 'rete'}`}`)
       if (candidati.length) break
     }
   }
+  return candidati
+}
+
+async function candidatiConversioniPubbliche(identita, strade) {
+  const candidati = []
+  const aggiungi = (link, id, fonte) => aggiungiCandidatoSpotify(candidati, link, { titolo: id.titolo, artista: id.artista, durataAttesa: id.durataSec, contesto: `${id.artista} ${id.titolo} ${id.isrc || ''}`, fonte })
+  for (const id of identita.slice(0, 3)) {
+    const pagine = [
+      id.deezerId ? [`song.link Deezer`, `https://song.link/d/${encodeURIComponent(id.deezerId)}`] : id.appleId ? [`song.link Apple`, `https://song.link/i/${encodeURIComponent(id.appleId)}`] : null
+    ].filter(Boolean)
+    for (const [nome, url] of pagine) {
+      const r = await prendiTestoMusica(url)
+      const links = r.ok ? linkSpotifyDaTesto(r.testo) : []
+      for (const link of links) aggiungi(link, id, nome)
+      strade.push(`${nome} ${links.length ? `${links.length} link Spotify` : r.ok ? 'nessun link Spotify' : `HTTP ${r.status || 'rete'}`}`)
+      if (candidati.length) break
+    }
+    if (candidati.length) break
+    if (id.isrc) {
+      const sparql = `SELECT ?spotify WHERE { ?item wdt:P1243 "${String(id.isrc).toUpperCase().replace(/[^A-Z0-9]/g, '')}"; wdt:P2207 ?spotify. } LIMIT 5`
+      const wiki = await prendiJsonMusica(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`, { headers: { accept: 'application/sparql-results+json' } })
+      let trovati = 0
+      for (const row of wiki.dati?.results?.bindings || []) {
+        const sid = String(row.spotify?.value || '').match(/[a-zA-Z0-9]{10,}/)?.[0]
+        if (sid) { aggiungi(`https://open.spotify.com/track/${sid}`, id, 'Wikidata ISRC'); trovati++ }
+      }
+      strade.push(`Wikidata ISRC ${trovati ? `${trovati} link Spotify` : wiki.ok ? 'nessun link Spotify' : `HTTP ${wiki.status || 'rete'}`}`)
+      if (candidati.length) break
+    }
+    const artistaPrincipale = String(id.artista || '').split(/\s*(?:&|,| feat\.? | featuring | with )\s*/i)[0].trim()
+    if (artistaPrincipale && id.titolo) {
+      const audioDb = await prendiJsonMusica(`https://www.theaudiodb.com/api/v1/json/2/searchtrack.php?s=${encodeURIComponent(artistaPrincipale)}&t=${encodeURIComponent(id.titolo)}`)
+      let trovati = 0
+      for (const x of audioDb.dati?.track || []) {
+        const candidato = { titolo: x.strTrack, artista: x.strArtist, durataSec: Math.round(Number(x.intDuration || 0) / 1000) }
+        if (!punteggioBranoSpotify(`${id.artista} ${id.titolo}`, candidato).ok) continue
+        if (x.strMusicBrainzID && !id.mbid) id.mbid = x.strMusicBrainzID
+        for (const link of linkSpotifyDaTesto(JSON.stringify(x))) { aggiungi(link, id, 'TheAudioDB'); trovati++ }
+      }
+      strade.push(`TheAudioDB ${trovati ? `${trovati} link Spotify` : audioDb.ok ? 'nessun link Spotify' : `HTTP ${audioDb.status || 'rete'}`}`)
+      if (candidati.length) break
+    }
+  }
+  return candidati
+}
+
+async function candidatiArtistaKworb(identita, strade) {
+  const candidati = []
+  const artisti = [...new Set(identita.flatMap(x => [String(x.artista || '').split(/\s*(?:&|,| feat\.? | featuring | with )\s*/i)[0].trim(), x.artista].filter(Boolean)))].slice(0, 3)
+  for (const artista of artisti) {
+    const chiaveCache = normalizzaQuerySpotify(artista)
+    let spotifyArtistId = dbSpotifyBot?.leggi?.('spotifyartist', chiaveCache)?.id || ''
+    if (!spotifyArtistId) {
+      const nome = artista.replace(/["\\]/g, ' ').trim()
+      const sparql = `SELECT ?spotify WHERE { ?item rdfs:label "${nome}"@en; wdt:P1902 ?spotify. } LIMIT 3`
+      const wiki = await prendiJsonMusica(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`, { headers: { accept: 'application/sparql-results+json' } })
+      spotifyArtistId = String(wiki.dati?.results?.bindings?.[0]?.spotify?.value || '').match(/[a-zA-Z0-9]{10,}/)?.[0] || ''
+      strade.push(`Wikidata artista ${spotifyArtistId ? 'ID Spotify trovato' : wiki.ok ? 'nessun ID Spotify' : `HTTP ${wiki.status || 'rete'}`}`)
+    }
+    if (!spotifyArtistId) {
+      const cerca = await prendiMusicBrainz(`https://musicbrainz.org/ws/2/artist/?fmt=json&limit=3&query=${encodeURIComponent(`artist:"${artista}"`)}`)
+      const mbid = cerca.dati?.artists?.find(x => normalizzaQuerySpotify(x.name) === normalizzaQuerySpotify(artista))?.id || cerca.dati?.artists?.[0]?.id
+      if (mbid) {
+        const rel = await prendiMusicBrainz(`https://musicbrainz.org/ws/2/artist/${encodeURIComponent(mbid)}?fmt=json&inc=url-rels`)
+        for (const x of rel.dati?.relations || []) {
+          const m = String(x.url?.resource || '').match(/open\.spotify\.com\/artist\/([a-zA-Z0-9]+)/)
+          if (m) { spotifyArtistId = m[1]; break }
+        }
+        strade.push(`MusicBrainz artista ${spotifyArtistId ? 'ID Spotify trovato' : rel.ok ? 'nessun ID Spotify' : `HTTP ${rel.status || 'rete'}`}`)
+      } else strade.push(`MusicBrainz artista ${cerca.ok ? 'non trovato' : `HTTP ${cerca.status || 'rete'}`}`)
+    }
+    if (!spotifyArtistId) continue
+    if (dbSpotifyBot?.doc) { Object.assign(dbSpotifyBot.doc('spotifyartist', chiaveCache, {}), { id: spotifyArtistId, t: Date.now() }); dbSpotifyBot.tocca?.('spotifyartist', chiaveCache) }
+    const kworb = await prendiTestoMusica(`https://kworb.net/spotify/artist/${encodeURIComponent(spotifyArtistId)}_songs.html`)
+    let trovati = 0
+    if (kworb.ok) for (const [, link, titoloHtml] of kworb.testo.matchAll(/<a[^>]+href=["'](https?:\/\/open\.spotify\.com\/track\/[a-zA-Z0-9]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+      const titolo = decodificaXml(titoloHtml).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+      const id = identita.find(x => punteggioBranoSpotify(`${x.artista} ${x.titolo}`, { titolo, artista: x.artista, contesto: `${artista} ${titolo}` }).ok)
+      if (!id) continue
+      aggiungiCandidatoSpotify(candidati, link, { titolo, artista: id.artista, durataAttesa: id.durataSec, contesto: `${artista} ${titolo}`, fonte: 'Kworb artista' })
+      trovati++
+    }
+    strade.push(`Kworb artista ${trovati ? `${trovati} link Spotify` : kworb.ok ? 'brano non in lista' : `HTTP ${kworb.status || 'rete'}`}`)
+    if (candidati.length) break
+  }
+  return candidati
+}
+
+async function candidatiMotoriSpotify(ricerche, strade) {
+  const candidati = []
+  const motori = [
+    ['Mojeek', q => `https://www.mojeek.com/search?q=${encodeURIComponent(q)}`],
+    ['Brave', q => `https://search.brave.com/search?q=${encodeURIComponent(q)}&source=web&country=IT`],
+    ['Ecosia', q => `https://www.ecosia.org/search?q=${encodeURIComponent(q)}`],
+    ['Yahoo', q => `https://search.yahoo.com/search?p=${encodeURIComponent(q)}`],
+    ['Startpage', q => `https://www.startpage.com/sp/search?query=${encodeURIComponent(q)}`],
+    ['Marginalia', q => `https://api.marginalia.nu/public/search/${encodeURIComponent(q)}?count=10`]
+  ]
+  const esiti = await Promise.all(motori.map(async ([nome, url]) => {
+    const trovati = []
+    let stato = 0
+    for (const ricerca of ricerche.slice(0, 1)) {
+      const r = await prendiTestoMusica(url(ricerca))
+      stato = r.status
+      if (!r.ok) continue
+      const contesto = decodificaXml(r.testo).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 5000)
+      for (const link of linkSpotifyDaTesto(r.testo)) trovati.push({ link, contesto, fonte: nome })
+      if (trovati.length) break
+    }
+    return { nome, trovati, stato }
+  }))
+  for (const { nome, trovati, stato } of esiti) {
+    for (const x of trovati) aggiungiCandidatoSpotify(candidati, x.link, x)
+    strade.push(`${nome} ${trovati.length ? `${trovati.length} link` : stato && stato !== 200 ? `HTTP ${stato}` : '0 link'}`)
+  }
+  return candidati
+}
+
+async function candidatiSpotifyRicercaPubblica(q, identita, strade) {
+  const ricerche = [...new Set([q, ...identita.map(x => `${x.artista} ${x.titolo}`)])].slice(0, 2)
+  const candidati = []
+  let stato = 0
+  for (const ricerca of ricerche) {
+    const r = await prendiTestoMusica(`https://open.spotify.com/search/${encodeURIComponent(ricerca)}/tracks`)
+    stato = r.status
+    if (!r.ok) continue
+    const contesto = decodificaXml(r.testo).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 5000)
+    for (const link of linkSpotifyDaTesto(r.testo).slice(0, 8)) aggiungiCandidatoSpotify(candidati, link, { contesto, fonte: 'Spotify ricerca pubblica' })
+    if (candidati.length) break
+  }
+  strade.push(`Spotify ricerca pubblica ${candidati.length ? `${candidati.length} candidati` : stato && stato !== 200 ? `HTTP ${stato}` : '0 candidati'}`)
   return candidati
 }
 
@@ -408,58 +589,56 @@ async function verificaCandidatiSpotify(q, candidati, strade) {
 async function cercaSpotifyPubblico(query) {
   const q = normalizzaQuerySpotify(query)
   if (!q) return null
+  const persistente = leggiCacheSpotify(q)
+  if (persistente) return persistente
   const inCache = cacheSpotifyPubblico.get(q)
   if (inCache && Date.now() < inCache.scade) return inCache.info
   const strade = []
-  const ricerche = [
+  let candidati = [], info = null
+  const prova = async nuovi => {
+    candidati = [...candidati, ...nuovi]
+    if (!info && nuovi.length) info = await verificaCandidatiSpotify(q, candidati, strade)
+    return info
+  }
+  const identita = await identitaMusicaPubblica(q, strade)
+  const daCacheIdentita = leggiCacheSpotify(q, identita)
+  if (daCacheIdentita) return daCacheIdentita
+  if (!info) await prova(await candidatiConversioniPubbliche(identita, strade))
+  if (!info) await prova(await candidatiArtistaKworb(identita, strade))
+  if (!info) await prova(await candidatiSonglink(identita, strade))
+  if (!info) await prova(await candidatiMusicBrainzSpotify(identita, strade))
+  const ricercheIdentita = identita.flatMap(x => [
+    `${x.artista} ${x.titolo} Spotify`,
+    `site:open.spotify.com/track/ "${x.titolo}" "${x.artista}"`,
+    x.isrc ? `"${x.isrc}" spotify track` : '',
+    x.appleId ? `"${x.appleId}" spotify track` : '',
+    x.deezerId ? `"${x.deezerId}" spotify track` : ''
+  ]).filter(Boolean).slice(0, 5)
+  const ricerche = ricercheIdentita.length ? ricercheIdentita : [
     `site:open.spotify.com/track/ "${q}"`,
     `site:open.spotify.com/track ${q} spotify`,
     `"${q}" "open.spotify.com/track"`
   ]
-  let candidati = await candidatiBingSpotify(ricerche.slice(0, 2), strade)
-  let info = await verificaCandidatiSpotify(q, candidati, strade)
-  if (!info) {
-    candidati = [...candidati, ...await candidatiDuckSpotify(ricerche.slice(0, 2), strade)]
-    info = await verificaCandidatiSpotify(q, candidati, strade)
-  }
-  if (!info) {
-    const identita = await identitaMusicaPubblica(q, strade)
-    candidati = [...candidati, ...await candidatiMusicBrainzSpotify(identita, strade), ...await candidatiSonglink(identita, strade)]
-    info = await verificaCandidatiSpotify(q, candidati, strade)
-    if (!info && identita.length) {
-      const ricercheIdentita = identita.flatMap(x => [
-        `site:open.spotify.com/track/ "${x.titolo}" "${x.artista}"`,
-        `"${x.artista} ${x.titolo}" spotify track`
-      ]).slice(0, 4)
-      const extra = [
-        ...await candidatiBingSpotify(ricercheIdentita.slice(0, 1), strade),
-        ...await candidatiDuckSpotify(ricercheIdentita.slice(1), strade)
-      ].map(x => {
-        const id = identita.find(y => punteggioBranoSpotify(`${y.artista} ${y.titolo}`, { titolo: y.titolo, artista: y.artista, contesto: x.contesto }).ok) || identita[0]
-        return { ...x, titolo: id.titolo, artista: id.artista, durataAttesa: id.durataSec }
-      })
-      info = await verificaCandidatiSpotify(q, [...candidati, ...extra], strade)
-      if (!info) {
-        const html = (await candidatiBingHtmlSpotify(ricercheIdentita[0] || ricerche[0], strade)).map(x => ({ ...x, titolo: identita[0].titolo, artista: identita[0].artista, durataAttesa: identita[0].durataSec }))
-        info = await verificaCandidatiSpotify(q, [...candidati, ...extra, ...html], strade)
-      }
-    }
-  }
-  if (!info) {
-    const extra = await candidatiBingSpotify([ricerche[2]], strade)
-    info = await verificaCandidatiSpotify(q, [...candidati, ...extra], strade)
-  }
+  const conIdentita = lista => lista.map(x => {
+    const id = identita.find(y => punteggioBranoSpotify(`${y.artista} ${y.titolo}`, { titolo: y.titolo, artista: y.artista, contesto: x.contesto }).ok) || identita[0]
+    return id ? { ...x, titolo: x.titolo || id.titolo, artista: x.artista || id.artista, durataAttesa: x.durataAttesa || id.durataSec } : x
+  })
+  if (!info) await prova(conIdentita(await candidatiMotoriSpotify(ricerche, strade)))
+  if (!info) await prova(conIdentita(await candidatiSpotifyRicercaPubblica(q, identita, strade)))
+  if (!info) await prova(conIdentita(await candidatiBingSpotify(ricerche.slice(0, 1), strade)))
+  if (!info) await prova(conIdentita(await candidatiDuckSpotify(ricerche.slice(0, 1), strade)))
+  if (!info) await prova(conIdentita(await candidatiBingHtmlSpotify(ricerche[0], strade)))
   if (cacheSpotifyPubblico.size > 100) cacheSpotifyPubblico.clear()
   cacheSpotifyPubblico.set(q, { info, scade: Date.now() + (info ? 6 * 3600000 : 10 * 60000) })
-  if (info) ultimoErroreSpotify = null
-  else if (ultimoErroreSpotify) ultimoErroreSpotify = { ...ultimoErroreSpotify, strade }
+  if (info) { salvaCacheSpotify(q, info, identita); ultimoErroreSpotify = null }
+  else if (ultimoErroreSpotify) ultimoErroreSpotify = { ...ultimoErroreSpotify, strade: stradeCompatte(strade) }
   return info
 }
 
 async function cercaSuSpotify(query, { pubblicoForte = false } = {}) {
   ultimoErroreSpotify = null
   const info = await cercaSpotifyApi(query)
-  if (info) return info
+  if (info) { salvaCacheSpotify(normalizzaQuerySpotify(query), info); return info }
   const erroreApi = ultimoErroreSpotify
   const authBloccata = (erroreApi?.fase === 'search' || erroreApi?.fase === 'token') && [401, 403, 429].includes(erroreApi.status)
   if (authBloccata || (pubblicoForte && erroreApi?.codice === 'chiavi-mancanti')) {
@@ -495,6 +674,7 @@ async function leggiAudio(risposta, limite = LIMITE_AUDIO) {
 
 export default bot => {
   cfgSpotifyBot = bot.cfg
+  dbSpotifyBot = bot.db
   CATEGORIE.musica ??= ['🎧', 'Musica', 'Ricerca, brani interi e coda condivisa']
   const cercaCompleta = async ricerca => {
     const frase = pulisci(ricerca).replace(/[^a-z0-9 ]/g, ' ').trim().slice(0, 100)

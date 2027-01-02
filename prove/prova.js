@@ -144,6 +144,7 @@ await T('musica: play senza anteprima automatica', async () => {
       globalThis.fetch = async u => String(u).includes('open.spotify.com/oembed') ? new Response('', { status: 404 }) : fetchPrima(u)
       try { ha(await di(12, '.spotify https://open.spotify.com/track/nope'), /❌ \*Spotify non letto:\* link Spotify non verificato da oEmbed, HTTP 404/) } finally { globalThis.fetch = fetchPrima }
       // Search API 403: fallback pubblico Bing -> link Spotify -> verifica oEmbed.
+      const svuotaCacheSpotify = () => { for (const [k] of db.tutti('spotifycache')) db.elimina('spotifycache', k) }; svuotaCacheSpotify()
       let ricerche403 = 0
       globalThis.fetch = async u => {
         u = String(u)
@@ -156,6 +157,7 @@ await T('musica: play senza anteprima automatica', async () => {
       try {
         ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/abc123/)
         assert(ricerche403 >= 1)
+        svuotaCacheSpotify()
         // Bing vuoto: iTunes identifica il brano, DuckDuckGo trova il link Spotify
         // nella ricerca per identità e oEmbed lo verifica (titolo con artista dentro).
         globalThis.fetch = async u => {
@@ -173,12 +175,13 @@ await T('musica: play senza anteprima automatica', async () => {
           return fetchPrima(u)
         }
         ha(await di(12, '.spotify the weekend moth to a flame'), /✅ \*Spotify letto \(verifica pubblica\):\* Moth To A Flame \(with The Weeknd\) — Swedish House Mafia · ⏱️ 3:54[\s\S]*open\.spotify\.com\/track\/moth123/)
+        svuotaCacheSpotify()
         // Deezer identifica, Bing per identità trova il link, oEmbed senza author_name.
         globalThis.fetch = async u => {
           u = String(u); const dec = decodeURIComponent(u).toLowerCase()
           if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
           if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
-          if (u.includes('bing.com/search')) return dec.includes('"azzurro" "celentano"')
+          if (u.includes('bing.com/search')) return dec.includes('celentano azzurro spotify')
             ? new Response('<rss><channel><item><title>Azzurro Celentano Spotify</title><link>https://open.spotify.com/track/deezer123</link><description>Azzurro Celentano</description></item></channel></rss>')
             : new Response('<rss><channel></channel></rss>')
           if (u.includes('duckduckgo.com')) return new Response('<html></html>')
@@ -189,6 +192,7 @@ await T('musica: play senza anteprima automatica', async () => {
           return fetchPrima(u)
         }
         ha(await di(12, '.spotify deezer azzurro celentano'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/deezer123/)
+        svuotaCacheSpotify()
         // iTunes identifica, song.link con chiave env converte in Spotify, oEmbed verifica.
         process.env.ODESLI_API_KEY = 'chiave-prova'
         globalThis.fetch = async u => {
@@ -204,6 +208,7 @@ await T('musica: play senza anteprima automatica', async () => {
           return fetchPrima(u)
         }
         try { ha(await di(12, '.spotify celentano azzurro songlink'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/songlink123/) } finally { delete process.env.ODESLI_API_KEY }
+        svuotaCacheSpotify()
         // Deezer dà ISRC, MusicBrainz per ISRC dà il link Spotify nelle relazioni.
         globalThis.fetch = async u => {
           u = String(u)
@@ -218,6 +223,57 @@ await T('musica: play senza anteprima automatica', async () => {
           return fetchPrima(u)
         }
         ha(await di(12, '.spotify swedish house mafia moth to a flame'), /✅ \*Spotify letto \(verifica pubblica\):\* Moth To A Flame \(with The Weeknd\) — Swedish House Mafia · ⏱️ 3:54[\s\S]*open\.spotify\.com\/track\/isrc123/)
+        svuotaCacheSpotify()
+        // Realme: Bing vuoto, DuckDuckGo 202 e MusicBrainz 503, ma iTunes/Deezer
+        // danno identità e ISRC e la pagina pubblica song.link converte in Spotify.
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search')) return new Response('<rss><channel></channel></rss>')
+          if (u.includes('duckduckgo.com')) return new Response('', { status: 202 })
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [{ trackId: 12345, trackName: 'Moth To A Flame', artistName: 'Swedish House Mafia & The Weeknd', trackTimeMillis: 234000, trackViewUrl: 'https://music.apple.com/it/song/moth/12345' }] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [{ id: 1713175757, title: 'Moth To A Flame', artist: { name: 'Swedish House Mafia' }, duration: 234, link: 'https://www.deezer.com/track/1713175757', isrc: 'USUG12105524' }] })
+          if (u.includes('song.link/d/1713175757')) return new Response('<a href="https://open.spotify.com/track/realme123">Spotify</a>')
+          if (u.includes('musicbrainz.org')) return new Response('', { status: 503 })
+          if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Moth To A Flame (with The Weeknd)', author_name: 'Swedish House Mafia' })
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify the weekend moth to a flame'), /✅ \*Spotify letto \(verifica pubblica\):\* Moth To A Flame/)
+        svuotaCacheSpotify()
+        // Conversione via Wikidata ISRC -> Spotify track ID, motori e MusicBrainz giù.
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search') || u.includes('duckduckgo.com') || u.includes('mojeek.com') || u.includes('search.brave.com') || u.includes('ecosia.org') || u.includes('search.yahoo.com') || u.includes('startpage.com') || u.includes('marginalia.nu')) return new Response('', { status: 202 })
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [{ trackId: 999, trackName: 'Azzurro', artistName: 'Celentano', trackTimeMillis: 220000, trackViewUrl: 'https://music.apple.com/it/song/azzurro/999' }] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [{ id: 2, title: 'Azzurro', artist: { name: 'Celentano' }, duration: 220, link: 'https://www.deezer.com/track/2', isrc: 'ITAAA6800001' }] })
+          if (u.includes('song.link/')) return new Response('<html>nessun link</html>')
+          if (u.includes('query.wikidata.org')) return Response.json({ results: { bindings: [{ spotify: { value: 'wikidata123' } }] } })
+          if (u.includes('musicbrainz.org')) return new Response('', { status: 503 })
+          if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro', author_name: 'Celentano' })
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify azzurro celentano wikidata'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/wikidata123/)
+        svuotaCacheSpotify()
+        svuotaCacheSpotify()
+        // Wikidata dà ID artista Spotify, Kworb elenca i brani con link track.
+        globalThis.fetch = async u => {
+          u = String(u); const dec = decodeURIComponent(u)
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search') || u.includes('duckduckgo.com') || u.includes('mojeek.com') || u.includes('search.brave.com') || u.includes('ecosia.org') || u.includes('search.yahoo.com') || u.includes('startpage.com') || u.includes('marginalia.nu')) return new Response('', { status: 202 })
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [{ trackId: 12345, trackName: 'Moth To A Flame', artistName: 'Swedish House Mafia & The Weeknd', trackTimeMillis: 234000, trackViewUrl: 'https://music.apple.com/it/song/moth/12345' }] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [{ id: 1713175757, title: 'Moth To A Flame', artist: { name: 'Swedish House Mafia' }, duration: 234, link: 'https://www.deezer.com/track/1713175757', isrc: 'USUG12105524' }] })
+          if (u.includes('song.link/')) return new Response('<html>nessun link</html>')
+          if (u.includes('query.wikidata.org')) return dec.includes('P1902') ? Response.json({ results: { bindings: [{ spotify: { value: 'artist12345' } }] } }) : Response.json({ results: { bindings: [] } })
+          if (u.includes('kworb.net/spotify/artist/artist12345_songs.html')) return new Response('<a href="https://open.spotify.com/track/kworb123">Moth To A Flame (with The Weeknd)</a>')
+          if (u.includes('musicbrainz.org')) return new Response('', { status: 503 })
+          if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Moth To A Flame (with The Weeknd)', author_name: 'Swedish House Mafia' })
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify moth to a flame the weekend'), /✅ \*Spotify letto \(verifica pubblica\):\* Moth To A Flame[\s\S]*open\.spotify\.com\/track\/kworb123/)
         // Falso positivo: stesso titolo, artista diverso da quello chiesto.
         globalThis.fetch = async u => {
           u = String(u)
@@ -231,7 +287,8 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro', author_name: 'Altro Artista' })
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify celentano azzurro falso'), /❌ \*Spotify non letto:\* ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate: API Spotify HTTP 403; Bing[\s\S]*verifica Spotify oEmbed\/embed/)
+        ha(await di(12, '.spotify celentano azzurro falso'), /❌ \*Spotify non letto:\* ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate: API Spotify HTTP 403;[\s\S]*Bing 1 link[\s\S]*verifica Spotify oEmbed\/embed/)
+        svuotaCacheSpotify()
         // oEmbed giù: la pagina embed pubblica Spotify verifica comunque.
         globalThis.fetch = async u => {
           u = String(u)
@@ -243,6 +300,7 @@ await T('musica: play senza anteprima automatica', async () => {
           return fetchPrima(u)
         }
         ha(await di(12, '.spotify azzurro celentano embed'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/embed123/)
+        svuotaCacheSpotify()
         // Tutte le strade pubbliche vuote: errore con strade provate e prossima azione.
         const fetch403 = globalThis.fetch
         globalThis.fetch = async u => {
@@ -253,7 +311,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
           return fetch403(u)
         }
-        ha(await di(10, '.spotify azzurro celentano'), /❌ \*Spotify non letto:\* ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate: API Spotify HTTP 403; Bing[\s\S]*DuckDuckGo[\s\S]*iTunes[\s\S]*Deezer[\s\S]*MusicBrainz[\s\S]*Spotify Developer Dashboard[\s\S]*Premium[\s\S]*quota/)
+        const vuoto = await di(10, '.spotify azzurro celentano'); ha(vuoto, /❌ \*Spotify non letto:\* ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate: API Spotify HTTP 403;[\s\S]*iTunes[\s\S]*Deezer[\s\S]*Mojeek[\s\S]*Bing[\s\S]*DuckDuckGo[\s\S]*Spotify Developer Dashboard[\s\S]*Premium[\s\S]*quota/); assert(!/Bing 0 link; Bing 0 link/.test(vuoto), 'diagnostica strade ripetuta')
         // Token 403: la catena pubblica verifica lo stesso; senza strade resta distinto.
         bot.cfg.spotify = { clientId: 'prova2', clientSecret: 'prova2' }
         globalThis.fetch = async u => String(u).includes('accounts.spotify.com') ? new Response('', { status: 403 }) : fetch403(u)
