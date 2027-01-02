@@ -1,4 +1,4 @@
-BOT DI CESCO 7.21.1
+BOT DI CESCO 7.23.1
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -27,13 +27,23 @@ prossima. Con .statoia vedi quali vanno e quali sono finite.
 Se hai una sola chiave, il bot avvisa il proprietario prima che finiscano.
 
 IA con chiave gratuita: Groq, Google Gemini, Z.AI, OpenRouter (modelli :free),
-NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7 e Cloudflare.
-Come riserva senza chiave ci sono OVH e Kilo: a loro va solo la domanda, non i
-messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
+NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7, Cloudflare,
+GitHub Models (token con Models in lettura), SiliconFlow (solo modelli
+gratuiti) e Novita AI (solo modelli chat a $0 veri, altrimenti la chiave non
+si salva e non si spendono crediti).
+Come riserva senza chiave ci sono OVH, Kilo e Pollinations: a loro va solo la
+domanda, non i messaggi del gruppo. Pollinations e' l'ultima riserva e il bot
+aspetta 45 secondi tra una risposta e l'altra. Se sul computer c'e' Ollama,
+puo' usare anche quello.
 
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.23.1
+- Piu' IA gratuite in riserva: GitHub Models, SiliconFlow solo modelli
+  gratuiti, Novita solo modelli chat a $0 veri e Pollinations senza chiave
+  come ultima riserva con sola domanda. Guida .chiaveia e pannello aggiornati.
 
 NOVITA' 7.21.1
 - .play/.sp caricamento -> vocale: niente poster, niente

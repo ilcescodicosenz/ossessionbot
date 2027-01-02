@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.21.1** (branch `v3`).
+Versione attuale: **7.23.1** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -24,13 +24,17 @@ Scrivi al bot **in privato**: `.chiaveia`
 
 Ti guida lui, una IA alla volta. Le chiavi sono gratuite e facoltative: se ne metti più di una, quando una finisce il limite gratuito il bot passa da solo alla prossima. Con `.statoia` vedi quali vanno e quali sono finite. Se hai una sola chiave, il bot avvisa il proprietario prima che le risposte gratuite finiscano del tutto.
 
-IA con chiave gratuita che il bot sa usare: Groq, Google Gemini, Z.AI, OpenRouter (modelli `:free`), NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7 e Cloudflare Workers AI.
+IA con chiave gratuita che il bot sa usare: Groq, Google Gemini, Z.AI, OpenRouter (modelli `:free`), NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7, Cloudflare Workers AI, GitHub Models (token con permesso Models in lettura, quota gratuita piccola), SiliconFlow (solo modelli segnati gratuiti, mai i `Pro/` a pagamento) e Novita AI (solo se nel catalogo vivo c'è un modello chat con prezzo di ingresso e uscita esattamente $0; se non c'è, la chiave non viene salvata e non si spendono crediti).
 
-In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo la domanda, non i messaggi del gruppo e non i ricordi sulle persone. Se sul computer c'è Ollama con un modello, il bot può usare anche quello, gratis e senza chiavi.
+In più, come rete di sicurezza, ci sono OVH, Kilo e Pollinations Classic senza chiave: a loro va solo la domanda, non i messaggi del gruppo e non i ricordi sulle persone. Pollinations è l'ultima riserva perché gratis dà pochissime risposte per rete: il bot aspetta 45 secondi tra una e l'altra. Se sul computer c'è Ollama con un modello, il bot può usare anche quello, gratis e senza chiavi.
 
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.23.1
+
+- **Più IA gratuite in riserva:** aggiunti GitHub Models, SiliconFlow (solo modelli gratuiti) e Novita AI (solo modelli chat a $0 veri nel catalogo, altrimenti chiave non salvata) alla guida `.chiaveia` e al pannello con campi mascherati; Pollinations Classic senza chiave come ultima riserva, sola domanda e pausa di 45 secondi tra le risposte. Rotazione, fallback, pausa sui limiti e avviso prima dell'esaurimento restano quelli di sempre. Integra la 7.23.0 di Cesco senza sovrascriverla.
 
 ## Novità 7.21.1
 
