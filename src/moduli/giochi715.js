@@ -151,6 +151,8 @@ export function pianoStudio715(argomento) {
 export default bot => {
   const P = () => bot.cfg.prefisso, d = '💎'
   const partite715 = bot.partite715 ??= new Map()
+  /* vale solo la partita che il bot sta davvero tenendo aperta: se qualcuno l'ha chiusa da un'altra parte, qui si butta */
+  const viva715 = chat => { const g = partite715.get(chat); if (g && bot.partite && bot.partite.get(chat) !== g) { clearTimeout(g.timer); partite715.delete(chat); return undefined } return g }
   const visti = new WeakSet()
   const idDi = x => bot.id?.(x) || x
   const oggi = () => bot.oraLocale().giorno
@@ -215,7 +217,7 @@ export default bot => {
     g.timer.unref?.()
   }
   const apri715 = (m, secondi, scadenza, nome) => {
-    if (bot.partite?.has?.(m.chat) || partite715.has(m.chat)) stop(`🎮 C’è già una partita in corso. Finitela o scrivete *${P()}fine*`)
+    if (bot.partite?.has?.(m.chat) || viva715(m.chat)) stop(`🎮 C’è già una partita in corso. Finitela o scrivete *${P()}fine*`)
     let g
     if (typeof bot.gara === 'function') g = bot.gara(m, secondi, scadenza)
     else {
@@ -236,7 +238,7 @@ export default bot => {
   const unaVolta = m => { if (!m || typeof m !== 'object') return true; if (visti.has(m)) return false; visti.add(m); return true }
   bot.ogniMessaggio?.(async m => {
     if (!m.gruppo || !m.testo || m.testo.startsWith(P())) return
-    const g = partite715.get(m.chat)
+    const g = viva715(m.chat)
     if (!g?.testo715) return
     if (await g.testo715(m, pulisci(m.testo)) === true) return false
   })
@@ -247,7 +249,7 @@ export default bot => {
   const statoFlood = (g, m) => `🎨 *FLOOD DI COLORI* di ${tag(g.giocatore)}\n\n${disegna(g.griglia)}\n\nZona dall'angolo: *${collegate715(g.griglia)}/36* · mosse *${g.mosse}/${MOSSE715}*\nScrivi un colore: ${legenda}\nStato: *${P()}floodcolori stato* · resa: *resa*`
 
   bot.cmd(['floodcolori', 'flood'], { cat: 'giochi', gruppo: 1, pausa: 3, desc: 'Allarga la zona dall’angolo cambiando colore, in poche mosse', uso: 'stato · resa · colore' }, async m => {
-    const inCorso = partite715.get(m.chat)
+    const inCorso = viva715(m.chat)
     const a = pulisci(m.resto)
     if (inCorso?.nome === 'floodcolori') {
       if (a === 'stato' || !a) return m.scrivi(statoFlood(inCorso, m), { menziona: [inCorso.giocatore] })

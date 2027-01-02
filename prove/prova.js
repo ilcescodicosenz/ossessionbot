@@ -2714,7 +2714,9 @@ await T('novità 7.15: affidabilità, raid, proprietà, collezione, mercato, flo
   ha(await di(12, '.riassumidocumento Il gruppo gioca insieme e vince insieme. Domani il gruppo si ritrova per giocare ancora.'), /RIASSUNTO|gruppo/i)
   ha(await di(12, '.studioguidato storia romana'), /STUDIO|piano|domande/i)
   bot.attesaTombola715 = 0.01; bot.pausaTombola715 = 1
-  ha(await di(12, '.tombolabot'), /TOMBOLA|bot|cartella/i)
+  /* una partita chiusa da un'altra parte non blocca la prossima */
+  await di(12, '.floodcolori'); assert(bot.partite.has(G)); bot.partite.delete(G); bot.cd.clear()
+  ha(await di(12, '.tombolabot'), /TOMBOLA/i)
   await finche(() => !bot.partite.has(G), 5000)
   bot.partite.clear()
 })
