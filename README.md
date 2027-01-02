@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.20.2** (branch `v3`).
+Versione attuale: **7.21.1** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -31,6 +31,14 @@ In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.21.1
+
+- **`.play`/`.sp` caricamento → vocale, meglio dei competitor:** niente poster e niente scelta obbligatoria. Reazione immediata, un solo messaggio “Caricamento in corso” entro circa un secondo che si modifica nelle fasi reali (cerco, trovato/Spotify letto, scarico, preparo il vocale, pronto/errore), presenza “sta registrando”, barra senza percentuali inventate e link Spotify con anteprima. YouTube e SoundCloud partono in parallelo con varianti pulite della ricerca, poi API/official audio/archivio; vince la prima fonte con audio intero verificato, anteprime scartate. Cache audio 6 ore, coda per chat con posizione, richieste uguali non scaricate due volte, vocale Opus con forma d’onda/nome/durata e riprova in formato normale se WhatsApp rifiuta. Alla fine testo canzone e menu musica con pulsanti se il telefono li mostra, altrimenti comandi scritti. `.sp` resta rigoroso: Spotify letto/non letto nello stesso messaggio, niente YouTube al posto di Spotify. Integra la 7.21.0 di Cesco senza sovrascriverla.
+
+## Novità 7.21.0
+
+- Il bot segue il discorso, capisce `sts` e abbreviazioni, mostra chi scrive in privato con `.posta` e `.rispondi`, con `.gergo` per elenco/correzioni.
 
 ## Novità 7.20.2
 

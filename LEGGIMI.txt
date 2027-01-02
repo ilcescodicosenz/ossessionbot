@@ -1,4 +1,4 @@
-BOT DI CESCO 7.20.2
+BOT DI CESCO 7.21.1
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,21 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.21.1
+- .play/.sp caricamento -> vocale: niente poster, niente
+  scelta obbligatoria. Reazione subito, un solo messaggio
+  che si modifica nelle fasi reali, sta registrando, barra
+  senza percentuali inventate. YouTube e SoundCloud in
+  parallelo, poi riserve; vince audio intero verificato,
+  anteprime scartate. Cache audio, coda per chat, doppioni
+  evitati, vocale Opus con forma d'onda e riprova formato.
+  Alla fine testo/menu musica. .sp resta rigoroso Spotify.
+  Integra la 7.21.0 di Cesco senza sovrascriverla.
+
+NOVITA' 7.21.0
+- Il bot segue il discorso, capisce sts e abbreviazioni,
+  mostra chi scrive in privato: .posta, .rispondi, .gergo.
 
 NOVITA' 7.20.2
 - .spotify e .play piu' belli: schede pulite stile Bot di

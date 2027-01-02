@@ -68,48 +68,10 @@ const creaCard = ({ titolo, artista, durata, url, spotifyUrl, fonte }) => {
     linkAudio ? `▶️ *${nomeFonte}*\n${linkAudio}` : ''
   ].filter(Boolean).join('\n')
 }
-const schedaSpotifyLetto = (info, stato = '🎧 Cerco l’audio intero fuori da Spotify…') => [
-  '🟢 ◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 ◈',
-  `✅ *Spotify letto${info.lettura === 'pubblica' ? ' · verifica pubblica' : ''}*`,
-  '',
-  `🎵 *${taglia(info.titolo || 'Brano Spotify', 75)}*`,
-  `👤 ${taglia(info.artista || 'Artista non fornito da Spotify', 55)}`,
-  `⏱️ ${info.durata || '—'}`,
-  lineaMusica,
-  `🔗 *Apri su Spotify*\n${info.spotifyUrl}`,
-  stato
-].filter(Boolean).join('\n')
-const schedaPlay = (info, query) => info ? [
-  '◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈',
-  '✅ *Brano trovato*',
-  '',
-  `🎵 *${taglia(info.titolo || query, 75)}*`,
-  `👤 ${taglia(info.artista || 'Artista', 55)}`,
-  `⏱️ ${info.durata || '—'}  •  🎧 Audio intero in arrivo`,
-  lineaMusica,
-  `🟢 *Spotify*\n${info.spotifyUrl}`,
-  '▶️ *YouTube / SoundCloud*\nCerco la fonte con l’audio completo…'
-].join('\n') : [
-  '◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈',
-  '🔎 *Cerco il brano*',
-  '',
-  `🎵 *${taglia(query, 75)}*`,
-  '⚪ Spotify non lo ha riconosciuto: provo YouTube e SoundCloud.',
-  lineaMusica,
-  '🎧 Audio intero in arrivo…'
-].join('\n')
-const schedaSpotifyNonLetto = ({ motivo, ricerca, strade = '', aiuto = '', prefisso = '.' }) => [
-  '🔴 ◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 ◈',
-  '❌ *Spotify non letto*',
-  '',
-  `▸ ${motivo}${ricerca ? ` per *${taglia(ricerca, 80)}*` : ''}.`,
-  strade,
-  aiuto,
-  lineaMusica,
-  `🎧 Per cercare ovunque usa *${prefisso}play ${taglia(ricerca || 'artista titolo', 80)}*`,
-  '▸ Con .spotify non uso YouTube al posto di Spotify.'
-].filter(Boolean).join('\n')
-
+const barraMusica = fase => ({ cerca: '▰▱▱▱▱▱▱▱', letto: '▰▰▰▱▱▱▱▱', scarica: '▰▰▰▰▰▱▱▱', vocale: '▰▰▰▰▰▰▰▱', pronto: '▰▰▰▰▰▰▰▰' })[fase] || '▰▱▱▱▱▱▱▱'
+const pulisciQueryAudio = q => String(q || '').replace(/\((?:with|feat\.?|featuring)[^)]*\)/gi, '').replace(/\s+/g, ' ').trim()
+const nomeFileMusica = (artista, titolo) => `${taglia(`${artista || 'Artista'} - ${titolo || 'Brano'}`, 90).replace(/[\\/:*?"<>|]/g, '')}.ogg`
+const formaOnda = audio => { const out = new Uint8Array(64); if (!audio?.length) return out; for (let i = 0; i < 64; i++) { let v = 0; const a = Math.floor(i * audio.length / 64), b = Math.max(a + 1, Math.floor((i + 1) * audio.length / 64)); for (let j = a; j < Math.min(b, a + 512); j += 17) v = Math.max(v, Math.abs(audio[j] - 128)); out[i] = Math.max(8, Math.min(100, Math.round(v / 1.28))) } return out }
 let spotifyToken = ''
 let spotifyTokenScade = 0
 let spotifyCredenzialiUsate = ''
@@ -940,189 +902,176 @@ export default bot => {
     return { ok: true, attesa, trovata: 0 }
   }
 
+  const cacheAudio = new Map(), codeMusica = new Map(), richiesteMusica = new Map()
+  const chiaveAudio = (query, info) => pulisci(info?.spotifyUrl || info?.searchQuery || query)
+  const salvaCacheAudio = (chiave, res) => {
+    if (!chiave || !res?.audio?.length || res.audio.length > LIMITE_AUDIO) return
+    cacheAudio.set(chiave, { res, t: Date.now() })
+    let totale = [...cacheAudio.values()].reduce((n, x) => n + x.res.audio.length, 0)
+    while (cacheAudio.size > 20 || totale > 80 * 1024 * 1024) { const k = cacheAudio.keys().next().value, v = cacheAudio.get(k); totale -= v?.res.audio.length || 0; cacheAudio.delete(k) }
+  }
+  const leggiCacheAudio = chiave => { const v = cacheAudio.get(chiave); if (!v || Date.now() - v.t > 6 * 36e5) { cacheAudio.delete(chiave); return null } return v.res }
+
   const inviaRisultato = async (m, res, spotifyInfo = null) => {
-    const audio = res.pronto ? res.audio : await aOpus(res.audio, bot.log)
+    const convertito = await aOpus(res.audio, bot.log)
+    const opus = convertito && convertito !== res.audio
+    const audio = opus ? convertito : res.audio
     if (!audio) return false
-    const grezzo = !res.pronto && audio === res.audio && mp3Valido(audio)
-
-    await m.scrivi({
-      audio,
-      mimetype: grezzo ? 'audio/mpeg' : res.mimetype || 'audio/ogg; codecs=opus',
-      ptt: grezzo ? false : res.ptt ?? true
-    })
-    return true
-  }
-
-  /* la scheda di prima, con copertina e link: serve quando l'audio non si trova */
-  const scheda = bot.comandi.get('play')?.fai
-
-  // COMANDO .play unico: titolo oppure link Spotify. Spotify riconosce il brano,
-  // l'audio intero arriva dalla prima fonte che lo restituisce davvero.
-  const tentativiAudio = (query, fallbackUrl, segnaErrore, spotifyInfo) => {
-    const archivio = {
-      nome: 'Archivio libero',
-      run: async () => {
-        const b = await cercaCompleta(query)
-        if (!b) return null
-        return {
-          audio: b.audio,
-          pronto: false,
-          mimetype: 'audio/ogg; codecs=opus',
-          ptt: true,
-          meta: {
-            titolo: b.titolo,
-            artista: b.artista,
-            durata: b.durataSec ? formattaDurata(b.durataSec) : '—',
-            durataSec: b.durataSec || 0,
-            url: fallbackUrl,
-            copertina: '',
-            fonte: 'Archive.org'
-          }
-        }
-      }
-    }
-    const youtube = {
-      nome: 'YouTube',
-      run: () => scaricaConYtDlp(query, 'ytsearch1', spotifyInfo ? 'Spotify → YouTube' : 'YouTube', segnaErrore)
-    }
-    const soundcloud = {
-      nome: 'SoundCloud',
-      run: () => scaricaConYtDlp(query, 'scsearch1', spotifyInfo ? 'Spotify → SoundCloud' : 'SoundCloud', segnaErrore)
-    }
-    const api = {
-      nome: 'API esterne',
-      run: async () => {
-        const trovato = await scaricaDaApiEsterne(query)
-        if (!trovato?.audio) return null
-        return {
-          audio: trovato.audio,
-          pronto: false,
-          mimetype: 'audio/ogg; codecs=opus',
-          ptt: true,
-          meta: {
-            titolo: trovato.titolo || query,
-            artista: trovato.artista || 'Audio HQ',
-            durata: trovato.durataSec ? formattaDurata(trovato.durataSec) : '—',
-            durataSec: trovato.durataSec || 0,
-            url: trovato.url || fallbackUrl,
-            copertina: '',
-            fonte: spotifyInfo ? 'Spotify → Cloud API' : 'Cloud API'
-          }
-        }
-      }
-    }
-    // Con Spotify sappiamo già artista e titolo giusti: prima YouTube/SoundCloud.
-    // Senza Spotify resta l'ordine di prima, con l'archivio libero davanti.
-    return spotifyInfo ? [youtube, soundcloud, archivio, api] : [archivio, youtube, soundcloud, api]
-  }
-
-  const inviaSchedaMusica = async (m, testo, copertina = '') => {
+    const titolo = spotifyInfo?.titolo || res.meta?.titolo || 'Brano', artista = spotifyInfo?.artista || res.meta?.artista || 'Artista'
+    const secondi = Math.round(Number(spotifyInfo?.durataSec || res.meta?.durataSec) || 0)
+    const base = { audio, fileName: nomeFileMusica(artista, titolo), seconds: secondi || undefined }
     try {
-      const u = new URL(copertina)
-      if (u.protocol !== 'https:' || !/(^|\.)scdn\.co$|(^|\.)spotifycdn\.com$|(^|\.)mzstatic\.com$|(^|\.)ytimg\.com$/.test(u.hostname)) throw new Error('copertina non valida')
-      const r = await fetch(u, { signal: AbortSignal.timeout(6000) })
-      const tipo = r.headers.get('content-type') || ''
-      const buf = r.ok && tipo.startsWith('image/') ? Buffer.from(await r.arrayBuffer()) : null
-      if (buf?.length > 1000 && buf.length < 3 * 1024 * 1024) return m.rispondi({ image: buf, caption: testo, riserva: testo, svelta: 15000 })
-    } catch {}
-    return m.rispondi(testo)
+      await m.scrivi(opus ? { ...base, mimetype: 'audio/ogg; codecs=opus', ptt: true, waveform: formaOnda(audio) } : { ...base, mimetype: res.mimetype || (mp3Valido(audio) ? 'audio/mpeg' : 'audio/mp4'), ptt: false })
+      return true
+    } catch (e) {
+      bot.log('musica', 'invio vocale fallito, riprovo formato: ' + (e?.message || e))
+      try { await m.scrivi({ ...base, audio: res.audio, mimetype: res.mimetype || (mp3Valido(res.audio) ? 'audio/mpeg' : 'audio/mp4'), ptt: false }); return true } catch { return false }
+    }
   }
 
-  const handlerMusica = async (m, { richiediSpotify = false, comandoSpotify = false } = {}) => {
+  const schedaVecchia = bot.comandi.get('play')?.fai
+  const tentativiAudio = (query, fallbackUrl, segnaErrore, spotifyInfo) => {
+    const pulita = pulisciQueryAudio(query), varianti = [...new Set([pulita, query, `${pulita} official audio`].filter(Boolean))]
+    const yt = (q, nome = 'YouTube') => ({ nome, run: () => scaricaConYtDlp(q, 'ytsearch3', spotifyInfo ? `Spotify → ${nome}` : nome, segnaErrore, 75000) })
+    const sc = q => ({ nome: 'SoundCloud', run: () => scaricaConYtDlp(q, 'scsearch3', spotifyInfo ? 'Spotify → SoundCloud' : 'SoundCloud', segnaErrore, 75000) })
+    const archivio = { nome: 'Archivio libero', run: async () => { const b = await cercaCompleta(pulita); return b ? { audio: b.audio, mimetype: 'audio/mpeg', meta: { titolo: b.titolo, artista: b.artista, durata: b.durataSec ? formattaDurata(b.durataSec) : '—', durataSec: b.durataSec || 0, url: fallbackUrl, fonte: 'Archive.org' } } : null } }
+    const api = { nome: 'API esterne', run: async () => { const trovato = await scaricaDaApiEsterne(pulita); return trovato?.audio ? { audio: trovato.audio, mimetype: 'audio/mpeg', meta: { titolo: trovato.titolo || pulita, artista: trovato.artista || 'Audio HQ', durata: trovato.durataSec ? formattaDurata(trovato.durataSec) : '—', durataSec: trovato.durataSec || 0, url: trovato.url || fallbackUrl, fonte: spotifyInfo ? 'Spotify → Cloud API' : 'Cloud API' } } : null } }
+    // Prime due fonti in parallelo: vince la prima con audio intero verificato.
+    // Poi varianti e riserve in sequenza, senza scaricare mezzo internet.
+    return [
+      [yt(varianti[0]), sc(varianti[0])],
+      [api],
+      [yt(varianti[2] || varianti[0], 'YouTube official audio')],
+      [archivio]
+    ]
+  }
+
+  const creaFlussoMusica = async (m, { comandoSpotify, ricerca, posizione = 1 }) => {
+    const inizio = Date.now(); let key = null, ultimoTesto = '', ultimoEdit = 0, pendente = null, timer = null
+    const intestazione = comandoSpotify ? '🟢 *Spotify · caricamento in corso…*' : '🎧 *Caricamento in corso…*'
+    const testoFase = (fase, dettaglio, info = null, extra = '') => [
+      fase === 'pronto' ? (comandoSpotify ? '✅ *Spotify letto* · vocale pronto' : '✅ *Pronto, ascolta qui sopra*') : fase === 'errore' ? '🔴 *Spotify non letto*' : fase === 'erroreAudio' ? '❌ *Audio non arrivato*' : intestazione,
+      '',
+      info ? `🎵 *${taglia(info.titolo || ricerca, 75)}*` : `🎵 *${taglia(ricerca, 75)}*`,
+      info ? `👤 ${taglia(info.artista || 'Artista', 55)}${info.durata && info.durata !== '—' ? ` · ⏱️ ${info.durata}` : ''}` : posizione > 1 ? `⏳ Sei in coda: posizione *${posizione}*` : '🔎 Sto agganciando il pezzo giusto',
+      fase === 'pronto' || fase.startsWith('errore') ? '' : `${barraMusica(fase)}  ${dettaglio}`,
+      info?.spotifyUrl ? `🔗 ${info.spotifyUrl}` : '',
+      extra
+    ].filter(Boolean).join('\n')
+    const mandaEdit = async testo => { if (!key || testo === ultimoTesto) return; ultimoTesto = testo; ultimoEdit = Date.now(); await m.modifica(key, testo) }
+    const aggiorna = async (fase, dettaglio, info, extra, forza = false) => {
+      const testo = testoFase(fase, dettaglio, info, extra)
+      if (forza || Date.now() - ultimoEdit >= (bot.attesaEditMusica ?? 900)) { clearTimeout(timer); pendente = null; return mandaEdit(testo) }
+      pendente = testo; clearTimeout(timer); timer = setTimeout(() => { const t = pendente; pendente = null; if (t) mandaEdit(t).catch(() => {}) }, Math.max(50, (bot.attesaEditMusica ?? 900) - (Date.now() - ultimoEdit))); timer.unref?.()
+    }
+    await m.reagisci(comandoSpotify ? '🟢' : '🎧')
+    m.presenza?.('composing')
+    const primo = testoFase('cerca', comandoSpotify ? 'leggo Spotify' : 'cerco il pezzo')
+    const inviato = await m.rispondi(primo).catch(() => null); key = inviato?.key || null; ultimoTesto = primo; ultimoEdit = Date.now()
+    return {
+      aggiorna,
+      async pronto(info, query) {
+        clearTimeout(timer); m.presenza?.('paused')
+        const secondi = Math.max(1, Math.round((Date.now() - inizio) / 1000))
+        const testo = `📜 Testo: *${bot.cfg.prefisso}testo ${taglia(query, 60)}*\n🎧 Altro pezzo: *${bot.cfg.prefisso}play artista titolo*`
+        await aggiorna('pronto', '', info, `⚡ Pronto in ${secondi}s · audio intero\n${testo}`, true)
+        const faTesto = `testo ${pulisci(query).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()}`.slice(0, 40)
+        if (bot.tasti && /^oss:[a-z0-9 ]{2,40}$/.test('oss:' + faTesto)) await bot.tasti(m.chat, 'Che facciamo ora?', [{ t: '📜 Testo', fa: faTesto }, { t: '🎧 Menu musica', fa: 'menumusica' }], m).catch(() => false)
+      },
+      async errore(info, extra, tipo = 'errore') { clearTimeout(timer); m.presenza?.('paused'); await aggiorna(tipo, '', info, extra, true) },
+      registra() { m.presenza?.('recording') }
+    }
+  }
+
+  const handlerMusicaInterno = async (m, { richiediSpotify = false, comandoSpotify = false, posizione = 1 } = {}) => {
     const motivoSpotify = () => {
       const e = ultimoErroreSpotify || {}
       if (e.codice === 'nessun-risultato') return 'nessun brano trovato su Spotify'
-      if (e.codice === 'chiavi-mancanti' || e.codice === 'token-vuoto') return 'accesso Spotify non configurato (token)'
-      if (e.fase === 'token' && [401, 403].includes(e.status)) return `token Spotify rifiutato, HTTP ${e.status}: credenziali o app Spotify non autorizzate`
-      if (e.fase === 'search' && e.status === 401) return 'ricerca Spotify rifiutata, HTTP 401: token non accettato'
-      if (e.fase === 'search' && e.status === 403) return 'ricerca Spotify rifiutata, HTTP 403: app Spotify non autorizzata alla ricerca'
-      if (e.status === 429) return `${e.fase === 'token' ? 'token' : 'ricerca'} Spotify in limite, HTTP 429: troppe richieste`
+      if (e.codice === 'chiavi-mancanti' || e.codice === 'token-vuoto') return 'accesso Spotify non configurato'
+      if (e.fase === 'token' && [401, 403].includes(e.status)) return `token Spotify rifiutato, HTTP ${e.status}`
+      if (e.fase === 'search' && [401, 403].includes(e.status)) return `ricerca Spotify rifiutata, HTTP ${e.status}`
+      if (e.status === 429) return `Spotify in limite, HTTP 429`
       if (e.fase === 'oembed') return `link Spotify non verificato da oEmbed${e.status ? `, HTTP ${e.status}` : ''}`
-      if (e.status) return `${e.fase === 'token' ? 'token' : 'ricerca'} Spotify ha risposto HTTP ${e.status}`
+      if (e.status) return `${e.fase === 'token' ? 'token Spotify' : 'Spotify'} ha risposto HTTP ${e.status}`
       return 'Spotify non raggiungibile adesso'
     }
-    const stradeSpotify = () => {
-      const e = ultimoErroreSpotify || {}
-      return Array.isArray(e.strade) && e.strade.length ? `🧭 *Strade provate:* API Spotify${e.status ? ` HTTP ${e.status}` : ''}; ${taglia(e.strade.join('; '), 420)}.` : ''
-    }
-    const aiutoSpotify = () => {
-      const e = ultimoErroreSpotify || {}
-      if (!((e.fase === 'token' || e.fase === 'search') && [401, 403, 429].includes(e.status)) && e.codice !== 'chiavi-mancanti') return ''
-      return m.owner
-        ? '🛠️ *Prossima azione proprietario:* controlla app in Spotify Developer Dashboard, account Premium del proprietario app, quota/modalità sviluppo e chiavi Spotify nel pannello Musica.'
-        : '🛠️ Il proprietario deve controllare app Spotify Developer, Premium/quota e chiavi Spotify nel pannello.'
-    }
-    const nonLettoSpotify = ricerca => schedaSpotifyNonLetto({ motivo: motivoSpotify(), ricerca, strade: stradeSpotify(), aiuto: aiutoSpotify(), prefisso: bot.cfg.prefisso })
     const testo = taglia(m.resto?.trim() || '', 180)
-    if (!testo) stop(comandoSpotify ? `🟢 ◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 ◈\n\n🎵 Scrivi artista e titolo, oppure incolla un link Spotify.\n\n*${bot.cfg.prefisso}spotify The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}spotify https://open.spotify.com/track/...*\n\n✅ Ti dico subito se Spotify lo legge o no.` : `◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈\n\n🎵 Scrivi artista e titolo, oppure incolla un link Spotify.\n\n*${bot.cfg.prefisso}play The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}play https://open.spotify.com/track/...*\n\n🎧 Cerco l’audio intero, niente anteprime.`)
-
+    if (!testo) stop(comandoSpotify ? `🟢 *SPOTIFY · BOT DI CESCO*\n\nScrivi artista e titolo, oppure incolla un link Spotify.\n\n*${bot.cfg.prefisso}sp The Weeknd Moth To A Flame*` : `🎧 *PLAY · BOT DI CESCO*\n\nScrivi artista e titolo, oppure incolla un link Spotify.\n\n*${bot.cfg.prefisso}play The Weeknd Moth To A Flame*\n\nAudio intero, niente anteprime.`)
+    const flusso = await creaFlussoMusica(m, { comandoSpotify, ricerca: testo, posizione })
     const matchSpotify = testo.match(SPOTIFY_URL_RE)
-    let spotifyInfo = null
-    let query = taglia(testo, 120)
-
-    if (matchSpotify) {
-      const linkIniziale = matchSpotify[0]
-      spotifyInfo = await risolviSpotify(linkIniziale)
-      if (!spotifyInfo) {
-        if (richiediSpotify) stop(nonLettoSpotify(linkIniziale))
-        return m.rispondi([
-          '◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈',
-          '⚠️ *Link Spotify non letto bene*',
-          '',
-          `🟢 *Spotify*\n${linkIniziale}`,
-          lineaMusica,
-          '🎧 Prova con artista e titolo: cerco l’audio intero ovunque.'
-        ].join('\n'))
+    let spotifyInfo = null, query = taglia(testo, 120)
+    try {
+      if (matchSpotify) {
+        const linkIniziale = matchSpotify[0]
+        spotifyInfo = await risolviSpotify(linkIniziale)
+        if (!spotifyInfo) {
+          if (richiediSpotify) return flusso.errore(null, `▸ ${motivoSpotify()}.\n🎧 Per cercare ovunque usa *${bot.cfg.prefisso}play artista titolo*\n▸ Con .sp non uso YouTube al posto di Spotify.`)
+          return flusso.errore(null, `🟢 ${linkIniziale}\n🎧 Prova con artista e titolo: cerco l’audio intero ovunque.`)
+        }
+        const arricchito = await cercaSuSpotify(spotifyInfo.titolo)
+        if (arricchito && somiglianza(spotifyInfo.titolo, arricchito.searchQuery)) spotifyInfo = { ...arricchito, spotifyUrl: spotifyInfo.spotifyUrl, copertina: arricchito.copertina || spotifyInfo.copertina || '' }
+        query = taglia(spotifyInfo.searchQuery || spotifyInfo.titolo, 120)
+      } else {
+        const trovato = await cercaSuSpotify(testo, { pubblicoForte: richiediSpotify })
+        if (trovato && (richiediSpotify || somiglianza(testo, trovato.searchQuery))) spotifyInfo = trovato
+        if (!spotifyInfo && richiediSpotify) {
+          const e = ultimoErroreSpotify || {}, strade = Array.isArray(e.strade) && e.strade.length && m.owner ? `\n🧭 *Strade provate:* API Spotify${e.status ? ` HTTP ${e.status}` : ''}; ${taglia(e.strade.join('; '), 700)}` : '', aiuto = m.owner && [401, 403, 429].includes(e.status) ? '\n🛠️ Controlla app in Spotify Developer Dashboard, account Premium del proprietario app, quota/modalità sviluppo e chiavi nel pannello Musica.' : ''
+          return flusso.errore(null, `▸ ${motivoSpotify()} per *${taglia(testo, 80)}*.${strade}${aiuto}\n🎧 Per cercare ovunque usa *${bot.cfg.prefisso}play ${taglia(testo, 80)}*\n▸ Con .sp non uso YouTube al posto di Spotify.`)
+        }
+        if (spotifyInfo) query = taglia(spotifyInfo.searchQuery || spotifyInfo.titolo, 120)
       }
-      // Dal link spesso arriva solo il titolo: Spotify cerca anche artista e durata.
-      const arricchito = await cercaSuSpotify(spotifyInfo.titolo)
-      if (arricchito && somiglianza(spotifyInfo.titolo, arricchito.searchQuery)) {
-        spotifyInfo = { ...arricchito, spotifyUrl: spotifyInfo.spotifyUrl, copertina: arricchito.copertina || spotifyInfo.copertina || '' }
-      }
-      query = taglia(spotifyInfo.searchQuery || spotifyInfo.titolo, 120)
-      await inviaSchedaMusica(m, comandoSpotify ? schedaSpotifyLetto(spotifyInfo) : schedaPlay(spotifyInfo, query), spotifyInfo.copertina)
-    } else {
-      const trovato = await cercaSuSpotify(testo, { pubblicoForte: richiediSpotify })
-      // Per .play Spotify arricchisce, ma non deve sostituire il brano con un altro.
-      if (trovato && (richiediSpotify || somiglianza(testo, trovato.searchQuery))) spotifyInfo = trovato
-      if (!spotifyInfo && richiediSpotify) {
-        stop(nonLettoSpotify(testo))
-      }
-      if (spotifyInfo) query = taglia(spotifyInfo.searchQuery || spotifyInfo.titolo, 120)
-    }
 
-    const fallbackUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
-    if (!matchSpotify) {
-      await inviaSchedaMusica(m, comandoSpotify ? schedaSpotifyLetto(spotifyInfo) : schedaPlay(spotifyInfo, query), spotifyInfo?.copertina)
-    }
-
-    const errori = []
-    let anteprimeScartate = 0
-    const segnaErrore = err => { errori.push(err) }
-    for (const t of tentativiAudio(query, fallbackUrl, segnaErrore, spotifyInfo)) {
-      const res = await t.run()
-      if (!res) continue
-      const controllo = await audioIntero(res, spotifyInfo)
-      if (!controllo.ok) {
-        anteprimeScartate++
-        errori.push(`${t.nome}: audio troppo corto (${controllo.trovata ? formattaDurata(controllo.trovata) : 'anteprima'}${controllo.attesa ? ` invece di ${formattaDurata(controllo.attesa)}` : ''}), scartato`)
-        continue
+      const infoMostra = spotifyInfo || { titolo: query, artista: 'Pezzo agganciato', durata: '—' }
+      await flusso.aggiorna('letto', comandoSpotify ? 'Spotify letto, preparo il vocale' : 'trovato, scarico l’audio', infoMostra, '', true)
+      // Prefetch leggero mentre scarica: copertina/testo non devono rallentare il vocale.
+      if (spotifyInfo?.copertina) fetch(spotifyInfo.copertina, { signal: AbortSignal.timeout(4000) }).catch(() => {})
+      const fallbackUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+      const chiave = chiaveAudio(query, spotifyInfo), inCache = leggiCacheAudio(chiave)
+      if (inCache) {
+        flusso.registra(); await flusso.aggiorna('vocale', 'dalla cache, preparo il vocale', infoMostra, '', true)
+        if (await inviaRisultato(m, inCache, spotifyInfo)) return flusso.pronto(infoMostra, query)
       }
-      const ok = await inviaRisultato(m, res, spotifyInfo)
-      if (ok) return
-      errori.push(`${t.nome}: Conversione audio fallita`)
+      const errori = []; let anteprimeScartate = 0
+      const segnaErrore = err => errori.push(err)
+      for (const gruppo of tentativiAudio(query, fallbackUrl, segnaErrore, spotifyInfo)) {
+        await flusso.aggiorna('scarica', gruppo.length > 1 ? 'YouTube e SoundCloud in parallelo' : `provo ${gruppo[0].nome}`, infoMostra)
+        const esiti = await Promise.all(gruppo.map(async t => {
+          try {
+            const res = await t.run(); if (!res) return null
+            const controllo = await audioIntero(res, spotifyInfo)
+            if (!controllo.ok) { anteprimeScartate++; errori.push(`${t.nome}: troppo corto, scartato`); return null }
+            return { t, res }
+          } catch (e) { errori.push(`${t.nome}: ${e?.message || e}`); return null }
+        }))
+        const vinto = esiti.find(Boolean)
+        if (!vinto) continue
+        flusso.registra(); await flusso.aggiorna('vocale', 'preparo il vocale', infoMostra, '', true)
+        if (await inviaRisultato(m, vinto.res, spotifyInfo)) { salvaCacheAudio(chiave, vinto.res); return flusso.pronto(infoMostra, query) }
+        errori.push(`${vinto.t.nome}: invio audio fallito`)
+      }
+      if (errori.length) bot.log('musica', `play: ${errori.join(' | ')}`)
+      if (!spotifyInfo && schedaVecchia) { try { await schedaVecchia(m); return flusso.errore(infoMostra, '▸ Ti ho lasciato la scheda con i link qui sopra.', 'erroreAudio') } catch (e) { bot.log('musica', 'scheda: ' + (e?.message || e)) } }
+      return flusso.errore(infoMostra, `${anteprimeScartate ? 'Ho scartato le anteprime troppo corte: niente mezze canzoni.' : 'Nessuna fonte mi ha dato la canzone intera adesso.'}\n▶️ *Cerca su YouTube*\n${fallbackUrl}`, 'erroreAudio')
+    } catch (e) {
+      bot.log('musica', 'flusso play/sp: ' + (e?.message || e))
+      await flusso.errore(spotifyInfo, 'Qualcosa si è inceppato mentre caricavo. Riprova tra poco.').catch(() => {})
+      throw e
     }
+  }
 
-    if (errori.length) bot.log('musica', `play: ${errori.join(' | ')}`)
-    if (spotifyInfo) {
-      return m.rispondi([
-        anteprimeScartate ? '⚠️ *Audio intero non trovato* fuori da Spotify: ho scartato le anteprime troppo corte.' : '⚠️ *Audio intero non arrivato* fuori da Spotify adesso.',
-        `▶️ *Cerca su YouTube*\n${fallbackUrl}`
-      ].join('\n'))
+  const handlerMusica = async (m, opz = {}) => {
+    const testo = taglia(m.resto?.trim() || '', 180)
+    if (!testo) return handlerMusicaInterno(m, opz)
+    const chiave = `${m.chat}|${opz.comandoSpotify ? 'sp' : 'play'}|${pulisci(testo)}`
+    if (richiesteMusica.has(chiave)) { await m.reagisci('⏳'); return m.rispondi('🎧 *Già in caricamento* — questo pezzo sta arrivando, non lo scarico due volte.') }
+    const coda = codeMusica.get(m.chat) || { fila: Promise.resolve(), quanti: 0 }
+    const posizione = coda.quanti + 1; coda.quanti++
+    const lavoro = coda.fila.catch(() => {}).then(() => handlerMusicaInterno(m, { ...opz, posizione }))
+    coda.fila = lavoro.catch(() => {}); codeMusica.set(m.chat, coda); richiesteMusica.set(chiave, lavoro)
+    try { return await lavoro } finally {
+      richiesteMusica.delete(chiave); coda.quanti--
+      if (!coda.quanti) codeMusica.delete(m.chat)
     }
-    /* niente audio e niente Spotify: scheda con copertina e link, come prima */
-    try { if (scheda) return await scheda(m) } catch (e) { bot.log('musica', 'scheda: ' + (e?.message || e)) }
-    await m.rispondi(['◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈','⚠️ *Audio intero non trovato*','',`🎵 *${taglia(query, 75)}*`,anteprimeScartate ? '▸ Ho scartato le anteprime troppo corte.' : '▸ Nessuna fonte ha dato la canzone completa adesso.',lineaMusica,`▶️ *Cerca su YouTube*\n${fallbackUrl}`].join('\n'))
   }
 
   const handlerPlay = m => handlerMusica(m)

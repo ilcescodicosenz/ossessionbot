@@ -308,6 +308,8 @@ export class Bot {
     m.nome = this.nome(chi)
     m.rispondi = (t, o = {}) => this.manda(chat, t, { rispondi: raw, ...o })
     m.scrivi = (t, o) => this.manda(chat, t, o)
+    m.modifica = (key, t) => key ? this.manda(chat, { text: t, edit: key }, { urgente: true }).catch(() => null) : Promise.resolve(null)
+    m.presenza = tipo => { try { return this.sock?.sendPresenceUpdate?.(tipo, chat)?.catch?.(() => { }) } catch { } }
     m.reagisci = e => this.manda(chat, { react: { text: e, key: k } }, { urgente: true }).catch(() => { })
     m.media = async () => { const x = m.tipo ? raw : m.cit?.tipo ? m.cit.raw : null; if (!x) return null; if ((m.tipo ? cont : m.cit.cont)[m.tipo || m.cit.tipo]?.viewOnce) stop('👁️ È un contenuto "visualizza una volta": resta tra voi.'); return { tipo: m.tipo || m.cit.tipo, info: (m.tipo ? cont : m.cit.cont)[m.tipo || m.cit.tipo], dati: await this.lib.scarica(this.sock, x) } }
     /** persona a cui si riferisce il comando: tag, risposta o numero scritto */
