@@ -28,7 +28,7 @@ Se hai una sola chiave, il bot avvisa il proprietario prima che finiscano.
 
 IA con chiave gratuita: Groq, Google Gemini, Z.AI, OpenRouter (modelli :free),
 NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7, Cloudflare,
-GitHub Models (token con Models in lettura), SiliconFlow (solo modelli
+SiliconFlow (solo modelli
 gratuiti) e Novita AI (solo modelli chat a $0 veri, altrimenti la chiave non
 si salva e non si spendono crediti).
 Come riserva senza chiave ci sono OVH, Kilo e Pollinations: a loro va solo la
@@ -40,8 +40,13 @@ Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
 
+NOVITA' 7.23.2
+- GitHub Models tolto: servizio ritirato il 30 luglio 2026, non viene
+  piu' proposto in .chiaveia ne' nel pannello; una chiave gia' salvata
+  viene ignorata. Restano SiliconFlow, Novita e Pollinations.
+
 NOVITA' 7.23.1
-- Piu' IA gratuite in riserva: GitHub Models, SiliconFlow solo modelli
+- Piu' IA gratuite in riserva: SiliconFlow solo modelli
   gratuiti, Novita solo modelli chat a $0 veri e Pollinations senza chiave
   come ultima riserva con sola domanda. Guida .chiaveia e pannello aggiornati.
 
