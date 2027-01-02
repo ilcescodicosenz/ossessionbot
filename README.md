@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.20.1** (branch `v3`).
+Versione attuale: **7.20.2** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -31,6 +31,10 @@ In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.20.2
+
+- **`.spotify` e `.play` più belli:** schede pulite stile Bot di Cesco con copertina Spotify quando disponibile, titolo, artista, durata e link cliccabile. `.spotify` dice chiaro **Spotify letto / verifica pubblica / non letto**, senza link di ricerca YouTube nella scheda iniziale e senza messaggi duplicati prima dell’audio. `.play` resta il comando unico Spotify + YouTube/SoundCloud, con scheda “Brano trovato” e audio intero in arrivo; se l’audio non arriva, avviso breve e link di ricerca solo alla fine.
 
 ## Novità 7.20.0
 
