@@ -263,6 +263,9 @@ Per tornare alla versione di prima: .tornaindietro
 
 SE NON VA
 - Non risponde nel gruppo: controlla che sia admin e scrivi .funzioni
+- Foto e sticker: il bot li guarda se rispondi a lui o scrivi bot nella
+  didascalia. Si spegne con .disattiva occhi. Mai le foto da vedere una volta,
+  mai nei gruppi in modalita' ragazzi. Le foto vanno a Google o Groq.
 - L'IA non sa chi e' uno streamer o una notizia: la cerca da sola su internet
   (Google, Groq, giornali, Wikipedia, pagine). Se non trova lo dice, non inventa.
   Di cosa si parla oggi: .tendenze. Una ricerca: .web e quello che vuoi.

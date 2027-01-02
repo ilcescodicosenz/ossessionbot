@@ -37,6 +37,7 @@ export const INTERRUTTORI = {
   antiinoltri: ['Cancella i messaggi inoltrati', false],
   antielimina: ['Rimanda i messaggi cancellati (chi scrive viene avvisato)', false],
   soloprefissi: ['Fa entrare solo i prefissi permessi (es. +39)', false],
+  occhi: ['Guarda foto e sticker quando lo chiamate o rispondete a lui', true],
   captcha: ['Chi entra deve dimostrare di essere una persona', false],
   benvenuto: ['Saluta chi entra', true],
   addio: ['Saluta chi esce', true],

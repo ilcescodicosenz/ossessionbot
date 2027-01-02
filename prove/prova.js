@@ -2184,6 +2184,36 @@ await T('IA sveglia: un nome che non conosce lo cerca prima di parlare, e se non
   } catch (e) { if (process.env.SOLO) console.log(e.stack, visti.length, tx(), rete); throw e
   } finally { globalThis.fetch = pf; a.chiedi = vero; delete a.attiva; bot.cfg.ia = cfgIa; bot.iaPausa = p0; Object.assign(c.on, on); st ? bot.storico.set(G, st) : bot.storico.delete(G); pulisciTutto(); db.elimina('sistema', 'tendenze'); db.elimina('cuore', G) }
 })
+await T('occhi: foto e sticker come un messaggio normale, senza sprechi e senza guardare quello che non deve', async () => {
+  const sh = (await import('sharp')).default, a = bot.ai, vero = a.chiedi, cfgIa = bot.cfg.ia, p0 = bot.iaPausa, c = bot.chat(G), on = { ...c.on }, rag = c.ragazzi, F0 = globalThis.FOTO, sc = bot.lib.scarica, st = bot.storico.get(G), viste = [], dette = []; let occhio = 'Un gatto con gli occhiali, scritta: lunedì di nuovo', scar = 0
+  const foto = await sh({ create: { width: 2400, height: 1600, channels: 3, background: '#39c' } }).jpeg().toBuffer(), fermo = await sh({ create: { width: 300, height: 300, channels: 4, background: '#f00' } }).webp().toBuffer()
+  const quadri = await Promise.all(['#f00', '#0f0', '#00f', '#ff0', '#0ff'].map(background => sh({ create: { width: 200, height: 200, channels: 4, background } }).png().toBuffer())), mosso = await sh(quadri, { join: { animated: true } }).webp({ loop: 0 }).toBuffer()
+  const S = (h, x) => ({ stickerMessage: { fileSha256: Buffer.from(h), mimetype: 'image/webp', ...x } }), I = (h, x) => ({ imageMessage: { fileSha256: Buffer.from(h), mimetype: 'image/jpeg', ...x } }), rispo = (x, q = { conversation: 'ciao' }, da = io.lid) => { const k = Object.keys(x)[0]; return { [k]: { ...x[k], contextInfo: { quotedMessage: q, participant: da, stanzaId: 'Q9' } } } }
+  const tx = () => out.filter(o => o.c === G).map(o => o.text || '').filter(Boolean).join('\n'), manda = async (n, m, aspettato = 1) => { out.length = 0; viste.length = 0; dette.length = 0; bot.cd.clear(); bot.raffica?.clear(); bot.stickerVisti?.clear(); await di(n, '', { m }); if (aspettato) await finche(() => tx()); else await aspetta(30); return tx() }
+  Object.defineProperty(a, 'attiva', { value: true, configurable: true }); a.chiedi = async (l, o = {}) => { if (o.foto) { viste.push(o); if (occhio instanceof Error) throw occhio; return occhio } if (!/RAGIONA PRIMA/.test(l[0].content)) return 'NESSUNO'; dette.push(l); return 'RISPOSTA: Quel gatto ha ragione' }
+  bot.lib.scarica = async () => { scar++; return globalThis.FOTO }; bot.cfg.ia = { gemini: 'k' }; bot.iaPausa = 0; bot.attesaOcchi = 0; bot.partite.delete(G); Object.assign(c.on, { ia: true, animatore: false, antispam: false }); delete c.ragazzi; c.patto = { ...(c.patto || {}) }; bot.membro(G, LID(12)).warn = []
+  try {
+    /* si usano solo i modelli che vedono, partendo da quello che ne regala di più */
+    { const { Ai } = await import('../src/ai.js'), pf = globalThis.fetch, usati = []; globalThis.fetch = async (u, o) => /models$/.test(String(u)) ? Response.json({ data: (/groq/.test(u) ? ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b'] : ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest']).map(id => ({ id })) }) : (usati.push(JSON.parse(o.body).model), new Response('{}', { status: 429 })); try { for (const [ia, re] of [[{ groq: 'k' }, /^qwen/], [{ gemini: 'k' }, /lite/]]) { usati.length = 0; const n = new Ai({ cfg: { ia }, log() { } }); await n.chiedi([{ role: 'user', content: 'x' }], { foto: Buffer.from('x'), voce: 1 }).catch(() => { }); ha(usati[0], re); if (ia.groq) assert(usati.every(m => re.test(m)), usati.join()) } } finally { globalThis.fetch = pf } }
+    /* le immagini che partono sono piccole, e di uno sticker animato si vedono più momenti */
+    let x = await sh(await bot.preparaFoto(foto, 'imageMessage')).metadata(); assert.equal(Math.max(x.width, x.height), 1024); x = await sh(await bot.preparaFoto(mosso, 'stickerMessage')).metadata(); assert.deepEqual([x.width, x.height, x.format], [1280, 320, 'jpeg']); x = await sh(await bot.preparaFoto(fermo, 'stickerMessage')).metadata(); assert.equal(x.format, 'jpeg')
+    /* sticker in risposta al bot: lo capisce; la seconda volta se lo ricorda e non consuma */
+    globalThis.FOTO = fermo; assert.equal(await manda(12, rispo(S('stk1'))), 'Quel gatto ha ragione'); assert.equal(viste.length, 1); ha(dette[0][0].content, /TI HA MOSTRATO UNO STICKER[\s\S]*gatto con gli occhiali[\s\S]*modo di parlare/); await manda(13, rispo(S('stk1'))); assert.equal(viste.length, 0, 'sticker già visto'); ha(dette[0][0].content, /gatto con gli occhiali/)
+    /* se non è per lui non la guarda */
+    scar = 0; await manda(12, S('stk2'), 0); await manda(12, I('foto0'), 0); await manda(12, rispo(I('foto0'), { conversation: 'x' }, LID(13)), 0); assert.equal(scar + viste.length, 0)
+    /* foto con la didascalia che lo chiama, e foto di un altro a cui si risponde */
+    globalThis.FOTO = foto; await manda(12, I('foto1', { caption: 'bot che ne pensi di questa?' })); assert.equal(viste.length, 1); ha(dette[0][0].content, /TI HA MOSTRATO UNA FOTO/); ha(dette[0].at(-1).content, /che ne pensi[\s\S]*ti ha mostrato una foto/)
+    await manda(12, { extendedTextMessage: { text: 'bot ti convince?', contextInfo: { quotedMessage: I('foto2'), participant: LID(13), stanzaId: 'Q8' } } }); assert.equal(viste.length, 1)
+    /* non riesce: lo dice, non inventa */
+    occhio = Error('finite'); await manda(12, rispo(I('foto3'))); ha(dette[0][0].content, /NON RIESCI A VEDERLA[\s\S]*Non inventare/); occhio = 'VIETATA'; await manda(12, rispo(I('foto4'))); ha(dette[0][0].content, /NON VUOI COMMENTARE/); occhio = 'AIUTO'; await manda(12, rispo(I('foto5'))); ha(dette[0][0].content, /Niente battute[\s\S]*112/); occhio = 'Una torta'
+    /* visualizza una volta, ragazzi, spento: mai */
+    scar = 0; viste.length = 0; await manda(12, rispo(I('foto6', { viewOnce: true })), 0); c.ragazzi = true; await manda(12, rispo(I('foto7')), 0); delete c.ragazzi; c.on.occhi = false; await manda(12, rispo(I('foto8')), 0); c.on.occhi = true; assert.equal(scar + viste.length, 0)
+    /* il conto del giorno */
+    db.doc('sistema', 'occhi').chi[LID(12)] = 30; await manda(12, rispo(I('foto9'))); assert.equal(viste.length, 0); ha(dette[0][0].content, /NON RIESCI A VEDERLA/)
+    bot.partite.set(G, { nome: 'x', via() { } }); await manda(13, rispo(I('fotoA')), 0); assert.equal(viste.length, 0, 'durante un gioco')
+  } catch (e) { if (process.env.SOLO) console.log(e.stack); throw e
+  } finally { bot.partite.delete(G); a.chiedi = vero; delete a.attiva; bot.cfg.ia = cfgIa; bot.iaPausa = p0; delete bot.attesaOcchi; bot.lib.scarica = sc; globalThis.FOTO = F0; rag ? c.ragazzi = rag : delete c.ragazzi; Object.assign(c.on, on); st ? bot.storico.set(G, st) : bot.storico.delete(G); for (const k of ['occhi', 'stickervisti']) db.elimina('sistema', k); db.elimina('cuore', G) }
+})
 await T('gemme infinite: solo al proprietario, si riempiono e non si rubano', async () => {
   const u = bot.utente(LID(10)), a = bot.utente(LID(12)), s0 = u.soldi, b0 = u.banca, a0 = a.soldi; bot.partite.delete(G)
   try {
