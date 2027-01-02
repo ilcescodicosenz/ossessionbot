@@ -1,6 +1,6 @@
 {
- "versione": "7.17.1",
- "novita": "integra 7.17.0 di Cesco con errori diagnostica, regolebot, badge, pet, lupus extra, carta divertente, note/recap, stickerpack, riassumilink e menu proprietario sistemato",
+ "versione": "7.17.2",
+ "novita": "se il numero del bot viene bloccato se ne collega uno nuovo dal pannello senza perdere niente, e dal pannello si può aggiornare",
  "file": {
   "LEGGIMI.txt": "fb023a5149ed1316ab624e8bdda31c004c765bd323f455143c8540e6d3c14b2e",
   "avvia.sh": "05b85ee79f796449af4982f6589fcc3548e22493b8a17e3ebc8f50587a307165",
@@ -28,14 +28,14 @@
   "media/robot.jpg": "92e6c7b3f525365b6081d5914809129e1714cf66d0dc66321f1223b0e97f2d3a",
   "media/serate.jpg": "13fa9d0e59792c61335b3a0d890fc3af76702e59a840a43d0f3e797d80ec4d35",
   "media/soldi.jpg": "8668f2b40e946d1c8cb523a7630d332c55e67dd194bc445ab85345e7ccd810b2",
-  "package.json": "fc0f60371bac09204236d7cb834a81de5033df4479b8831e91873c60474b89de",
+  "package.json": "7a9865110556c31ed820081fbb58a751116ba30d5d7ae6e097b190ada67f1596",
   "prove/capisce.js": "772e4f5dcb8a7b8fb64a9202da1d136669e1abaaae72fcaa383088d233cdde81",
   "prove/collaudo.js": "34ba3fcd9b7e2c4e0ba9571711b40995a786b8d23a2cbfefbf5a3f16ca9cbd8b",
   "prove/comandi.js": "6d5ce3a7bf8a10c0864ccafba32b7d9f33001d49719403f887bdb5722c54c229",
   "prove/controllo.js": "5480fa00c051f65be62a943459db5d5385edde0436d9f6948cabf50fcd603160",
   "prove/dritte.js": "f343dde426309927546a04cdc744171ef8a14f8cafa1becc3f4a3c83cef87516",
   "prove/fondo.js": "c821688bae07050c31d548915ec4fd26b3855910f94f59c4822b62c87625bd84",
-  "prove/prova.js": "9a29217655e494ae1497e5c61e1f0e4a412323678b9d4a60589b924c2266bd82",
+  "prove/prova.js": "fbb5a207328c836e97f174cd24091b17ef6dfea898ce7bce8193260368bb0a06",
   "prove/versione.js": "cde7fbbfe6d7edd28382f0200b3e076e2a4f79cfa0892af4765879b803126c3f",
   "src/aggiorna.js": "090e0155e182e45dee49761cddf1317a1a4478f6ab9b3d13b7ddbff2a28e6bc7",
   "src/ai.js": "248c676f153af951c637347b9443b1d9b83ce033fa07adc36b61a58645d80bd0",
@@ -223,8 +223,8 @@
   "src/motore.js": "92f8f1d6b97e68034063239474ce4c860c6b990907d6c1bf1c3c63ef530ce7b0",
   "src/ncc.js": "769a54a4f90730d2530f250e8b14f9c1d292fa37cf88b1e59f9e91fa57cd9682",
   "src/occhio.js": "aeb0fdc4d1917eef704360a7224e38b7c698b33dfde983d964e863c9a947be41",
-  "src/pannello.html": "4103e0d8fe34132656b01d53e7ee82e8c25987876df4c2a7d2de878868225922",
-  "src/pannello.js": "7a9d8358e71326d35e2db272e76d811774803f99b3828fd6778063fd646dfa78",
+  "src/pannello.html": "254fdf89e4b22c9c679799797ffec60fbcc63366d6bd6dbc52cd82f5d1c4f0cd",
+  "src/pannello.js": "59e2b2c3f261dcffa4816800af474a6b784e5ff36dea598f3ac9ea2936d48671",
   "src/partite.js": "ddc7975f79b951d4ccdb1aa5e352cc7f0f4bc0799e2923d52854e37c326159a2",
   "src/pinbanca.js": "759bdbbcd0eea1cf37b61346cc77775e6d141fe120ddc6b6d4b99da1bf1ac218",
   "src/pokermotore.js": "5a0ecb99e78dd5fc2d58679be8e4b997a6e86e4767904897677aa0f47811a64e",
@@ -247,7 +247,7 @@
   "src/util.js": "e74ea9271d368aa85eb98e17c44d6b5aa7c1585ab1b0f861ba68a5e1bce8168e",
   "src/video.js": "f5e75fb7c546f08f2553f814bb4de95239fc45a0f070553985f7c1388f77d532",
   "src/video2.js": "a410863fdc4b6b3504b9a5fc8d2edf303bfad95ef2ecff03e0ab223b35697504",
-  "src/wa.js": "0cba0450cea56198d5bf9649c67cd70c010b306088098676abc427b048fc5abb",
+  "src/wa.js": "2e2dd21af7073295586e75a41f84c102ed0ec30ee202d162e211f8f631362571",
   "src/windows.js": "b33a128bc7652cb2a6e03b6ab083bb57d0276f0226e139feb401717f9eafe60b"
  }
 }

@@ -99,7 +99,11 @@ export class Collegamento {
     }
   }
   /** collegamento con codice di 8 caratteri, per chi non può inquadrare il QR */
-  async conCodice(n) { if (this.bot.stato.fase === 'acceso') throw Error('Già collegato'); this.numero = n; this.colCodice = false; await this.sock.disconnect().catch(() => { }); await attendi(500); if (!['connecting', 'open'].includes(this.sock.status)) this.collega() }
+  async conCodice(n) { if (this.bot.stato.fase === 'acceso') throw Error('Già collegato'); this.numero = n; this.colCodice = false
+    /* numero bloccato, o numero diverso da prima: il collegamento vecchio non serve più e impedirebbe di averne uno nuovo. Gruppi, gemme e impostazioni stanno in un altro file e restano */
+    const S = this.bot.stato, morto = S.fase === 'fermo' && S.avviso !== SPIEGA[440], mio = this.auth?.state?.creds?.me?.id?.split(/[:@]/)[0], altro = mio && mio !== n
+    if (this.auth?.state?.creds?.account && (morto || altro)) { clearTimeout(this.timerRicollega); return this.ricomincia('Collego il numero nuovo') }
+    await this.sock.disconnect().catch(() => { }); await attendi(500); if (!['connecting', 'open'].includes(this.sock.status)) this.collega() }
   /** chiude per bene prima di uscire, così WhatsApp non vede sparire il dispositivo a metà */
   async chiudi() { clearTimeout(this.timerRicollega); try { await Promise.race([this.sock?.disconnect?.(), attendi(4000)]) } catch { } await attendi(400); try { this.auth?.close() } catch { } }
   async scollega() { await this.sock.logout().catch(() => { }) }

@@ -42,6 +42,7 @@ export function pannello(bot, wa, radice) {
     'GET musica': () => ({ brani: readdirSync(cartella()).filter(f => EST.includes(extname(f).toLowerCase())).sort().map(f => ({ nome: f, mb: +(statSync(join(cartella(), f)).size / 1048576).toFixed(1) })) }),
     'POST togliebrano': ({ nome }) => { const f = nomeFile(nome); if (!readdirSync(cartella()).includes(nome)) throw Error('Non c’è'); rmSync(join(cartella(), f === nome ? f : nome)); return { ok: 1 } },
     'POST scollega': async () => { await wa.scollega(); return { ok: 1 } },
+    'POST aggiorna': async () => { const v = await bot.aggiornatore.cerca(); if (!v.cambiati.length) return { ok: 1, testo: 'Hai già l’ultima versione' }; await bot.aggiornatore.installa(v); setTimeout(() => { bot.db.salva(); bot.esci(77) }, 600); return { ok: 1, testo: 'Installata la ' + v.versione + ', riparto' } },
     'POST riavvia': () => { setTimeout(() => { bot.db.salva(); bot.esci(77) }, 300); return { ok: 1 } },
   }
   const srv = createServer(async (q, r) => {
