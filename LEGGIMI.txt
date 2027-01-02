@@ -29,8 +29,11 @@ Se hai una sola chiave, il bot avvisa il proprietario prima che finiscano.
 IA con chiave gratuita: Groq, Google Gemini, Z.AI, OpenRouter (modelli :free),
 NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7, Cloudflare,
 SiliconFlow (solo modelli
-gratuiti) e Novita AI (solo modelli chat a $0 veri, altrimenti la chiave non
-si salva e non si spendono crediti).
+gratuiti), Novita AI (solo modelli chat a $0 veri), CLoD (50 richieste al
+giorno), Vaaya (solo modelli :free, GitHub 90 giorni), Gonka Broker (quota
+mensile dopo SMS) e dl.new (DeepSeek gratis settimanale con GitHub). A Vaaya,
+Gonka e dl.new va solo la domanda; non ricaricare saldo, cosi' finito il
+gratis si fermano.
 Come riserva senza chiave ci sono OVH, Kilo e Pollinations: a loro va solo la
 domanda, non i messaggi del gruppo. Pollinations e' l'ultima riserva e il bot
 aspetta 45 secondi tra una risposta e l'altra. Se sul computer c'e' Ollama,
@@ -39,6 +42,10 @@ puo' usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.23.3
+- Altre quattro IA gratuite: CLoD, Vaaya solo :free, Gonka Broker quota
+  mensile dopo SMS e dl.new DeepSeek settimanale. Guida .chiaveia a 15 IA.
 
 NOVITA' 7.23.2
 - GitHub Models tolto: servizio ritirato il 30 luglio 2026, non viene

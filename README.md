@@ -24,13 +24,17 @@ Scrivi al bot **in privato**: `.chiaveia`
 
 Ti guida lui, una IA alla volta. Le chiavi sono gratuite e facoltative: se ne metti più di una, quando una finisce il limite gratuito il bot passa da solo alla prossima. Con `.statoia` vedi quali vanno e quali sono finite. Se hai una sola chiave, il bot avvisa il proprietario prima che le risposte gratuite finiscano del tutto.
 
-IA con chiave gratuita che il bot sa usare: Groq, Google Gemini, Z.AI, OpenRouter (modelli `:free`), NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7, Cloudflare Workers AI, SiliconFlow (solo modelli segnati gratuiti, mai i `Pro/` a pagamento) e Novita AI (solo se nel catalogo vivo c'è un modello chat con prezzo di ingresso e uscita esattamente $0; se non c'è, la chiave non viene salvata e non si spendono crediti).
+IA con chiave gratuita che il bot sa usare: Groq, Google Gemini, Z.AI, OpenRouter (modelli `:free`), NVIDIA, Requesty (solo modelli a costo zero), Cohere, LLM7, Cloudflare Workers AI, SiliconFlow (solo modelli segnati gratuiti, mai i `Pro/` a pagamento), Novita AI (solo se nel catalogo vivo c'è un modello chat con prezzo di ingresso e uscita esattamente $0; se non c'è, la chiave non viene salvata e non si spendono crediti), CLōD (50 richieste e 200K token al giorno sui modelli testo gratuiti), Vaaya (solo modelli `:free`, GitHub di almeno 90 giorni), Gonka Broker (circa 1M token al mese dopo verifica SMS) e dl.new (DeepSeek gratuito settimanale con GitHub). Per Vaaya, Gonka e dl.new va solo la domanda, non i messaggi del gruppo; non ricaricare saldo su questi servizi, così finito il gratis si fermano.
 
 In più, come rete di sicurezza, ci sono OVH, Kilo e Pollinations Classic senza chiave: a loro va solo la domanda, non i messaggi del gruppo e non i ricordi sulle persone. Pollinations è l'ultima riserva perché gratis dà pochissime risposte per rete: il bot aspetta 45 secondi tra una e l'altra. Se sul computer c'è Ollama con un modello, il bot può usare anche quello, gratis e senza chiavi.
 
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.23.3
+
+- **Altre quattro IA gratuite:** CLōD, Vaaya solo `:free`, Gonka Broker con quota mensile dopo SMS e dl.new DeepSeek settimanale con GitHub. Guida `.chiaveia` a 15 IA con chiave e pannello aggiornato; sola domanda per Vaaya/Gonka/dl.new e avviso di non ricaricare saldo.
 
 ## Novità 7.23.2
 
