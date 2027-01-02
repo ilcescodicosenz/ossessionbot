@@ -314,6 +314,13 @@ Per tornare alla versione di prima: .tornaindietro
 
 SE NON VA
 - Non risponde nel gruppo: controlla che sia admin e scrivi .funzioni
+- Uscite: se in chat si parla di uscire (usciamo stasera? pizza a Rende) il bot
+  mette insieme cosa, dove, ora e chi viene. .ilpiano lo mostra. Si spegne con
+  .disattiva organizza
+- Chi ha letto: rispondi a un messaggio del bot con .visto, arriva in privato.
+- Messaggi del bot: spariscono dopo 7 giorni. Si cambia con .sparisci 24h
+- Gemme: .guadagna spiega tutti i modi, .pioggia le fa piovere (admin).
+  Nei giochi si punta quanto si vuole.
 - Posta del bot: .posta dice chi ha scritto in privato al bot e cosa (ultimi 7
   giorni, solo sul telefono del bot). .rispondi 1 testo manda la risposta a
   nome tuo: chi riceve legge il tuo nome.

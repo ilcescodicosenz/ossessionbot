@@ -37,11 +37,13 @@ export class Collegamento {
     su('contacts.update', l => { for (const x of l || []) if (x.id?.endsWith('@g.us') && x.imgUrl && bot.gruppi.has(x.id)) bot.emetti('cambiato', { id: x.id, author: '', cambi: { foto: 1 } }) })
     su('group-participants.update', e => bot.persone(e))
     su('group.join-request', r => bot.emetti('richiesta', r))
+    su('message-receipt.update', l => bot.ricevute?.(l))
     su('call', cs => Promise.all(cs.map(c => bot.emetti('chiamata', c))))
     su('messages.upsert', async ({ messages, type }) => { for (const m of messages) bot.chatScritta?.(m); if (type === 'notify') for (const m of messages) bot.ricevi(m).catch(e => bot.guasto('ricevi', e)) })
     su('messages.update', async us => { for (const { key, update } of us) {
       const nuovo = update.message?.editedMessage?.message
       if (update.status === 0 && bot.tolti?.has(key.id)) { const x = bot.tolti.get(key.id); bot.tolti.delete(key.id); if (bot.chat(x.chat).muti?.[x.chi] > Date.now()) bot.muteFallito(x.chat, x.chi) }
+      if (key.fromMe && update.status >= 4 && !String(key.remoteJid).endsWith('@g.us')) bot.ricevute?.([{ key, receipt: { userJid: key.remoteJid, readTimestamp: 1 } }])
       if (nuovo) await bot.emetti('modificato', { key, message: nuovo })
       else if (update.message === null && update.key) await bot.emetti('eliminato', key, update.key.participant || update.key.remoteJid)
     } })

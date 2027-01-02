@@ -71,7 +71,7 @@ export default bot => {
       }
       await con(m, foto(false), `🂡 *CARTE IN TAVOLA*\nIl banco mostra ${scritta([banco[0]])}\n\n${[...H].map(([i, h]) => `▸ ${tag(i)} ${scritta(h.c)} = *${punti(h.c)}*${punti(h.c) === 21 ? ' 👑' : ''}`).join('\n')}\n\n*carta*, *sto* o *raddoppio*? Avete 75 secondi.`, [...H.keys()]); dritta(); fra(g, 75, chiudi); forse()
     })
-    g.quanto ??= new Map(); const prima = g.testo; g.testo = async (x, t) => { const q = /^(?:punto |io )?(\d{2,5})$/.exec(t); if (g.fase || !q) return prima(x, t); if (!g.siede({ chi: x.chi, u: x.u, nome: x.nome })) return x.reagisci('🚫'); const v = Math.min(5000, +q[1]); if (v > x.u.soldi) return x.rispondi(`💸 Ne hai *${num(x.u.soldi)}*: punti quelle, o scrivi un numero più basso.`); g.quanto.set(x.chi, v); return x.reagisci('🂡') }; return g
+    g.quanto ??= new Map(); const prima = g.testo; g.testo = async (x, t) => { const q = /^(?:punto |io )?(\d{2,15})$/.exec(t); if (g.fase || !q) return prima(x, t); if (!g.siede({ chi: x.chi, u: x.u, nome: x.nome })) return x.reagisci('🚫'); const v = +q[1]; if (v > x.u.soldi) return x.rispondi(`💸 Ne hai *${num(x.u.soldi)}*: punti quelle, o scrivi un numero più basso.`); g.quanto.set(x.chi, v); return x.reagisci('🂡') }; return g
   }
   const cb = avvolgi('blackjack', (m, solo) => m.gruppo && !m.arg.length ? bj(m) : solo(m)); Object.assign(cb, { desc: 'Blackjack tutti insieme. Con una puntata giochi da solo', uso: '' }); anche(cb, ['ventuno', 'black'])
   /* .carta e .stai col punto valgono anche al tavolo */
