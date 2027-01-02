@@ -15,7 +15,7 @@ const bot = carica(new Bot({ db, cfg, pausa: [0, 0], log: () => { }, lib: { norm
 bot.cartella = mkdtempSync(tmpdir() + '/oss-')
 bot.delGiorno = () => bot.comandi.get('pianob') // sempre lo stesso: il premio del comando del giorno cambierebbe i conti secondo la data
 bot.unico = false; bot.attesaSvelti = 0; bot.attesaMuto = 20; bot.animaZitti = 99; bot.animaRespiro = 0; bot.chat('1203630@g.us').on.sorprese = false; bot.chat('1203630@g.us').on.animatore = false; bot.animaAttesa = () => 0; bot.attesaSaluti = 0; bot.attesaFoto = 3; bot.attesaFotoHorror = 1; bot.attesaMovimenti = 1e7
-bot.sock = { updateBlockStatus: async () => { }, user: io, sendMessage: async (c, x, o) => { out.push({ c, ...x, o }); return { key: { id: 'S' + ++seq }, message: x } }, groupParticipantsUpdate: async (g, p, a) => { az.push([a, ...p]); return p.map(jid => ({ status: '200', jid })) }, groupMetadata: async () => bot.gruppi.get(G), groupSettingUpdate: async (g, s) => az.push([s]), groupInviteCode: async () => 'AbCdEfGhIjKlMnOp', groupRevokeInvite: async () => 'NuovoCodice', groupRequestParticipantsList: async () => [{ jid: LID(77), phone_number: PN(77) }], groupRequestParticipantsUpdate: async (g, p, a) => az.push([a, ...p]), profilePictureUrl: async () => undefined, rejectCall: async i => az.push(['rifiuta', i]), groupUpdateSubject: async () => { }, groupUpdateDescription: async () => { }, updateProfilePicture: async () => { }, groupLeave: async () => az.push(['lascia']), groupAcceptInvite: async c => az.push(['entra', c]), updateProfileName: async () => { } }
+bot.sock = { sendPresenceUpdate: async (t, c) => az.push(['presenza', t, c]), updateBlockStatus: async () => { }, user: io, sendMessage: async (c, x, o) => { out.push({ c, ...x, o }); return { key: { id: 'S' + ++seq }, message: x } }, groupParticipantsUpdate: async (g, p, a) => { az.push([a, ...p]); return p.map(jid => ({ status: '200', jid })) }, groupMetadata: async () => bot.gruppi.get(G), groupSettingUpdate: async (g, s) => az.push([s]), groupInviteCode: async () => 'AbCdEfGhIjKlMnOp', groupRevokeInvite: async () => 'NuovoCodice', groupRequestParticipantsList: async () => [{ jid: LID(77), phone_number: PN(77) }], groupRequestParticipantsUpdate: async (g, p, a) => az.push([a, ...p]), profilePictureUrl: async () => undefined, rejectCall: async i => az.push(['rifiuta', i]), groupUpdateSubject: async () => { }, groupUpdateDescription: async () => { }, updateProfilePicture: async () => { }, groupLeave: async () => az.push(['lascia']), groupAcceptInvite: async c => az.push(['entra', c]), updateProfileName: async () => { } }
 bot.mettiGruppo({ id: G, subject: 'Prova Cosenza', creation: 1.7e9, participants: [10, 11, 12, 13, 14, 15].map(n => ({ id: LID(n), phoneNumber: PN(n), admin: n === 11 ? 'admin' : null })).concat({ id: io.lid, phoneNumber: '391110000000@s.whatsapp.net', admin: 'admin' }) })
 const msg = (n, t, x = {}) => ({ key: { remoteJid: x.dm ? LID(n) : G, participant: x.dm ? undefined : LID(n), id: x.id || 'AC' + 'F'.repeat(18) + ++seq, fromMe: false }, pushName: 'U' + n, messageTimestamp: Date.now() / 1000 + (x.eta || 0), message: x.m || { extendedTextMessage: { text: t, contextInfo: { mentionedJid: x.tag, ...(x.cit ? { quotedMessage: x.cit.m || { conversation: x.cit.t }, participant: x.cit.da, stanzaId: 'Q1' } : {}) } } } })
 const di = async (n, t, x) => { if (!t.startsWith('spam')) { bot.raffica.clear(); bot.cd.clear(); bot.flood.clear() } out.length = 0; az.length = 0; await bot.ricevi(msg(n, t, x)); await aspetta(1); return out.map(o => o.text ?? o.caption ?? (o.poll ? 'SONDAGGIO' : o.delete ? 'CANCELLA' : o.react ? 'R' + o.react.text : Object.keys(o)[1])).join('\n') }
@@ -111,9 +111,9 @@ await T('musica: play senza anteprima automatica', async () => {
       return Response.json({ response: { docs: [] } })
     }
     // Link Spotify: .play deve leggerlo come .sp e dare Spotify + YouTube anche senza audio.
-    ha(await di(12, '.play https://open.spotify.com/track/abc123'), /Brano trovato[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/abc123/); assert(out.some(o => o.image?.length > 1000), '.play link Spotify senza copertina'); assert(!/youtube\.com\/results/.test(out[0].text||out[0].caption||''), '.play iniziale con link ricerca YouTube brutto')
+    ha(await di(12, '.play https://open.spotify.com/track/abc123'), /Caricamento in corso[\s\S]*trovato, scarico l’audio[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/abc123/); assert(out.some(o => o.edit) && !out.some(o => o.image), '.play deve modificare caricamento senza poster'); assert(!/youtube\.com\/results/.test(out[0].text||out[0].caption||''), '.play iniziale con link ricerca YouTube brutto')
     // Titolo: .play cerca anche su Spotify e arricchisce la risposta con artista e link Spotify.
-    ha(await di(12, '.play Celentano Azzurro'), /Brano trovato[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/abc123/)
+    ha(await di(12, '.play Celentano Azzurro'), /Caricamento in corso[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/abc123/); assert(!out.some(o => o.image), '.play poster rifiutato')
     // Spotify offline: .play non si blocca e torna alla scheda YouTube/Deezer di prima.
     spotifyOk = false
     const senzaSpotify = await di(12, '.play azzurro')
@@ -126,7 +126,7 @@ await T('musica: play senza anteprima automatica', async () => {
     try {
       durataApi = 30
       const anteprima = await di(12, '.play Celentano Azzurro')
-      ha(anteprima, /Brano trovato[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*Audio intero non trovato[\s\S]*anteprime troppo corte[\s\S]*youtube\.com\/results/)
+      ha(anteprima, /Caricamento in corso[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*Audio non arrivato[\s\S]*anteprime troppo corte[\s\S]*youtube\.com\/results/)
       assert(!out.some(o => o.audio), 'anteprima da 30 secondi inviata come canzone intera')
       // Stessa fonte, durata giusta: ora l'audio intero deve partire.
       durataApi = 215
@@ -134,16 +134,16 @@ await T('musica: play senza anteprima automatica', async () => {
       assert(out.some(o => o.audio), 'audio intero non inviato')
       // .spotify distinto da .play: dice chiaro se Spotify legge o no.
       durataApi = 215
-      ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto\*[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*⏱️ 3:40[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*Cerco l’audio intero fuori da Spotify/); assert(out.some(o => o.image?.length > 1000), '.spotify senza copertina'); assert(!/youtube\.com\/results/.test(out[0].text||out[0].caption||''), '.spotify iniziale con link ricerca YouTube brutto')
+      ha(await di(12, '.spotify Celentano Azzurro'), /Spotify · caricamento in corso[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*⏱️ 3:40[\s\S]*open\.spotify\.com\/track\/abc123[\s\S]*Spotify letto\* · vocale pronto/); assert(out.some(o => o.edit) && !out.some(o => o.image), '.spotify deve modificare caricamento senza poster'); assert(out.some(o => o.audio && o.fileName && o.seconds === 220), '.spotify vocale senza metadata')
       assert(out.some(o => o.audio), '.spotify audio intero non inviato')
       ha(await di(12, '.spotify https://open.spotify.com/track/abc123'), /✅ \*Spotify letto\*[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*⏱️ 3:40[\s\S]*open\.spotify\.com\/track\/abc123/)
       spotifyOk = false; bot.cfg.spotify = { clientId: 'prova1', clientSecret: 'prova1' }
       const nonLetto = await di(12, '.spotify Celentano Azzurro')
-      ha(nonLetto, /❌ \*Spotify non letto\*[\s\S]*token Spotify ha risposto HTTP 500[\s\S]*non uso YouTube al posto di Spotify/)
+      ha(nonLetto, /🔴 \*Spotify non letto\*[\s\S]*token Spotify ha risposto HTTP 500[\s\S]*non uso YouTube al posto di Spotify/)
       assert(!out.some(o => o.audio), '.spotify non letto non deve mandare audio fallback')
       const fetchPrima = globalThis.fetch
       globalThis.fetch = async u => String(u).includes('open.spotify.com/oembed') ? new Response('', { status: 404 }) : fetchPrima(u)
-      try { ha(await di(12, '.spotify https://open.spotify.com/track/nope'), /❌ \*Spotify non letto\*[\s\S]*link Spotify non verificato da oEmbed, HTTP 404/) } finally { globalThis.fetch = fetchPrima }
+      try { ha(await di(12, '.spotify https://open.spotify.com/track/nope'), /🔴 \*Spotify non letto\*[\s\S]*link Spotify non verificato da oEmbed, HTTP 404/) } finally { globalThis.fetch = fetchPrima }
       // Search API 403: fallback pubblico Bing -> link Spotify -> verifica oEmbed.
       const svuotaCacheSpotify = () => { for (const [k] of db.tutti('spotifycache')) db.elimina('spotifycache', k) }; svuotaCacheSpotify()
       let ricerche403 = 0
@@ -156,7 +156,7 @@ await T('musica: play senza anteprima automatica', async () => {
         return fetchPrima(u)
       }
       try {
-        ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/abc123/)
+        ha(await di(12, '.spotify Celentano Azzurro'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/abc123/)
         assert(ricerche403 >= 1)
         svuotaCacheSpotify()
         // Bing vuoto: iTunes identifica il brano, DuckDuckGo trova il link Spotify
@@ -175,7 +175,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Moth To A Flame (with The Weeknd)', author_name: 'Swedish House Mafia' })
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify the weekend moth to a flame'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Moth To A Flame \(with The Weeknd\)[\s\S]*Swedish House Mafia[\s\S]*⏱️ 3:54[\s\S]*open\.spotify\.com\/track\/moth123/)
+        ha(await di(12, '.spotify the weekend moth to a flame'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Moth To A Flame \(with The Weeknd\)[\s\S]*Swedish House Mafia[\s\S]*⏱️ 3:54[\s\S]*open\.spotify\.com\/track\/moth123/)
         svuotaCacheSpotify()
         // Deezer identifica, Bing per identità trova il link, oEmbed senza author_name.
         globalThis.fetch = async u => {
@@ -192,7 +192,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro - song and lyrics by Celentano' })
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify deezer azzurro celentano'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/deezer123/)
+        ha(await di(12, '.spotify deezer azzurro celentano'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/deezer123/)
         svuotaCacheSpotify()
         // iTunes identifica, song.link con chiave env converte in Spotify, oEmbed verifica.
         process.env.ODESLI_API_KEY = 'chiave-prova'
@@ -208,7 +208,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro', author_name: 'Celentano' })
           return fetchPrima(u)
         }
-        try { ha(await di(12, '.spotify celentano azzurro songlink'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/songlink123/) } finally { delete process.env.ODESLI_API_KEY }
+        try { ha(await di(12, '.spotify celentano azzurro songlink'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/songlink123/) } finally { delete process.env.ODESLI_API_KEY }
         svuotaCacheSpotify()
         // Deezer dà ISRC, MusicBrainz per ISRC dà il link Spotify nelle relazioni.
         globalThis.fetch = async u => {
@@ -223,7 +223,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Moth To A Flame (with The Weeknd)', author_name: 'Swedish House Mafia' })
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify swedish house mafia moth to a flame'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Moth To A Flame \(with The Weeknd\)[\s\S]*Swedish House Mafia[\s\S]*⏱️ 3:54[\s\S]*open\.spotify\.com\/track\/isrc123/)
+        ha(await di(12, '.spotify swedish house mafia moth to a flame'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Moth To A Flame \(with The Weeknd\)[\s\S]*Swedish House Mafia[\s\S]*⏱️ 3:54[\s\S]*open\.spotify\.com\/track\/isrc123/)
         svuotaCacheSpotify()
         // Realme: Bing vuoto, DuckDuckGo 202 e MusicBrainz 503, ma iTunes/Deezer
         // danno identità e ISRC e la pagina pubblica song.link converte in Spotify.
@@ -240,7 +240,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Moth To A Flame (with The Weeknd)', author_name: 'Swedish House Mafia' })
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify the weekend moth to a flame'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Moth To A Flame/)
+        ha(await di(12, '.spotify the weekend moth to a flame'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Moth To A Flame/)
         svuotaCacheSpotify()
         // Conversione via Wikidata ISRC -> Spotify track ID, motori e MusicBrainz giù.
         globalThis.fetch = async u => {
@@ -256,7 +256,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro', author_name: 'Celentano' })
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify azzurro celentano wikidata'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/wikidata123/)
+        ha(await di(12, '.spotify azzurro celentano wikidata'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/wikidata123/)
         svuotaCacheSpotify()
         svuotaCacheSpotify()
         // Wikidata dà ID artista Spotify, Kworb elenca i brani con link track.
@@ -274,7 +274,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Moth To A Flame (with The Weeknd)', author_name: 'Swedish House Mafia' })
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify moth to a flame the weekend'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Moth To A Flame[\s\S]*open\.spotify\.com\/track\/kworb123/)
+        ha(await di(12, '.spotify moth to a flame the weekend'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Moth To A Flame[\s\S]*open\.spotify\.com\/track\/kworb123/)
         // Falso positivo: stesso titolo, artista diverso da quello chiesto.
         globalThis.fetch = async u => {
           u = String(u)
@@ -288,7 +288,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro', author_name: 'Altro Artista' })
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify celentano azzurro falso'), /❌ \*Spotify non letto\*[\s\S]*ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate:\* API Spotify HTTP 403;[\s\S]*Bing 1 link[\s\S]*verifica Spotify oEmbed\/embed/)
+        ha(await di(12, '.spotify celentano azzurro falso'), /🔴 \*Spotify non letto\*[\s\S]*ricerca Spotify rifiutata, HTTP 403[\s\S]*non uso YouTube al posto di Spotify/); assert(!/Strade provate/.test(out.map(o=>o.text||'').join(' ')), 'diagnostica proprietario visibile a tutti')
         svuotaCacheSpotify()
         // oEmbed giù: la pagina embed pubblica Spotify verifica comunque.
         globalThis.fetch = async u => {
@@ -300,7 +300,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('open.spotify.com/embed/track/')) return new Response('<meta property="og:title" content="Azzurro"><meta property="og:description" content="Celentano · Azzurro · Song · 1968">')
           return fetchPrima(u)
         }
-        ha(await di(12, '.spotify azzurro celentano embed'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/embed123/)
+        ha(await di(12, '.spotify azzurro celentano embed'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Azzurro[\s\S]*Celentano[\s\S]*open\.spotify\.com\/track\/embed123/)
         svuotaCacheSpotify()
         // Tutte le strade pubbliche vuote: errore con strade provate e prossima azione.
         const fetch403 = globalThis.fetch
@@ -312,11 +312,11 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
           return fetch403(u)
         }
-        const vuoto = await di(10, '.spotify azzurro celentano'); ha(vuoto, /❌ \*Spotify non letto\*[\s\S]*ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate:\* API Spotify HTTP 403;[\s\S]*iTunes[\s\S]*Deezer[\s\S]*Mojeek[\s\S]*Bing[\s\S]*DuckDuckGo[\s\S]*Spotify Developer Dashboard[\s\S]*Premium[\s\S]*quota/); assert(!/Bing 0 link; Bing 0 link/.test(vuoto), 'diagnostica strade ripetuta')
+        const vuoto = await di(10, '.spotify azzurro celentano'); ha(vuoto, /🔴 \*Spotify non letto\*[\s\S]*ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate:\* API Spotify HTTP 403;[\s\S]*iTunes[\s\S]*Deezer[\s\S]*Mojeek[\s\S]*Bing[\s\S]*DuckDuckGo[\s\S]*Spotify Developer Dashboard[\s\S]*Premium[\s\S]*quota/); assert(!/Bing 0 link; Bing 0 link/.test(vuoto), 'diagnostica strade ripetuta')
         // Token 403: la catena pubblica verifica lo stesso; senza strade resta distinto.
         bot.cfg.spotify = { clientId: 'prova2', clientSecret: 'prova2' }
         globalThis.fetch = async u => String(u).includes('accounts.spotify.com') ? new Response('', { status: 403 }) : fetch403(u)
-        ha(await di(10, '.spotify celentano azzurro song'), /✅ \*Spotify letto · verifica pubblica\*[\s\S]*Azzurro[\s\S]*Celentano/)
+        ha(await di(10, '.spotify celentano azzurro song'), /Spotify · caricamento in corso[\s\S]*Spotify letto, preparo il vocale[\s\S]*Azzurro[\s\S]*Celentano/)
         globalThis.fetch = async u => {
           u = String(u)
           if (u.includes('accounts.spotify.com')) return new Response('', { status: 403 })
@@ -326,7 +326,7 @@ await T('musica: play senza anteprima automatica', async () => {
           if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
           return fetchPrima(u)
         }
-        ha(await di(10, '.spotify azzurro celentano token'), /❌ \*Spotify non letto\*[\s\S]*token Spotify rifiutato, HTTP 403: credenziali o app Spotify[\s\S]*Strade provate:\* API Spotify HTTP 403/)
+        ha(await di(10, '.spotify azzurro celentano token'), /🔴 \*Spotify non letto\*[\s\S]*token Spotify rifiutato, HTTP 403[\s\S]*Strade provate:\* API Spotify HTTP 403/)
         // Token in cache rifiutato dalla search: rinnova una volta e riprova.
         let tokenNuovi = 0, searchGiri = 0, primaCache = true
         globalThis.fetch = async u => {
@@ -1033,12 +1033,35 @@ await T('chi è il più, e io?, niente frasi al muro', async () => {
   /* due frasi a vuoto e poi aspetta; se qualcuno scrive riparte; le frasi dette si ricordano */
   const a = db.doc('anima', G), v = a.freddo; a.freddo = 0; a.t = 0; const dico = async t => { out.length = 0; await bot.dice(G, t, []); return out.some(o => o.text) }; assert(await dico('Prima frase buttata lì.')); assert(await dico('Seconda frase buttata lì.')); assert(!await dico('Terza frase al muro.')); a.t = Date.now() - 4 * 36e5; assert(await dico('Dopo quattro ore sì.')); const on = bot.chat(G).on, an = on.animatore, ds = bot.daSolo; on.animatore = true; bot.daSolo = () => true; await di(12, 'ci sono anche io stasera'); bot.daSolo = ds; on.animatore = an; assert.equal(a.freddo, 0); a.freddo = v
 })
+await T('musica: flusso caricamento vocale coda cache', async () => {
+  const vero = fetch; bot.attesaEditMusica = 0
+  globalThis.fetch = async u => { u = String(u)
+    if (u.includes('accounts.spotify.com')) { await aspetta(40); return Response.json({ access_token: 'prova', expires_in: 3600 }) }
+    if (u.includes('api.spotify.com/v1/search')) return Response.json({ tracks: { items: [{ name: 'Flusso', artists: [{ name: 'Cesco' }], duration_ms: 180000, external_urls: { spotify: 'https://open.spotify.com/track/flusso123' }, album: { images: [] } }] } })
+    if (u.includes('api.audio.test/play')) return Response.json({ audioUrl: 'https://api.audio.test/flusso.mp3', duration: 179, title: 'Flusso', artist: 'Cesco' })
+    if (u.includes('api.audio.test/flusso.mp3')) return new Response(Buffer.from('ID3' + 'y'.repeat(3000)), { headers: { 'content-type': 'audio/mpeg' } })
+    return Response.json({ response: { docs: [] } })
+  }
+  bot.cfg.apiAudio = ['https://api.audio.test/play']
+  try {
+    out.length = 0; az.length = 0; bot.cd.clear(); bot.flood.clear()
+    const p1 = bot.ricevi(msg(12, '.sp Cesco Flusso')); await aspetta(5)
+    const p2 = bot.ricevi(msg(13, '.sp Cesco Flusso')); const p3 = bot.ricevi(msg(14, '.play Cesco Altro'))
+    await Promise.all([p1, p2, p3]); await aspetta(5)
+    const testi = out.map(o => o.text || o.caption || '').join('\n')
+    ha(testi, /R🟢|Spotify · caricamento in corso/); ha(testi, /Già in caricamento/); ha(testi, /posizione \*2\*/); ha(testi, /Spotify letto, preparo il vocale[\s\S]*vocale pronto/)
+    assert(out.some(o => o.edit), 'caricamento non modificato'); assert(!out.some(o => o.image), 'poster nel flusso')
+    assert(out.some(o => o.audio && o.fileName === 'Cesco - Flusso.ogg' && o.seconds === 180), 'vocale senza metadata')
+    assert(az.some(x => x[0] === 'presenza' && x[1] === 'recording'), 'manca sta registrando')
+    bot.cd.clear(); bot.flood.clear(); ha(await di(12, '.sp Cesco Flusso'), /dalla cache[\s\S]*vocale pronto/)
+  } finally { globalThis.fetch = vero; bot.cfg.apiAudio = []; delete bot.attesaEditMusica }
+})
 await T('in privato risponde a chi scrive, senza spam', async () => {
   const v = [cfg.privatoAltri, cfg.privatoRisposte]; ha(await di(10, '.privato risposte', { dm: 1 }), /a chi mi scrive per primo/); assert(!cfg.privatoAltri && cfg.privatoRisposte); bot.aperte = new Map()
   try {
     await assert.rejects(bot.manda(LID(12), 'mai per primo')); ha(await di(12, 'ciao', { dm: 1 }), /un bot[\s\S]*menu/); assert.equal(await di(12, 'ci sei', { dm: 1 }), ''); ha(await di(12, '.ping', { dm: 1 }), /ms/)
     { const veroFetch = fetch; globalThis.fetch = async u => String(u).includes('accounts.spotify.com') ? Response.json({ access_token: 'prova' }) : String(u).includes('api.spotify.com/v1/search') ? Response.json({ tracks: { items: [{ name: 'Azzurro', artists: [{ name: 'Celentano' }], duration_ms: 220000, external_urls: { spotify: 'https://open.spotify.com/track/abc123' } }] } }) : String(u).includes('itunes') ? Response.json({ results: [{ trackName: 'Azzurro', artistName: 'Celentano', artworkUrl100: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg', previewUrl: 'https://audio-ssl.itunes.apple.com/x.m4a' }] }) : String(u).includes('deezer') ? Response.json({ data: [{ type: 'track', link: 'https://www.deezer.com/track/1', title: 'Azzurro', artist: { name: 'Celentano' }, duration: 220 }] }) : Response.json({ response: { docs: [] } })
-      try { for (const c of ['.play azzurro', '.canzone azzurro', '.sp azzurro', '.spotify azzurro']) { bot.cd.clear(); bot.flood.clear(); ha(await di(12, c, { dm: 1 }), /Azzurro[\s\S]*(open\.spotify\.com\/track\/abc123|youtube\.com\/results)/); assert(out.length && out.every(o => o.c === LID(12)), c + ' risponde in privato'); assert(!out.some(o => o.audio), c + ' non manda anteprime come audio intero') }
+      try { for (const c of ['.play azzurro', '.canzone azzurro', '.sp azzurro', '.spotify azzurro']) { bot.cd.clear(); bot.flood.clear(); ha(await di(12, c, { dm: 1 }), /Azzurro[\s\S]*(open\.spotify\.com\/track\/abc123|youtube\.com\/results)/); assert(out.length && out.every(o => o.c === LID(12)), c + ' risponde in privato'); assert(out.filter(o => o.audio).every(o => o.seconds === 220 && o.fileName), c + ' non manda anteprime come audio intero') }
         bot.cd.clear(); bot.flood.clear(); await di(12, '.play azzurro', { dm: 1 }); assert(bot.cd.get('play' + LID(12)) > Date.now(), 'pausa anti-spam play attiva anche in privato')
       } finally { globalThis.fetch = veroFetch } }
     bot.cd.clear(); bot.flood.clear(); for (const a of bot.aperte.values()) { a.min = a.min.slice(-3); a.fino = 0 } ha(await di(12, '.tabu', { dm: 1 }), /spenti|gruppi/)
