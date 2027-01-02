@@ -122,7 +122,7 @@ export class Ai {
           const r = await manda(pensa).catch(e => { if (!pensa || e.stato !== 400) throw e; this.semplici.add(k); return manda(false) }) // qualche modello non accetta quell'opzione
           const t = r.choices?.[0]?.message?.content?.replace(/<(think|thought)>[\s\S]*?(<\/\1>|$)/g, '').trim()
           if (!t) throw Error(SERVIZI[s].nome + ': risposta vuota')
-          this.segnaTempo(s, Date.now() - t1); if (s === 'pollinations') this.fermo[s] = Date.now() + 45000; // Classic gratis: una risposta ogni 45 secondi per rete delete this.colpi?.[k]; if (this.bot.db) { this.segnaUso(s); this.segnaPerche(messaggi, t, extra); this.guarda?.() }
+          this.segnaTempo(s, Date.now() - t1); if (s === 'pollinations') this.fermo[s] = Date.now() + 45000 /* gratis senza chiave: una risposta ogni 45 secondi per rete */; delete this.colpi?.[k]; if (this.bot.db) { this.segnaUso(s); this.segnaPerche(messaggi, t, extra); this.guarda?.() }
           return t.replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#+\s*(.+)$/gm, '*$1*')
         } catch (e) {
           ultimo = e; const lento = /timeout|aborted/i.test(e.message), tutto = e.stato === 401 || !e.stato && !lento && !/risposta vuota/.test(e.message); this.fermo[tutto ? s : k] = Date.now() + (lento ? 12e4 : this.pausa(e, k)); if (e.stato === 401) (this.guasti ??= {})[s] = Date.now() + 36e5; this.guarda?.(); if (lento) this.segnaTempo(s, 30000); if (lento && voce && !extra && s !== 'locale') this.fermo[s] = Math.max(this.fermo[s] || 0, Date.now() + 12e4)

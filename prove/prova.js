@@ -3242,14 +3242,14 @@ await T('negli altri gruppi non si parla di Cosenza', async () => {
   /* la città si capisce dal nome del gruppo, non da com'è impostato il bot */
   const rag = c.ragazzi; delete c.ragazzi; delete c.citta; bot.cfg.citta = 'Cosenza'; try {
     for (const [n, casa] of [['Gruppo Milano', false], ['Chi si rende conto', false], ['Amici d’Italia', false], ['𝐂𝐨𝐬𝐞𝐧𝐳𝐚 & 𝐑𝐞𝐧𝐝𝐞', true], ['Rende e dintorni', true], ['MIGLIORE GRUPPO CS', true]]) { g.subject = n; assert.equal(bot.luogo(G).casa, casa, n); assert.equal(bot.luogo(G).italia, !casa, n) } g.subject = 'Gruppo'; c.citta = 'Torino'; assert.equal(bot.luogo(G).citta, 'Torino'); c.citta = 'Reggio Calabria'; assert(!bot.luogo(G).casa); delete c.citta
-    for (const n of [12, 13, 14]) { const u = bot.utente(LID(n)); delete u.vengoDa; if (u.profilo) u.profilo.zona = 'Roma' }
+    for (const n of [10, 11, 12, 13, 14, 15, 16, 17]) { const u = bot.utente(LID(n)); delete u.vengoDa; if (u.profilo) u.profilo.zona = 'Roma' }
+    bot.cd.clear(); ha(await di(13, '.sonodi Milano'), /Milano[\s\S]*ci sei solo tu/); bot.cd.clear(); ha(await di(12, '.atlante'), /DA DOVE VENIAMO[\s\S]*Milano/)
     bot.ai = { attiva: false }; const salta = /^(torneogruppi|passaggio|puntata|crediti|casuale|fine|configura|cittagruppo|italia|derby|menu|comandi|cerca|novita|collauda|gruppi|province|info)$/, nomi = [...bot.comandi.values()].filter(x => !x.owner && !['proprietario', 'admin', 'protezioni', 'musica'].includes(x.cat) && !salta.test(x.nome)).map(x => x.nome)
     for (const n of nomi) { const p = bot.partite.get(G); if (p) { clearTimeout(p.timer); bot.partite.delete(G) } bot.utente(LID(12)).soldi = 1e5; bot.cd.clear(); bot.flood.clear(); const r = await Promise.race([di(12, '.' + n).catch(() => ''), aspetta(3000)]); const k = X.exec(out.filter(o => o.c === G).map(o => o.text || o.caption || '').join('\n')); if (k) trovati.add(n + ': ' + k.input.slice(Math.max(0, k.index - 40), k.index + 30).replace(/\n/g, ' ')) }
     for (const x of bot.comandi.values()) { const k = X.exec(`${x.desc || ''} ${x.uso || ''}`); if (k && !/^(notizie|italia|cittagruppo)$/.test(x.nome)) trovati.add('aiuto di ' + x.nome + ': ' + k.input) }
     assert.deepEqual([...trovati], [])
     /* chi la nomina può sempre sceglierla, e a Cosenza resta tutto */
     g.subject = 'Cosenza e Rende'; const visti = new Set(); await bot.contesto.run({ chat: G }, async () => { for (let k = 0; k < 80; k++) visti.add(U.scegli(['a Rende', 'a Milano'])) }); assert.equal(visti.size, 2); g.subject = 'Gruppo'; visti.clear(); await bot.contesto.run({ chat: G }, async () => { for (let k = 0; k < 80; k++) visti.add(U.scegli(['a Rende', 'a Milano'])) }); assert.deepEqual([...visti], ['a Milano'])
-    bot.cd.clear(); ha(await di(13, '.sonodi Milano'), /Milano[\s\S]*ci sei solo tu/); bot.cd.clear(); ha(await di(12, '.atlante'), /DA DOVE VENIAMO[\s\S]*Milano/)
   } finally { const p = bot.partite.get(G); if (p) { clearTimeout(p.timer); bot.partite.delete(G) } g.subject = nome; if (rag) c.ragazzi = rag; cit ? c.citta = cit : delete c.citta; bot.cfg.citta = cf; bot.ai = ai; for (const n of [12, 13]) { delete bot.utente(LID(n)).vengoDa } }
 })
 await T('mai un errore interno su nessun comando', async () => {

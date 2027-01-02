@@ -1,6 +1,6 @@
 // Cose che si fanno solo in tanti: una tela da dipingere un quadretto a testa, il palio dei ciucci, la minoranza, la staffetta, la telecronaca della chat.
 import { stop } from '../core.js'
-import { tag, tra, caso, scegli, mescola, num, pulisci, taglia } from '../util.js'
+import { delLuogo, tag, tra, caso, scegli, mescola, num, pulisci, taglia } from '../util.js'
 import { firma } from './strumenti.js'
 import { DELICATO } from './animatore.js'
 const COL = { rosso: '#d9342b', arancione: '#f28a1e', arancio: '#f28a1e', giallo: '#f7cf2e', verde: '#2f9e57', azzurro: '#4cc3ee', blu: '#2458c5', viola: '#7d44bd', rosa: '#f58ab4', marrone: '#7a4a26', nero: '#1a1c22', grigio: '#8c95a3', bianco: '#ffffff' }, W = 18, H = 14
@@ -51,7 +51,7 @@ export default bot => {
 
   /* ---------- la staffetta ---------- */
   bot.cmd(['staffetta'], { ...N, pausa: 20, desc: 'Cinque prove, ognuna fatta da una persona diversa. Tre minuti' }, async m => {
-    const l = mescola(TAPPE).slice(0, 5), fatte = []; let fine = Date.now() + 18e4; const g = bot.gara(m, 180, () => { g.via(); return dice(m, `⏱️ Tempo! Vi siete fermati alla prova *${fatte.length + 1}* su ${l.length}.\nServiva ${l[fatte.length][0]}.`) }), chiede = () => `*Prova ${fatte.length + 1} di ${l.length}:* ${l[fatte.length][0]}`
+    const l = mescola(delLuogo(TAPPE)).slice(0, 5), fatte = []; let fine = Date.now() + 18e4; const g = bot.gara(m, 180, () => { g.via(); return dice(m, `⏱️ Tempo! Vi siete fermati alla prova *${fatte.length + 1}* su ${l.length}.\nServiva ${l[fatte.length][0]}.`) }), chiede = () => `*Prova ${fatte.length + 1} di ${l.length}:* ${l[fatte.length][0]}`
     g.passa = async x => { if (!g.vivo() || !l[fatte.length][1](x, pulisci(x.testo))) return; if (fatte.at(-1) === x.chi || fatte.filter(i => i === x.chi).length > 1) return x.reagisci('✋'); fatte.push(x.chi); await x.reagisci('🏃'); if (fatte.length < l.length) return dice(m, `✅ Testimone preso da *${x.nome}*!\n\n${chiede()}\n_${Math.max(1, Math.round((fine - Date.now()) / 1000))} secondi, non può farla ${x.nome}_`); g.via(); const s = Math.max(0, Math.round((fine - Date.now()) / 1000)), v = 150 + s * 2, chi = [...new Set(fatte)]; for (const i of chi) { bot.utente(i).soldi += v; bot.utente(i).xp += 25 } const r = m.c.staffetta || 0; if (s > r) m.c.staffetta = s; await dice(m, `🏁 *ARRIVATI!* Con ${s} secondi di anticipo${s > r ? ', *record del gruppo*' : ` (record ${r})`}.\n${chi.map(tag).join(' ')} +${num(v)} ${d} a testa`, chi) }
     g.testo = () => { }; return m.scrivi(`🏃 *STAFFETTA*\nCinque prove in tre minuti. Mai la stessa persona due volte di fila, al massimo due prove a testa.\n\n${chiede()}`)
   })

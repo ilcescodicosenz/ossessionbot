@@ -3,6 +3,7 @@ export const caso = n => randomInt(0, n)                       // 0..n-1
 export const tra = (a, b) => a + randomInt(0, b - a + 1)
 /* quello che non c'entra col gruppo in cui si parla (i posti di Cosenza fuori da Cosenza) non si pesca: la regola la mette italia.js */
 let fuoriLuogo = null; export const regolaLuogo = f => { fuoriLuogo = f }
+export const delLuogo = a => { const l = fuoriLuogo ? a.filter(x => !fuoriLuogo(x)) : a; return l.length ? l : a }
 export const scegli = a => { if (!a.length) return undefined; const x = a[caso(a.length)]; if (!fuoriLuogo?.(x)) return x; const l = a.filter(y => !fuoriLuogo(y)); return l.length ? l[caso(l.length)] : x }
 export const mescola = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = caso(i + 1);[a[i], a[j]] = [a[j], a[i]] } return a }
 export const num = n => Math.floor(n).toLocaleString('it-IT', { useGrouping: 'always' })
