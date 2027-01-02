@@ -23,11 +23,11 @@ export default bot => {
   const perDomani = chat => treOrari(chat, 1), proposte = chat => treOrari(chat, (6 - new Date(bot.oraLocale().giorno + 'T12:00:00Z').getUTCDay() + 7) % 7 || 7)
   const corre = new Set(), attese = new Map()
   const NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣'], testo = (x, i) => `${NUM[i]} ${x.e} *${x.t}*\n     ${quando(x.q, fuso())}, ${x.dove}${x.v.length ? `\n     🙋 ${x.v.length}: ${x.v.map(j => bot.nome(j)).join(', ')}` : ''}`
-  const scheda = u => `📍 *CHE FACCIAMO?*\n\n${u.l.map(testo).join('\n\n')}\n\n👉 Reagisci col numero o scrivi *voto 1*. Anche più di uno.\nAltra idea? *${P()}usciamo bowling sabato 21 a Rende*\n\nSi decide ${quando(u.fine, fuso())}.`
-  const mostra = async (chat, u, prima = '') => { const r = await bot.manda(chat, prima + scheda(u), { auto: true }); if (r?.key?.id) u.ids = [...(u.ids || []), r.key.id].slice(-6); bot.db.tocca('usciamo', chat) }
+  const scheda = u => `📍 *CHE FACCIAMO?*\n\n${u.l.map(testo).join('\n\n')}\n\n👉 Reagisci col numero o scrivi *voto 1*. Anche più di uno.\nAltra idea? *${P()}usciamo bowling sabato 21 in centro*\n\nSi decide ${quando(u.fine, fuso())}.`
+  const mostra = async (chat, u, prima = '') => { const r = await bot.manda(chat, prima + scheda(u), { auto: true, preciso: 1 /* i posti li ha scritti la gente: non si cambiano */ }); if (r?.key?.id) u.ids = [...(u.ids || []), r.key.id].slice(-6); bot.db.tocca('usciamo', chat) }
   const vota = (chat, i, k, togli) => { const u = U(chat), x = u?.l[k]; if (!x) return false; const c = x.v.includes(i); if (togli ? !c : c) return false; x.v = togli ? x.v.filter(j => j !== i) : [...x.v, i]; bot.db.tocca('usciamo', chat); return true }
   const locandina = async (e, emo) => { try { const v = e.si.filter(i => bot.parte(e.chat, i)); return await bot.carta?.locandinaUscita({ titolo: e.titolo, dove: e.luogo, quando: quando(e.t, fuso()), n: v.length, facce: await Promise.all(v.slice(0, 12).map(async i => ({ id: i, nome: bot.nome(i), foto: await foto(i) }))), emo }) } catch (x) { bot.log('errore', 'locandina: ' + x.message); return null } }
-  const manda = async (e, id, t, men = e.si) => { const img = await locandina(e); return bot.manda(e.chat, img ? { image: img, caption: t } : t, { menziona: men, auto: true }) }
+  const manda = async (e, id, t, men = e.si) => { const img = await locandina(e); return bot.manda(e.chat, img ? { image: img, caption: t } : t, { menziona: men, auto: true, preciso: 1 }) }
   /** tira le somme: vince la proposta con più persone, ne servono almeno tre */
   bot.chiudiUsciamo = async chat => {
     const u = U(chat); if (!u) return; bot.db.elimina('usciamo', chat); const l = u.l.filter(x => x.q > Date.now() + 36e5).map(x => ({ ...x, v: x.v.filter(i => bot.parte(chat, i)) })).sort((a, b) => b.v.length - a.v.length || a.q - b.q), w = l[0]
@@ -93,7 +93,7 @@ export default bot => {
   const decidi = async (c, x, n) => {
     const cosa = piu(x.cosa) || 'un giro', dove = piu(x.dove) || (bot.luogo(c).casa ? 'in centro' : 'posto da decidere qui'), ora = piu(x.ora) || '21:00', [a, m, g] = x.sab.split('-').map(Number), [hh, mm] = ora.split(':').map(Number), q = istante(a, m, g, hh, mm, fuso()); if (!(q > Date.now() + 18e5)) return false
     const z = bot.db.doc('conta', 'uscite', { n: 0 }), id = String(++z.n); bot.db.tocca('conta', 'uscite'); x.fatta = id; Object.assign(bot.db.doc('uscita', id), { chat: c, titolo: cosa[0].toUpperCase() + cosa.slice(1), luogo: taglia(dove, 80), t: q, da: x.si[0], si: [...x.si], avvisi: 1, bot: 1, matt: n === 0 ? 1 : 0 }); bot.db.tocca('uscita', id)
-    const r = await bot.manda(c, `Ok allora ${giornoDi(n)} alle *${ora}*, *${cosa}*, ${dove} 👍\nPer ora siete in ${x.si.length}: ${x.si.map(tag).join(' ')}\n\nChi si aggiunge risponde *ci sono*.`, { menziona: x.si, auto: true }); if (r?.key?.id) x.ids[r.key.id] = 'fatto'; bot.db.tocca('filo', c); return true
+    const r = await bot.manda(c, `Ok allora ${giornoDi(n)} alle *${ora}*, *${cosa}*, ${dove} 👍\nPer ora siete in ${x.si.length}: ${x.si.map(tag).join(' ')}\n\nChi si aggiunge risponde *ci sono*.`, { menziona: x.si, auto: true, preciso: 1 }); if (r?.key?.id) x.ids[r.key.id] = 'fatto'; bot.db.tocca('filo', c); return true
   }
   /** fa la prossima domanda. subito = l'ha chiesta qualcuno; tutti = avvisa tutto il gruppo; seguito = continua un discorso già aperto */
   bot.filoUscita = async (c, { subito, tutti, seguito } = {}) => {

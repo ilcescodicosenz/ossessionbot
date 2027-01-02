@@ -1,4 +1,4 @@
-// Ossession Bot 7.15.0 — affidabilità: tempi dei comandi, controllo identità LID,
+// Bot di Cesco 7.15.0 — affidabilità: tempi dei comandi, controllo identità LID,
 // registro admin esportabile, backup cifrato con ripristino confermato, pannello
 // in file e stato dei moduli (safe-mode).
 // Autore: Cesco. Italiano nazionale.
@@ -84,7 +84,7 @@ const dataOra715 = (bot, t) => {
   return Number.isNaN(d.getTime()) ? 'data ignota' : d.toISOString().slice(0, 16).replace('T', ' ')
 }
 const nomeSicuro715 = (bot, id) => {
-  if (!id || id === 'bot' || sicuro(() => bot.isIo(id), false)) return maschera715(bot?.cfg?.nome || 'Ossession Bot')
+  if (!id || id === 'bot' || sicuro(() => bot.isIo(id), false)) return maschera715(bot?.cfg?.nome || 'Bot di Cesco')
   return maschera715(taglia(sicuro(() => bot.nome(id), '') || 'utente', 40)) || 'utente'
 }
 
@@ -204,7 +204,7 @@ export const snapshot715 = (bot, ora = Date.now()) => {
     Un backup costruito a mano non può infilare 'sistema' né chiavi pericolose. */
 export const validaSnapshot715 = oggetto => {
   if (!oggetto || typeof oggetto !== 'object' || Array.isArray(oggetto)) throw Error('Ripristino: dentro il file non c’è un backup del bot.')
-  if (oggetto.formato !== FORMATO_BACKUP715) throw Error('Ripristino: questo file non è un backup di Ossession Bot.')
+  if (oggetto.formato !== FORMATO_BACKUP715) throw Error('Ripristino: questo file non è un backup di Bot di Cesco.')
   const grezzi = oggetto.tipi && typeof oggetto.tipi === 'object' ? oggetto.tipi : {}
   const tipi = {}, ignorati = []
   for (const [tipo, contenuto] of Object.entries(grezzi)) {
@@ -387,11 +387,11 @@ export const htmlPannello715 = (bot, ora = Date.now()) => {
   return `<!DOCTYPE html>
 <html lang="it">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pannello Ossession Bot — fotografia</title>
+<title>Pannello Bot di Cesco — fotografia</title>
 <style>body{font-family:system-ui,Arial,sans-serif;margin:24px;line-height:1.45;color:#1c1c1c}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}h1{font-size:22px}h2{font-size:17px;margin-top:28px}.nota{background:#fff7e0;border:1px solid #e3c878;padding:10px 12px;border-radius:8px}</style>
 </head>
 <body>
-<h1>Ossession Bot — fotografia del pannello</h1>
+<h1>Bot di Cesco — fotografia del pannello</h1>
 <p>Generata il ${escHtml715(dataOra715(bot, ora))}${versioneBot715(bot) ? ' · versione ' + escHtml715(versioneBot715(bot)) : ''} · acceso da ${escHtml715(bot?.avvio ? durata(ora - bot.avvio) : 'poco')} · gruppi ${gruppi.length} · comandi registrati ${bot?.comandi?.size ?? '—'} · in coda ${bot?.inCoda || 0} · messaggi ${num(bot?.conta?.messaggi || 0)} · comandi eseguiti ${num(bot?.conta?.comandi || 0)} · errori ${num(bot?.conta?.errori || 0)}</p>
 <p class="nota">Questa è solo una fotografia statica, senza segreti e senza numeri di telefono. Il pannello web vero si apre soltanto dal dispositivo dove gira il bot, su 127.0.0.1:${escHtml715(String(bot?.cfg?.porta || 3330))}: non esporlo su internet.</p>
 ${sezione('Gruppi e protezioni', gruppi.length ? `<table><tr><th>Gruppo</th><th>Membri</th><th>Protezioni</th><th>Stato</th></tr>\n${righeGruppi}\n</table>${gruppi.length > 100 ? `<p>…e altri ${gruppi.length - 100} gruppi non elencati.</p>` : ''}` : '<p>Nessun gruppo.</p>')}

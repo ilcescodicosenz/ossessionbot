@@ -58,7 +58,7 @@ export default bot => {
      vince se può, blocca chi sta per vincere e preferisce il centro. Premio più basso
      che contro una persona, così rigiocare contro il bot non gonfia le gemme. */
   const griglia = (tipo, celle, colonne, linee, titolo, gioca, disegna, colBot) => async m => {
-    const sim = tipo === 'forza4' ? ['🔴', '🟡'] : ['❌', '⭕'], chi = i => i === 'bot' ? `*${bot.cfg.nome || 'Ossession'}*` : tag(i), men = l => l.filter(i => i !== 'bot')
+    const sim = tipo === 'forza4' ? ['🔴', '🟡'] : ['❌', '⭕'], chi = i => i === 'bot' ? `*${bot.cfg.nome || 'Bot di Cesco'}*` : tag(i), men = l => l.filter(i => i !== 'bot')
     const vuoleBot = colBot && (/\b(bot|ossession\w*|io stesso|contro di te)\b/.test(pulisci(m.resto)) || m.citati?.some(i => bot.isIo(i)))
     const av = vuoleBot ? null : m.persona(false); if (av && (av === m.chi || bot.isIo(av))) stop('Scegli un avversario.')
     const attesa = bot.partite.get(m.chat)

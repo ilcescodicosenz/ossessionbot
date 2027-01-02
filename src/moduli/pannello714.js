@@ -1,4 +1,4 @@
-// Ossession Bot 7.14.0 — dashboard del proprietario, congelamento a tempo e filtri con risposta automatica.
+// Bot di Cesco 7.14.0 — dashboard del proprietario, congelamento a tempo e filtri con risposta automatica.
 // Autore: Cesco. Italiano nazionale, nessun dato segreto nelle risposte.
 //
 // Integrazione (da fare in carica.js, qui non si tocca altro):

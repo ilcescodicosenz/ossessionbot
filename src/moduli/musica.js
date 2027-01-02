@@ -53,7 +53,7 @@ const secondiDaDurata = valore => {
 const creaCard = ({ titolo, artista, durata, url, spotifyUrl, fonte }) => {
   const header = spotifyUrl
     ? '◈ 𝗦𝗣𝗢𝗧𝗜𝗙𝗬 • 𝗦𝗬𝗡𝗖 ◈'
-    : '◈ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈'
+    : '◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈'
   const nomeFonte = /youtube|youtu\.be/i.test(url || '') ? 'YouTube'
     : /soundcloud/i.test(url || '') ? 'SoundCloud'
       : /archive\.org/i.test(url || '') ? 'Archive.org'
@@ -511,7 +511,7 @@ export default bot => {
 
   const handlerMusica = async (m, { richiediSpotify = false } = {}) => {
     const testo = taglia(m.resto?.trim() || '', 180)
-    if (!testo) stop(`◈ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈\n▸ Scrivi artista e titolo, oppure incolla un link Spotify, es:\n*${bot.cfg.prefisso}play The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}play https://open.spotify.com/track/...*`)
+    if (!testo) stop(`◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗣𝗟𝗔𝗬𝗘𝗥 ◈\n▸ Scrivi artista e titolo, oppure incolla un link Spotify, es:\n*${bot.cfg.prefisso}play The Weeknd Moth To A Flame*\n*${bot.cfg.prefisso}play https://open.spotify.com/track/...*`)
 
     const matchSpotify = testo.match(SPOTIFY_URL_RE)
     let spotifyInfo = null
@@ -556,7 +556,7 @@ export default bot => {
         '',
         '▱▱▱▱▱▱▱▱▱▱  Caricamento audio...'
       ].join('\n') : [
-        '◈ 𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 • 𝗦𝗬𝗦𝗧𝗘𝗠 ◈',
+        '◈ 𝗕𝗢𝗧 𝗗𝗜 𝗖𝗘𝗦𝗖𝗢 • 𝗦𝗬𝗦𝗧𝗘𝗠 ◈',
         `▸ Scansione: ${query}`,
         '▸ Spotify non ha trovato il brano: provo YouTube e SoundCloud.',
         `▶️ *YouTube:* ${fallbackUrl}`,

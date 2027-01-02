@@ -1,4 +1,4 @@
-OSSESSION BOT 7.17.1
+BOT DI CESCO 7.17.1
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").

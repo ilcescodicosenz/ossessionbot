@@ -1,4 +1,4 @@
-// Ossession Bot 7.17.1 — autore: Cesco.
+// Bot di Cesco 7.17.1 — autore: Cesco.
 // Punti 4-12 della proposta 7.17: diagnostica errori proprietario,
 // trasparenza regole bot, badge positivi, pet leggero collegato a
 // mascotte/bestie, lupus una-notte/caos con bot dichiarati, carta
@@ -401,7 +401,7 @@ export default bot => {
       if (!v.ok) throw Error(v.motivo)
       const host = v.url.hostname.toLowerCase()
       if (!isIP(host)) {
-        const indirizzi = await lookup(host, { all: true }).catch(() => { throw Error('host non raggiungibile') })
+        const indirizzi = await (bot.cercaIp ? bot.cercaIp(host).then(l => l.map(address => ({ address }))) : lookup(host, { all: true })).catch(() => { throw Error('host non raggiungibile') })
         if (!indirizzi.length || indirizzi.some(x => ipPrivato717(x.address))) throw Error('host interno o privato')
       }
       const r = await fetch(v.url, {

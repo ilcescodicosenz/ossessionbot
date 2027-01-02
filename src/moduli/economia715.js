@@ -1,4 +1,4 @@
-// Ossession Bot 7.15.0 — autore: Cesco.
+// Bot di Cesco 7.15.0 — autore: Cesco.
 // Economia di gruppo in italiano nazionale: raid contro un boss, proprietà,
 // collezione di carte italiane e mercato tra persone con deposito a garanzia.
 // Le gemme sono solo del gioco: non sono soldi veri e non si comprano.

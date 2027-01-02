@@ -6,7 +6,7 @@ const BOT = 'bot', SIM = { R: '♔', D: '♕', T: '♖', A: '♗', C: '♘', P: 
 /* quanto ci pensa, quante volte su cento muove a caso, quanto vale batterlo */
 const LIVELLI = { facile: [60, 40, 150], medio: [160, 12, 400], difficile: [900, 0, 1000] }
 export default bot => {
-  const P = () => bot.cfg.prefisso, d = '💎', G = { cat: 'giochi', gruppo: 1 }, N = i => i === BOT ? 'Ossession' : bot.nome(i), chi = i => i === BOT ? '*Ossession*' : tag(i), persone = l => l.filter(i => i !== BOT), turno = g => g.g[g.s.w ? 0 : 1], solo = g => g.g.includes(BOT), viva = g => { if (!g || Date.now() - g.t >= 2 * 864e5) return false; /* WhatsApp può cambiare il codice con cui chiama una persona a partita iniziata: è sempre lei */ const n = g.g.map(i => i === BOT ? i : bot.id(i)); if (n.some((i, k) => i !== g.g[k])) g.g = n; return true },
+  const P = () => bot.cfg.prefisso, d = '💎', G = { cat: 'giochi', gruppo: 1 }, N = i => i === BOT ? bot.cfg.nome : bot.nome(i), chi = i => i === BOT ? `*${bot.cfg.nome}*` : tag(i), persone = l => l.filter(i => i !== BOT), turno = g => g.g[g.s.w ? 0 : 1], solo = g => g.g.includes(BOT), viva = g => { if (!g || Date.now() - g.t >= 2 * 864e5) return false; /* WhatsApp può cambiare il codice con cui chiama una persona a partita iniziata: è sempre lei */ const n = g.g.map(i => i === BOT ? i : bot.id(i)); if (n.some((i, k) => i !== g.g[k])) g.g = n; return true },
     presi = new WeakMap(), occupati = { has: c => Date.now() - (presi.get(c) || 0) < 8000, add: c => presi.set(c, Date.now()), delete: c => presi.delete(c) }
   const COME = '*Come si muove*\n▸ Scrivi la casella del pezzo, per esempio *e2*: ti mostro dove può andare\n▸ Poi scrivi il *numero*\n\nSe sai già dove andare: *e4*, *e2 e4*, *cavallo f3*, *arrocco*.\nAnche *mosse*, *mangio*, *mi arrendo*.'
   const mostra = async (m, g, t, { mete = [], scelto = -1, accesi = [], men } = {}) => {
@@ -33,7 +33,7 @@ export default bot => {
   }
   const gioca = async (m, g, x) => {
     void m.reagisci('♟️');     if (solo(g)) g.prima = { s: g.s, ult: g.ult, quiete: g.quiete, n: g.n }; let r = `*${m.nome}*: ${sposta(g, x)}`; if (await finita(m, g, r)) return
-    if (turno(g) === BOT) { const [ms, caso, ] = LIVELLI[g.liv], y = Math.random() * 100 < caso ? scegli(mosse(g.s)) : (z => [z.da, z.a])(migliore(g.s, bot.tempoScacchi ?? ms)); r += `\n*Ossession*: ${sposta(g, y)}`; if (await finita(m, g, r)) return }
+    if (turno(g) === BOT) { const [ms, caso, ] = LIVELLI[g.liv], y = Math.random() * 100 < caso ? scegli(mosse(g.s)) : (z => [z.da, z.a])(migliore(g.s, bot.tempoScacchi ?? ms)); r += `\n*${bot.cfg.nome}*: ${sposta(g, y)}`; if (await finita(m, g, r)) return }
     bot.db.tocca('chat', m.chat); consiglia(m.chat, g); return mostra(m, g, `${r}${scacco(g.s) ? '\n⚠️ *Scacco!*' : ''}\n\n👉 Tocca a ${chi(turno(g))}`)
   }
   /* più mosse possibili: numeri sulla scacchiera e la stessa lista scritta */
@@ -55,7 +55,7 @@ export default bot => {
     } finally { occupati.delete(g) }
   }
   /* se si è spento mentre toccava a lui, la fa adesso */
-  const riprendi = async (m, g) => { if (turno(g) !== BOT || occupati.has(g)) return false; occupati.add(g); try { const x = migliore(g.s, bot.tempoScacchi ?? LIVELLI[g.liv][0]), r = `*Ossession*: ${sposta(g, [x.da, x.a])}`; if (!await finita(m, g, r)) { bot.db.tocca('chat', m.chat); consiglia(m.chat, g); await mostra(m, g, `${r}\n\n👉 Tocca a ${chi(turno(g))}`) } return true } finally { occupati.delete(g) } }
+  const riprendi = async (m, g) => { if (turno(g) !== BOT || occupati.has(g)) return false; occupati.add(g); try { const x = migliore(g.s, bot.tempoScacchi ?? LIVELLI[g.liv][0]), r = `*${bot.cfg.nome}*: ${sposta(g, [x.da, x.a])}`; if (!await finita(m, g, r)) { bot.db.tocca('chat', m.chat); consiglia(m.chat, g); await mostra(m, g, `${r}\n\n👉 Tocca a ${chi(turno(g))}`) } return true } finally { occupati.delete(g) } }
   /* non è il suo turno: gli dice di chi è, di che colore è e da quanto si aspetta */
   const detti = new Map(), aspetta = m => { const g = mia(m) || m.c.scacchi, i = turno(g), k = m.chat + m.chi; if (detti.get(k) === g.t) return m.reagisci('⏳'); detti.set(k, g.t); if (detti.size > 300) detti.delete(detti.keys().next().value); if (g.ult && !solo(g) && m.testo.toLowerCase().replace(/[^a-h1-8]/g, '').endsWith(nomeCasella(g.ult[0]) + nomeCasella(g.ult[1]))) return mostra(m, g, `👍 *${nomeCasella(g.ult[0])} → ${nomeCasella(g.ult[1])}* l’hai già fatta.\n👉 Tocca a ${chi(i)}`); const min = Math.floor((Date.now() - g.t) / 6e4); return m.rispondi(`⏳ Adesso tocca a ${chi(i)}, che ha i pezzi ${g.s.w ? '*bianchi* ⚪' : '*neri* ⚫'}${min > 1 ? ` (si aspetta da ${min < 120 ? `${min} minuti` : `${Math.floor(min / 60)} ore`})` : ''}.\nTu hai i ${g.s.w ? 'neri ⚫' : 'bianchi ⚪'}.\n\nPer rivedere la scacchiera: *${P()}scacchi*. Se non risponde più: *${P()}arrendi*, poi *${P()}scacchi @persona*.`, { menziona: persone([i]) }) }
   const resa = async m => { const g = mia(m) || m.vip && m.c.scacchi; if (!g) stop('Non stai giocando.'); togli(m, g); const dentro = g.g.includes(m.chi), v = g.g.find(i => i !== m.chi), pr = dentro && !solo(g) && g.n > 5; if (pr) bot.utente(v).soldi += 400; return m.scrivi(`🏳️ Partita finita.${dentro ? ` ${v === BOT ? 'Vinco io 😎' : `Vince ${chi(v)}`}${pr ? ` · +400 ${d}` : ''}` : ''}`, { menziona: dentro ? persone([v]) : [] }) }

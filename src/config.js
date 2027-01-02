@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, copyFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-export const BASE = { nome: 'Ossession Bot', creatore: 'Cesco', instagram: 'ceschino5_', tiktok: 'ceschino5_', proprietari: [], fondatori: [], exFondatori: [], aggiornaDa: 'ilcescodicosenz/ossessionbot/v3', prefisso: '.', fuso: 'Europe/Rome', citta: 'Italia', rifiutaChiamate: true, autoAggiorna: true, tieniSveglio: true, archivia: true, privatoAltri: false, privatoRisposte: true, avvisaPosta: true, iaPrivato: false, porta: 3330, numeroBot: '', telegram: { token: '', chat: 0, segreto: '', nome: '' }, youtube: '', github: '', ia: { groq: '', gemini: '', openrouter: '' } }
+export const BASE = { nome: 'Bot di Cesco', creatore: 'Cesco', instagram: 'ceschino5_', tiktok: 'ceschino5_', proprietari: [], fondatori: [], exFondatori: [], aggiornaDa: 'ilcescodicosenz/ossessionbot/v3', prefisso: '.', fuso: 'Europe/Rome', citta: 'Italia', rifiutaChiamate: true, autoAggiorna: true, tieniSveglio: true, archivia: true, privatoAltri: false, privatoRisposte: true, avvisaPosta: true, iaPrivato: false, porta: 3330, numeroBot: '', telegram: { token: '', chat: 0, segreto: '', nome: '' }, youtube: '', github: '', ia: { groq: '', gemini: '', openrouter: '' } }
 /* cambia chi comanda: almeno un fondatore resta sempre; chi viene tolto non rientra dal file fondatore.json */
 export function cambiaProprietari(cfg, lista) {
   const p = [...new Set(lista)], resta = cfg.fondatori.filter(x => p.includes(x)), via = cfg.fondatori.filter(x => !p.includes(x)); if (cfg.fondatori.length && !resta.length) throw Error('Deve restare almeno un fondatore')
@@ -9,6 +9,7 @@ export function cambiaProprietari(cfg, lista) {
 export function apriConfig(file, fond) {
   let c = {}
   if (existsSync(file)) try { c = JSON.parse(readFileSync(file, 'utf8')) } catch { copyFileSync(file, file + '.rotto'); console.log('⚠️ Impostazioni illeggibili: riparto da quelle di base (copia in ' + file + '.rotto)') }
+  if (/^ossession(?: ?bot)?$/i.test(String(c.nome || '').trim())) delete c.nome // il bot ha cambiato nome
   if (c.tiktok === 'pergliamicicesco') delete c.tiktok // era quello sbagliato
   const cfg = { ...structuredClone(BASE), ...c, ia: { ...BASE.ia, ...c.ia }, telegram: { ...BASE.telegram, ...c.telegram } }
   // i numeri del fondatore stanno in un file a parte, che non va mai su GitHub

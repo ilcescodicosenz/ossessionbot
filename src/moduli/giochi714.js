@@ -1,4 +1,4 @@
-// Ossession Bot 7.14.0 — autore: Cesco.
+// Bot di Cesco 7.14.0 — autore: Cesco.
 // Novità originali: il cestino del gruppo, il fantacalcio simulato, memoria flash,
 // scarica-colore contro il bot e l'impronta (hash) di un testo.
 // Tutto in italiano nazionale. Le gemme sono solo del gioco: non sono soldi veri.

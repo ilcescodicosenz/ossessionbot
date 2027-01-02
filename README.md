@@ -1,4 +1,4 @@
-# Ossession Bot
+# Bot di Cesco
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 

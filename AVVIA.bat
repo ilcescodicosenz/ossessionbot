@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Ossession Bot
+title Bot di Cesco
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 if exist "%ProgramFiles%\nodejs\node.exe" set "PATH=%ProgramFiles%\nodejs;%PATH%"

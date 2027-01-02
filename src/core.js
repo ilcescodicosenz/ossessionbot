@@ -285,7 +285,8 @@ export class Bot {
     if (gruppo) this.collega(k.participant, k.participantAlt); else if (!k.fromMe) this.collega(chat, k.remoteJidAlt)
     if (gruppo && k.fromMe && String(k.participant).endsWith('@lid')) this.collega(k.participant, this.sock.user.id) // il proprio secondo codice, se WhatsApp non l'ha detto al collegamento
     const chi = this.id(k.fromMe ? this.sock.user.id : gruppo ? k.participant : chat)
-    const testo = this.testoDi(cont) || '', tipo = this.tipoDi(cont)
+    /* chi lo chiama per nome intero, «bot di Cesco fai la tombola», viene capito come «bot fai la tombola» */
+    const T0 = this.testoDi(cont) || '', testo = T0.startsWith(this.cfg.prefisso) ? T0 : T0.replace(/\bbot di cesco\b/gi, 'bot'), tipo = this.tipoDi(cont)
     const ctx = Object.values(cont || {}).find(v => v && typeof v === 'object' && v.contextInfo)?.contextInfo
     const m = { bot: this, raw, chat, gruppo, chi, testo, cont, tipo, tag: tag(chi), citati: (ctx?.mentionedJid || []).map(j => this.id(j)), tuttiTaggati: !!ctx?.nonJidMentions }
     if (ctx?.quotedMessage && !(cont && this.toccato(cont))) {
@@ -381,6 +382,8 @@ export class Bot {
       }
       const v = [...migliori.values()].sort((x, y) => x[0] - y[0] || Math.abs(x[1].nome.length - nome.length) - Math.abs(y[1].nome.length - nome.length)).slice(0, 3)
       if (!v.length) return m.gruppo ? m.reagisci('❓') : m.rispondi(`❓ Il comando *${this.cfg.prefisso}${nome.slice(0, 25)}* non esiste. Li trovi tutti con *${this.cfg.prefisso}menu*`)
+      /* al proprietario, se il comando è chiaro, basta rispondere sì: non deve riscriverlo */
+      if (m.owner && this.proponi && v[0][0] <= (nome.length > 6 ? 2 : 1) && !(v[1] && v[1][0] === v[0][0])) return this.proponi(m, v[0][1], corpo.slice(parola.length).trim())
       return m.rispondi(`🤔 Forse intendevi uno di questi?\n${v.map(([, k]) => `▸ *${this.cfg.prefisso}${k.nome}*${k.desc ? ' — ' + k.desc[0].toLowerCase() + k.desc.slice(1) : ''}`).join('\n')}\n\nScrivi tu quello giusto: non lo faccio da solo.`)
     }
     /* chi copia l'esempio alla lettera lascia dentro «codice», «nome» o «link»: se dopo c'è altro, quella parola si toglie */

@@ -1,4 +1,4 @@
-// I nomi dei comandi del primo Ossession, più quelli che mancavano.
+// I nomi dei comandi del primo bot, più quelli che mancavano.
 import { BRUTTE } from '../giudizio.js'
 import { INTERRUTTORI, stop } from '../core.js'
 import { tag, tra, caso, scegli, mescola, num, pulisci, barra, taglia, vuole } from '../util.js'

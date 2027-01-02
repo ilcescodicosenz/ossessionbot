@@ -1,4 +1,4 @@
-// Ossession Bot 7.16.0 — autore: Cesco.
+// Bot di Cesco 7.16.0 — autore: Cesco.
 // Ricerca comandi intelligente, primi passi per gruppi nuovi, reputazione
 // positiva, missioni cooperative, presenze agli eventi, baratto con gemme in
 // deposito, mini cruciverba, Scarabeo, anime/manga/podcast (solo info e

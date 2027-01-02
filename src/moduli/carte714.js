@@ -1,4 +1,4 @@
-// Ossession Bot 7.14.0 — autore: Cesco.
+// Bot di Cesco 7.14.0 — autore: Cesco.
 // Cirulla (variante di casa della scopa), Lupus con giocatori bot di riempimento
 // e riconoscimento di una canzone dalle parole. Italiano nazionale.
 //
@@ -124,7 +124,7 @@ export default bot => {
     }
     const controBot = !av || av === m.chi || bot.isIo(av)
     const io = controBot ? [m.chi, BOT] : [m.chi, av]
-    const N = i => i === BOT ? 'Ossession' : bot.nome(i)
+    const N = i => i === BOT ? bot.cfg.nome : bot.nome(i)
     const g = bot.gara(m, 900, () => g.via())
     g.nome = 'cirulla'; g.vivi = () => io.filter(i => i !== BOT)
 
@@ -159,7 +159,7 @@ export default bot => {
       if (vincitore !== undefined) { // resa o abbandono
         const premio = mosse >= 8 && vincitore !== BOT ? 250 : 0
         if (premio) premia([vincitore], premio)
-        return m.scrivi(`${prima}\n\n🏆 Vince ${vincitore === BOT ? '*Ossession*' : tag(vincitore)}${premio ? ` *+${num(premio)}* ${d}` : mosse < 8 ? '\nPartita troppo corta: niente premio.' : ''}\nRivincita: *${P()}cirulla*`, { menziona: vincitore === BOT ? [] : [vincitore] })
+        return m.scrivi(`${prima}\n\n🏆 Vince ${vincitore === BOT ? `*${bot.cfg.nome}*` : tag(vincitore)}${premio ? ` *+${num(premio)}* ${d}` : mosse < 8 ? '\nPartita troppo corta: niente premio.' : ''}\nRivincita: *${P()}cirulla*`, { menziona: vincitore === BOT ? [] : [vincitore] })
       }
       let r = prima
       if (terra.length && ultimo) { r += `Le ultime a terra vanno a ${ultimo.nome}.\n\n`; ultimo.carte.push(...terra); terra = [] }

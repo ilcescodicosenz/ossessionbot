@@ -1,4 +1,4 @@
-// Ossession Bot 7.15.0 — autore: Cesco.
+// Bot di Cesco 7.15.0 — autore: Cesco.
 // Novità: flood di colori, tombola col bot seduto al tavolo, torneo fra gruppi
 // (solo con consenso degli admin), personaggi dichiarati del bot, riassunto di
 // documenti, studio guidato e «che vedi» per le foto. Italiano nazionale.

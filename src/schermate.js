@@ -60,12 +60,12 @@ export function svgSchermata(dati = {}, opz = {}) {
   s.push(`<rect width="${W}" height="${H}" fill="${STILE_TELEFONO.cornice}"/><rect x="28" y="28" width="${W - 56}" height="${H - 56}" rx="104" fill="#000" stroke="${STILE_TELEFONO.bordo}" stroke-width="5"/>`)
   s.push(`<g clip-path="url(#schermo)"><rect x="${S.x}" y="${S.y}" width="${S.larghezza}" height="${S.altezza}" fill="url(#fondo)"/><ellipse cx="${S.x + 90}" cy="${S.y + 150}" rx="330" ry="260" fill="${t.a}" fill-opacity=".16"/><ellipse cx="${S.x + S.larghezza - 40}" cy="${S.y + S.altezza - 90}" rx="300" ry="240" fill="${t.a}" fill-opacity=".12"/>`)
   /* barra di stato e tacca, come nel menu */
-  s.push(testo(X + 8, S.y + 52, 27, '#fff', pulito(dati.ora || 'Ossession', 18), 'font-weight="700"'))
+  s.push(testo(X + 8, S.y + 52, 27, '#fff', pulito(dati.ora || 'Bot di Cesco', 18), 'font-weight="700"'))
   s.push(`<rect x="${W / 2 - 82}" y="${S.y + 18}" width="164" height="34" rx="17" fill="#000"/><g fill="#fff"><rect x="${destra - 118}" y="${S.y + 40}" width="6" height="10" rx="2"/><rect x="${destra - 108}" y="${S.y + 35}" width="6" height="15" rx="2"/><rect x="${destra - 98}" y="${S.y + 30}" width="6" height="20" rx="2"/><rect x="${destra - 88}" y="${S.y + 25}" width="6" height="25" rx="2"/></g><rect x="${destra - 68}" y="${S.y + 27}" width="52" height="24" rx="7" fill="none" stroke="#fff" stroke-width="2.2"/><rect x="${destra - 63}" y="${S.y + 32}" width="32" height="14" rx="3" fill="#fff"/><rect x="${destra - 13}" y="${S.y + 34}" width="4" height="10" rx="2" fill="#fff"/>`)
   let y = S.y + 118
   if (dati.occhiello) { s.push(testo(X, y, 24, t.a, tronca(pulito(dati.occhiello, 42).toLocaleUpperCase('it'), conFoto ? L - F.lato - 24 : L, 24), 'font-weight="800" letter-spacing="2"')); y += 18 }
   const titoloL = conFoto ? L - F.lato - 28 : L - (dati.icona ? 92 : 0)
-  const titolo = pulito(dati.titolo || 'Ossession Bot', 64), dimTitolo = adatta(titolo, titoloL, 58, 34)
+  const titolo = pulito(dati.titolo || 'Bot di Cesco', 64), dimTitolo = adatta(titolo, titoloL, 58, 34)
   const righeTitolo = spezza(titolo, titoloL, dimTitolo, 2)
   righeTitolo.forEach((r, i) => s.push(testo(X, y + 52 + i * (dimTitolo + 8), dimTitolo, '#fff', r, 'font-weight="800"')))
   y += 52 + (righeTitolo.length - 1) * (dimTitolo + 8) + 16
@@ -116,7 +116,7 @@ export function svgSchermata(dati = {}, opz = {}) {
   })
   const piede = pulito(dati.piede, 120)
   if (piede) spezza(piede, L, 24, 2).forEach((r, i) => s.push(testo(W / 2, S.y + S.altezza - 72 + i * 30, 24, '#c3ccd6', r, 'text-anchor="middle"')))
-  s.push(testo(W / 2, S.y + S.altezza - 24, 20, '#8d99a8', tronca(pulito(dati.marchio || 'Ossession Bot · di Cesco', 48), L, 20), 'font-weight="700" text-anchor="middle" letter-spacing="1"'))
+  s.push(testo(W / 2, S.y + S.altezza - 24, 20, '#8d99a8', tronca(pulito(dati.marchio || 'Bot di Cesco', 48), L, 20), 'font-weight="700" text-anchor="middle" letter-spacing="1"'))
   s.push(`<rect x="${W / 2 - 92}" y="${S.y + S.altezza - 12}" width="184" height="6" rx="3" fill="#fff" fill-opacity=".55"/></g>`)
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="${FONT}">${s.join('')}</svg>`
 }
@@ -150,7 +150,7 @@ export function datiBancaSchermata(d = {}) {
   if (d.salvadanaio) righe.push({ etichetta: 'Salvadanaio', valore: typeof d.salvadanaio === 'string' ? d.salvadanaio : `${numero(d.salvadanaio.q || 0)} su ${numero(d.salvadanaio.m || 0)}`, nota: d.salvadanaio.n || '' })
   if (d.antifurto) righe.push({ etichetta: 'Antifurto', valore: typeof d.antifurto === 'string' ? d.antifurto : 'Acceso' })
   return {
-    occhiello: 'Banca Ossession', titolo: d.nome || 'Il tuo conto', icona: 'banca', tema: d.tema || 'oro',
+    occhiello: 'Banca di Cesco', titolo: d.nome || 'Il tuo conto', icona: 'banca', tema: d.tema || 'oro',
     sottotitolo: d.conto ? `Conto ${String(d.conto).replace(/^[^\p{L}\p{N}]+/u, '')}` : 'Saldo, prestiti e sicurezza',
     badge: [pin === 'Non impostato' ? 'PIN da impostare' : 'PIN attivo', prestito?.scaduto ? 'Prestito scaduto' : ''].filter(Boolean),
     eroe: { etichetta: 'Patrimonio', valore: numero(d.totale ?? (Number(d.tasca ?? d.soldi ?? 0) + Number(d.banca ?? 0))) + ' gemme', nota: d.domani ? `Domani +${numero(d.domani)}` : '' },

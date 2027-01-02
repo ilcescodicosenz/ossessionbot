@@ -1,4 +1,4 @@
-// OSSESSION BOT 3.0
+// BOT DI CESCO 3.0
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,7 +34,7 @@ const srv = pannello(bot, wa, radice); let porta = cfg.porta
 srv.on('error', e => { if (e.code === 'EADDRINUSE' && porta < cfg.porta + 1) { console.log('\n⚠️  Il bot è già acceso in un’altra finestra. Chiudi quella e riprova.\n'); process.exit(78) } throw e })
 srv.listen(porta, '127.0.0.1', () => {
   const u = `http://localhost:${porta}`
-  console.log(`\n   ⟆ OSSESSION BOT ${bot.aggiornatore.qui().versione} ⟇ ✦   ${bot.comandi.size} comandi\n\n   Pannello:  ${u}\n`)
+  console.log(`\n   ⟆ BOT DI CESCO ${bot.aggiornatore.qui().versione} ⟇ ✦   ${bot.comandi.size} comandi\n\n   Pannello:  ${u}\n`)
   if (!process.env.RIAVVIO) apri(u)
   wa.avvia().catch(e => { bot.guasto('avvio', e); bot.stato.avviso = 'Avvio non riuscito: ' + e.message })
 })

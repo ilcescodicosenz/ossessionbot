@@ -5,7 +5,7 @@ D() { proot-distro login debian -- /bin/bash -c "cd /root/ossession && $1"; }
 accendi() {
   D 'test -s dati/sessione.db' 2>/dev/null || [ "$1" = nuovo ] || { echo; echo "  Qui non ci sono ancora i dati del PC. Scrivi: ossession importa"; echo; exit 1; }
   if curl -s -m 3 -o /dev/null http://127.0.0.1:3330/; then echo "  Il bot e gia acceso su questo telefono."; exit 0; fi
-  rm -f "$SPENTO"; termux-wake-lock 2>/dev/null; echo; echo "  OSSESSION BOT ACCESO."; echo "  Non chiudere quest'app: premi solo il tasto Home."; echo "  Pannello, da questo telefono: http://localhost:3330"; echo
+  rm -f "$SPENTO"; termux-wake-lock 2>/dev/null; echo; echo "  BOT DI CESCO ACCESO."; echo "  Non chiudere quest'app: premi solo il tasto Home."; echo "  Pannello, da questo telefono: http://localhost:3330"; echo
   while ! D 'NIENTE_BROWSER=1 node --no-warnings guardiano.js'; do echo "  Si e fermato, lo riaccendo..."; sleep 5; done; touch "$SPENTO"; echo "  Spento."
 }
 importa() {

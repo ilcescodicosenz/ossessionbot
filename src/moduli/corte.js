@@ -69,7 +69,7 @@ export default bot => {
      anche la propria flotta. */
   const navaleSfida = async (m, avversario) => {
     const LATI = 8, NAVI = [[4, 'ammiraglia'], [3, 'incrociatore'], [3, 'cacciatorpediniere'], [2, 'pattugliatore']], solo = avversario === 'bot'
-    const giocatori = [m.chi, avversario], nome = i => i === 'bot' ? (bot.cfg.nome || 'Ossession') : bot.nome(i), chi = i => i === 'bot' ? `*${nome(i)}*` : tag(i)
+    const giocatori = [m.chi, avversario], nome = i => i === 'bot' ? (bot.cfg.nome || 'Bot di Cesco') : bot.nome(i), chi = i => i === 'bot' ? `*${nome(i)}*` : tag(i)
     const flotta = () => { const mare = Array(LATI * LATI).fill(-1), navi = []; for (const [k, [L]] of NAVI.entries()) for (; ;) { const o = tra(0, 1), x = tra(0, o ? LATI - L : LATI - 1), y = tra(0, o ? LATI - 1 : LATI - L), c = Array.from({ length: L }, (_, i) => o ? y * LATI + x + i : (y + i) * LATI + x); if (c.some(i => mare[i] >= 0)) continue; c.forEach(i => { mare[i] = k }); navi.push({ c, vive: L, nome: NAVI[k][1] }); break } return { mare, navi } }
     const flotte = [flotta(), flotta()], spari = [new Map(), new Map()], coord = i => 'ABCDEFGH'[i % LATI] + (Math.floor(i / LATI) + 1)
     let turno = 0, finita = false

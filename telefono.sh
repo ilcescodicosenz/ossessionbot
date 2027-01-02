@@ -1,10 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Prepara Ossession Bot su un telefono Android, dentro Termux. Si puo rifare quante volte si vuole: non cancella i dati.
+# Prepara Bot di Cesco su un telefono Android, dentro Termux. Si puo rifare quante volte si vuole: non cancella i dati.
 [ -n "$PREFIX" ] && command -v pkg >/dev/null || { echo "Questo va aperto dentro l'app Termux."; exit 1; }
 R=$HOME/ossession-registro.txt; : > "$R"; export DEBIAN_FRONTEND=noninteractive
 ko() { echo; echo "  FERMO AL PASSO: $1"; echo "  Manda a Cesco una foto di queste righe:"; echo; tail -n 12 "$R"; exit 1; }
 fai() { echo "  $1..."; shift; "$@" >> "$R" 2>&1 </dev/null; }
-echo; echo "  OSSESSION BOT, preparo il telefono"; echo "  Ci vogliono 10-20 minuti. Tieni l'app aperta e il telefono in carica."; echo
+echo; echo "  BOT DI CESCO, preparo il telefono"; echo "  Ci vogliono 10-20 minuti. Tieni l'app aperta e il telefono in carica."; echo
 command -v termux-wake-lock >/dev/null && termux-wake-lock
 LIBERI=$(df -k "$HOME" | awk 'NR==2{print int($4/1048576)}'); [ "${LIBERI:-9}" -ge 3 ] || { echo "  Servono almeno 3 GB liberi, qui ce ne sono $LIBERI."; exit 1; }
 OPZ="-y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confnew"

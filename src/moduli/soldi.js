@@ -12,7 +12,7 @@ const MISSIONI = { msg: ['💬 Scrivi 30 messaggi', 30, 400], cmd: ['⚡ Usa 8 c
 const RUOTA = [['💎 500', 500], ['💎 1.000', 1000], ['💎 200', 200], ['💸 Niente', 0], ['💎 3.000', 3000], ['💎 100', 100], ['🗝️ Chiave', 'chiave'], ['🍀 Quadrifoglio', 'fortuna']]
 export default bot => {
   const P = () => bot.cfg.prefisso, S = { cat: 'soldi' }, d = '💎'
-  bot.livello = xp => { const n = Math.floor(Math.sqrt(xp / 60)), da = n * n * 60, a = (n + 1) ** 2 * 60; return { n, fatti: xp - da, serve: a - da, titolo: ['Novellino', 'Curioso', 'Di casa', 'Fedelissimo', 'Veterano', 'Pilastro', 'Mito', 'Leggenda', 'Ossessionato'][Math.min(8, Math.floor(n / 5))] } }
+  bot.livello = xp => { const n = Math.floor(Math.sqrt(xp / 60)), da = n * n * 60, a = (n + 1) ** 2 * 60; return { n, fatti: xp - da, serve: a - da, titolo: ['Novellino', 'Curioso', 'Di casa', 'Fedelissimo', 'Veterano', 'Pilastro', 'Mito', 'Leggenda', 'Inarrestabile'][Math.min(8, Math.floor(n / 5))] } }
   const pausa = (m, k, ms) => { if (m.owner) return; const f = manca(m.u.cd[k]); if (f) stop(`⏳ Riprova tra *${durata(f)}*.`); m.u.cd[k] = Date.now() + Math.min(ms, ATTESA) }
   /** legge una puntata: numero, "tutto", "metà" */
   const punta = (m, a = m.arg[0], max = 50000) => { const s = pulisci(a); const n = s === 'tutto' || s === 'all' ? Math.min(max, m.u.soldi) : s === 'meta' ? Math.floor(m.u.soldi / 2) : Math.floor(+String(a ?? '').replace(/\./g, '')); if (!(n >= 10)) stop(`Quanto punti? Minimo 10 ${d}. Esempio: *${P()}${m.usato} 100*`); if (n > max) stop(`Puntata massima: ${num(max)} ${d}`); if (n > m.u.soldi) stop(`Non ce li hai: in tasca hai *${num(m.u.soldi)}* ${d}`); return n }
