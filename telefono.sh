@@ -32,5 +32,5 @@ if [ ! -f $B/index.js ]; then curl -fsSL --retry 3 https://codeload.github.com/i
 cd $B; npm install --omit=dev --no-audit --no-fund; node --no-warnings prove/controllo.js
 node -e "import(\"sharp\").then(s=>s.default(Buffer.from(\"<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"90\\\" height=\\\"40\\\"><text y=\\\"30\\\">ok</text></svg>\")).png().toBuffer()).then(b=>process.exit(b.length>200?0:1))"' || ko "5, bot"
 curl -fsSL --retry 3 https://raw.githubusercontent.com/ilcescodicosenz/ossessionbot/v3/ossession.sh -o "$PREFIX/bin/ossession" >> "$R" 2>&1 || ko "5, bot"
-chmod +x "$PREFIX/bin/ossession"
+chmod +x "$PREFIX/bin/ossession"; ln -sf "$PREFIX/bin/ossession" "$PREFIX/bin/botcesco"
 echo; echo "  TUTTO PRONTO. Il bot non e ancora acceso: prima si spostano i dati dal PC."; echo "  Manda a Cesco una foto di questo schermo."; echo

@@ -22,6 +22,7 @@ importa() {
 metti() {
   # il comando si aggiorna da solo con quello appena scaricato, senza disturbare il bot acceso
   if [ "$(readlink -f "$0")" != "$(readlink -f "$PREFIX/bin/ossession")" ]; then cp "$0" "$PREFIX/bin/ossession.n" && chmod +x "$PREFIX/bin/ossession.n" && mv -f "$PREFIX/bin/ossession.n" "$PREFIX/bin/ossession"; fi
+  ln -sf "$PREFIX/bin/ossession" "$PREFIX/bin/botcesco"
   touch "$HOME/.bashrc"; grep -q 'ossession auto' "$HOME/.bashrc" || echo 'ossession auto' >> "$HOME/.bashrc"
 }
 # aprire l'app basta: se il bot e spento parte da solo

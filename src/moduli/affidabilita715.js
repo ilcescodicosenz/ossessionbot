@@ -143,7 +143,7 @@ export const decifraBackup715 = (dati, password) => {
   } else throw Error('Ripristino: il file del backup non si legge.')
   if (b.length > MAX_BACKUP715) throw Error('Ripristino: file troppo grande, non sembra un backup del bot.')
   if (b.length <= TESTA715 || !b.subarray(0, MAGIA715.length).equals(MAGIA715))
-    throw Error('Ripristino: questo non è un file .ossession-backup (o è rovinato).')
+    throw Error('Ripristino: questo non è un file di backup del bot (o è rovinato).')
   const salt = b.subarray(MAGIA715.length, MAGIA715.length + SALT715)
   const iv = b.subarray(MAGIA715.length + SALT715, MAGIA715.length + SALT715 + IV715)
   const tag = b.subarray(MAGIA715.length + SALT715 + IV715, TESTA715)
@@ -504,7 +504,7 @@ export default function affidabilita715(bot) {
     return m.rispondi({
       document: file,
       mimetype: 'application/octet-stream',
-      fileName: `ossession-backup-${giornoFile()}.ossession-backup`,
+      fileName: `bot-di-cesco-${giornoFile()}.bot-backup`,
       caption: [
         `💾 *Backup cifrato* · ${num(riepilogo.totale)} documenti (${tipi}${riepilogo.tipi.length > 8 ? '…' : ''})`,
         'AES-256-GCM con password (scrypt): senza password non si riapre, e io non la conservo.',
@@ -556,10 +556,10 @@ export default function affidabilita715(bot) {
       ].join('\n'))
     }
     const password = resto
-    if (!password) stop(`💾 Rispondi al documento .ossession-backup scrivendo:\n*${P()}ripristinacifrato password*\nPrima ti mostro il riepilogo e ti chiedo un codice di conferma: non sostituisco niente subito.`)
+    if (!password) stop(`💾 Rispondi al file del backup scrivendo:\n*${P()}ripristinacifrato password*\nPrima ti mostro il riepilogo e ti chiedo un codice di conferma: non sostituisco niente subito.`)
     const media = await m.media()
-    if (!media?.dati) stop(`💾 Non vedo il documento: rispondi al file .ossession-backup con *${P()}ripristinacifrato password*, oppure mandalo con quel comando come didascalia.`)
-    if (media.tipo && media.tipo !== 'documentMessage') stop('💾 Quello non è un documento: serve il file .ossession-backup.')
+    if (!media?.dati) stop(`💾 Non vedo il documento: rispondi al file del backup con *${P()}ripristinacifrato password*, oppure mandalo con quel comando come didascalia.`)
+    if (media.tipo && media.tipo !== 'documentMessage') stop('💾 Quello non è un documento: serve il file del backup.')
     if (media.dati.length > MAX_BACKUP715) stop('💾 File troppo grande, non sembra un backup del bot.')
     let snapshot
     try { snapshot = validaSnapshot715(decifraBackup715(media.dati, password)) }
@@ -587,7 +587,7 @@ export default function affidabilita715(bot) {
       const r = await m.rispondi({
         document: Buffer.from(html, 'utf8'),
         mimetype: 'text/html',
-        fileName: `pannello-ossession-${giornoFile()}.html`,
+        fileName: `pannello-bot-di-cesco-${giornoFile()}.html`,
         caption: '🖥️ Fotografia statica del pannello: gruppi, protezioni, errori e comandi lenti. Niente segreti e niente numeri. Il pannello web vero resta solo su 127.0.0.1:' + (bot.cfg?.porta || 3330) + ', sul dispositivo del bot.',
         riserva: ripiego,
       })

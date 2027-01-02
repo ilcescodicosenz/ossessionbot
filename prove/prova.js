@@ -1458,6 +1458,17 @@ await T('logo: foto profilo da sola, una volta, e la scelta del capo resta', asy
     await bot.emetti('collegato'); await aspetta(30); assert.equal(messe.length, 1); db.elimina('sistema', 'fotobot'); await bot.emetti('collegato'); await aspetta(30); assert.equal(messe.length, 2); assert(avv.some(t => /foto nuova/.test(t))); await bot.emetti('collegato'); await aspetta(30); assert.equal(messe.length, 2); assert(!/Foto messa/.test(await di(12, '.fotobot') || '')); ha(await di(10, '.fotobot occhio', { dm: 1 }), /Foto messa/); const nf = messe.length; assert.notEqual(messe.at(-1)[1], messe[0][1]); await bot.emetti('collegato'); await aspetta(30); assert.equal(messe.length, nf, 'la scelta resta')
   } finally { bot.sock.updateProfilePicture = vera; bot.avvisaOwner = ao; delete bot.attesaLogo }
 })
+await T('nome: il vecchio non esce più da nessuna parte', async () => {
+  const { nomeNuovo: N, apriConfig, BASE } = await import('../src/config.js'), fs = await import('node:fs'), os = await import('node:os'), f = fs.mkdtempSync(os.tmpdir() + '/nm') + '/i.json'
+  for (const n of ['Ossession Bot', 'Bot Ossession', 'BOT OSSESSION 🤖', '𝗢𝗦𝗦𝗘𝗦𝗦𝗜𝗢𝗡 𝗕𝗢𝗧']) { fs.writeFileSync(f, JSON.stringify({ nome: n })); assert.equal(apriConfig(f).cfg.nome, BASE.nome, n) } fs.writeFileSync(f, '{"nome":"Pippo"}'); assert.equal(apriConfig(f).cfg.nome, 'Pippo')
+  for (const x of ['Ossession Bot', 'Bot Ossession', 'bot ossession', 'OSSESSION', 'Ossession', 'OSSESSION BOT']) assert.equal(N(`ciao, sono ${x}!`), 'ciao, sono Bot di Cesco!', x); for (const x of ['in Termux scrivi «ossession guardia»', 'github.com/ilcescodicosenz/ossessionbot/v3', 'che ossessione']) assert.equal(N(x), x)
+  out.length = 0; await bot.manda(G, 'Io sono Bot Ossession'); assert.equal(out.at(-1).text, `Io sono ${bot.cfg.nome}`); await bot.manda(G, { image: Buffer.from('x'), caption: 'OSSESSION BOT' }); assert.equal(out.at(-1).caption, bot.cfg.nome)
+  const S = bot.sock, v = S.updateProfileName, al = bot.attesaLogo, ao = bot.avvisaOwner, avv = []; let giri = 0; bot.attesaLogo = 1; bot.avvisaOwner = async t => { avv.push(t) }; db.elimina('sistema', 'nomebot')
+  try {
+    S.updateProfileName = async () => { if (++giri < 3) throw Error('non pronto') }; await bot.emetti('collegato'); await finche(() => giri >= 3, 2000); await aspetta(20); assert.equal(giri, 3); await bot.emetti('collegato'); await aspetta(20); assert.equal(giri, 3)
+    db.elimina('sistema', 'nomebot'); S.updateProfileName = async () => { throw Error('no') }; await bot.emetti('collegato'); await finche(() => avv.some(t => /nome del profilo/.test(t)), 2000); assert.equal(avv.filter(t => /nome del profilo/.test(t)).length, 1)
+  } finally { S.updateProfileName = v; bot.attesaLogo = al; bot.avvisaOwner = ao; db.elimina('sistema', 'nomebot'); db.elimina('sistema', 'fotobot') }
+})
 await T('ritrovati: segreti, partite, casinò, calendario, richieste, attrezzi', async () => {
   const ca = bot.carta, ps = bot.passoScherzo, ac = bot.attesaCarte, S = bot.sock, vecchi = { i: S.groupGetInviteInfo, p: S.groupParticipantsUpdate, e: bot.entraIn, a: bot.avvisaOwner, sc: bot.scenaScherzo }, tx = () => out.map(o => o.text || o.caption || '').join('\n'), D = async (n, t, e) => { bot.cd.clear(); bot.flood.clear(); return di(n, t, e) }, libera = () => { const g = bot.partite.get(G); if (g) { clearTimeout(g.timer); bot.partite.delete(G) } }; bot.carta = null; bot.passoScherzo = 1; bot.attesaVia = 1; libera(); db.elimina('sistema', 'richiestebot'); const chat = bot.chat(G), mossi = []
   try {

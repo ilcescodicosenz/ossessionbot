@@ -1,3 +1,4 @@
+import { nomeNuovo } from './config.js'
 import { Partite } from './partite.js'
 import { AsyncLocalStorage, AsyncResource } from 'node:async_hooks'
 import { Anteprima } from './anteprima.js'
@@ -207,7 +208,9 @@ export class Bot {
     }, urgente, chat, this.isOwner(chat) || !!(rispondi?.key && !rispondi.key.fromMe && this.isOwner(rispondi.key.participant || rispondi.key.remoteJid)))
   }
   /** una foto che non parte non deve fermare niente: si riprova una volta, poi va almeno il testo. E nessun invio può bloccare la fila */
-  async spedisci(chat, { riserva, svelta, ...cont }, o) { // svelta: quanto aspettare la figura prima di mandare la riserva // riserva: il testo da mandare al posto della figura, se quella non parte
+  async spedisci(chat, { riserva, svelta, ...cont }, o) {
+    riserva = nomeNuovo(riserva, this.cfg.nome); for (const k of ['text', 'caption', 'title', 'footer', 'fileName']) if (typeof cont[k] === 'string') cont[k] = nomeNuovo(cont[k], this.cfg.nome); if (cont.poll?.name) cont.poll = { ...cont.poll, name: nomeNuovo(cont.poll.name, this.cfg.nome) }
+    // svelta: quanto aspettare la figura prima di mandare la riserva // riserva: il testo da mandare al posto della figura, se quella non parte
     const pesante = !!(cont.image || cont.video || cont.sticker || cont.audio || cont.document), prova = (ms, x = cont) => { let t; return Promise.race([this.sock.sendMessage(chat, x, o), new Promise((_, no) => { t = setTimeout(() => no(Object.assign(Error('invio troppo lento'), { lento: true })), ms) })]).finally(() => clearTimeout(t)) }, S = this.saluteMedia ??= { ok: 0, ko: 0, ultimo: '' }, LF = this.attesaInvioFoto ?? svelta ?? 60000
     /* se la linea è caduta proprio mentre partiva, si aspetta che torni e si riprova una volta */
     const caduta = async e => { if (!this.aspettaRete || cont.delete || cont.react) return false; if (!this.giuDa && /connection closed|connection lost|timed out/i.test(e?.message || '') || [408, 428].includes(e?.output?.statusCode)) await new Promise(r => setTimeout(r, this.attesaCaduta ?? 3000)); if (!this.giuDa) return false; await this.aspettaRete(); return true }

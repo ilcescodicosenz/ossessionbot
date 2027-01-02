@@ -6,10 +6,13 @@ export function cambiaProprietari(cfg, lista) {
   const p = [...new Set(lista)], resta = cfg.fondatori.filter(x => p.includes(x)), via = cfg.fondatori.filter(x => !p.includes(x)); if (cfg.fondatori.length && !resta.length) throw Error('Deve restare almeno un fondatore')
   cfg.exFondatori = [...new Set([...(cfg.exFondatori || []), ...via])].filter(x => !p.includes(x)); cfg.fondatori = resta; cfg.proprietari = [...resta, ...p.filter(x => !resta.includes(x))]
 }
+const VECCHIO = /ossession/i
+/** il nome di prima non esce più: né dai testi salvati, né dall'IA che lo ripesca. Il comando di Termux (tutto minuscolo) resta */
+export const nomeNuovo = (t, nome = BASE.nome) => typeof t === 'string' && /ossession/i.test(t) ? t.replace(/\bbot[ -]ossession\b|\b(?:Ossession|OSSESSION)(?:[ -]?(?:bot|Bot|BOT))?\b|\bossession bot\b/gi, x => x === 'ossession' || /^ossessionbot$/.test(x) ? x : nome) : t
 export function apriConfig(file, fond) {
   let c = {}
   if (existsSync(file)) try { c = JSON.parse(readFileSync(file, 'utf8')) } catch { copyFileSync(file, file + '.rotto'); console.log('⚠️ Impostazioni illeggibili: riparto da quelle di base (copia in ' + file + '.rotto)') }
-  if (/^ossession(?: ?bot)?$/i.test(String(c.nome || '').trim())) delete c.nome // il bot ha cambiato nome
+  if (VECCHIO.test(String(c.nome || '').normalize('NFKD'))) delete c.nome // il bot ha cambiato nome: «Ossession Bot», «Bot Ossession», con emoji o scritte strane
   if (c.tiktok === 'pergliamicicesco') delete c.tiktok // era quello sbagliato
   const cfg = { ...structuredClone(BASE), ...c, ia: { ...BASE.ia, ...c.ia }, telegram: { ...BASE.telegram, ...c.telegram } }
   // i numeri del fondatore stanno in un file a parte, che non va mai su GitHub
