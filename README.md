@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.19.4** (branch `v3`).
+Versione attuale: **7.20.2** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -31,6 +31,18 @@ In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.20.2
+
+- **`.spotify` e `.play` più belli:** schede pulite stile Bot di Cesco con copertina Spotify quando disponibile, titolo, artista, durata e link cliccabile. `.spotify` dice chiaro **Spotify letto / verifica pubblica / non letto**, senza link di ricerca YouTube nella scheda iniziale e senza messaggi duplicati prima dell’audio. `.play` resta il comando unico Spotify + YouTube/SoundCloud, con scheda “Brano trovato” e audio intero in arrivo; se l’audio non arriva, avviso breve e link di ricerca solo alla fine.
+
+## Novità 7.20.0
+
+- Il bot guarda foto e sticker e risponde come a un messaggio normale. Si spegne con `.disattiva occhi`.
+
+## Novità 7.20.1
+
+- **Spotify 403, meno dipendenza dai motori:** sul telefono Bing può dare 0 link, DuckDuckGo può rispondere 202 e MusicBrainz 503 per limite di richieste. Ora `.spotify titolo` identifica prima il brano con iTunes/Deezer, poi prova conversioni pubbliche da ID Apple/Deezer e ISRC con pagine song.link, Wikidata, TheAudioDB e Kworb dai brani dell’artista, song.link API se c'è `ODESLI_API_KEY`, MusicBrainz con attesa e riprove sul 503, motori alternativi Mojeek/Brave/Ecosia/Yahoo/Startpage/Marginalia, ricerca pubblica Spotify e solo alla fine Bing/DuckDuckGo. Ogni candidato resta da verificare con oEmbed/embed Spotify. I successi verificati restano in cache persistente per 30 giorni. Diagnostica strade compatta, senza ripetizioni. Se tutto fallisce, la strada affidabile resta app Spotify Developer autorizzata, proprietario Premium/quota e chiavi valide nel pannello Musica.
 
 ## Novità 7.19.4
 
