@@ -289,6 +289,11 @@ Per tornare alla versione di prima: .tornaindietro
 
 SE NON VA
 - Non risponde nel gruppo: controlla che sia admin e scrivi .funzioni
+- Posta del bot: .posta dice chi ha scritto in privato al bot e cosa (ultimi 7
+  giorni, solo sul telefono del bot). .rispondi 1 testo manda la risposta a
+  nome tuo: chi riceve legge il tuo nome.
+- Abbreviazioni: il bot capisce sts, cmq, nn... e impara le vostre. Elenco e
+  correzioni: .gergo
 - Foto e sticker: il bot li guarda se rispondi a lui o scrivi bot nella
   didascalia. Si spegne con .disattiva occhi. Mai le foto da vedere una volta,
   mai nei gruppi in modalita' ragazzi. Le foto vanno a Google o Groq.

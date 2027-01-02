@@ -22,6 +22,8 @@ export default bot => {
   /** chiede a WhatsApp l'elenco vero, così sa cosa è già archiviato anche dal telefono */
   const leggi = async () => { const k = bot.sock?.authState?.keys; if (!k?.set || !bot.sock.resyncAppState) return false; S().letto = Date.now(); bot.db.tocca('sistema', 'archivio'); await k.set({ 'app-state-sync-version': { regular_low: null } }); await bot.sock.resyncAppState(['regular_low'], false); await attendi(bot.attesaArchivio[0]); return true }
   const una = async (d, si) => { d.ta = Date.now(); await bot.sock.chatModify({ archive: si, lastMessages: { lastMessageTimestamp: Math.max(d.t || 0, Math.floor(Date.now() / 1000)), messages: d.k ? [{ key: d.k, timestamp: d.t }] : [] } }, d.j); d.a = si; bot.db.tocca('posta', bot.id(d.j)) }
+  /* chi c'è dentro: di una chat privata l'ultimo messaggio, di un gruppo solo nome e quanti sono */
+  const riga = d => { const g = bot.gruppi.get(d.j); if (g) return `👥 *${taglia(nome(d), 40)}*, ${bot.membri(d.j).length} persone${bot.ioAdmin(d.j) ? ', sono admin' : ''}`; if (d.j.endsWith('@g.us')) return `👥 *${nome(d)}*`; const u = bot.db.leggi('utente', bot.id(d.j))?.nome, n = bot.numero(d.j), x = bot.ultimaLettera?.(d.j); return `👤 *${taglia(u || 'Senza nome', 30)}*${n ? ` +${n}` : ''}${x ? `\n     ${x}` : ''}` }
   let occupato = false
   /** una chat sola, quando lo chiede il proprietario */
   bot.archiviaChat = async j => { const d = segna(j, {}); if (!d) throw Error('chat non valida'); await una(d, true) }
@@ -38,7 +40,7 @@ export default bot => {
       if (a === 'stato') return await m.rispondi(`${stato(l)}\n\nDa solo: *${bot.cfg.archivia === false ? 'no' : 'sì'}*${nota}`)
       const via = a === 'togli', da = l.filter(([, d]) => via ? d.a : !d.a); if (via) { bot.cfg.archivia = false; bot.salvaCfg() } if (!da.length) return await m.rispondi((via ? '📥 Non c’è niente da tirare fuori.' : `🗄️ Sono già tutte archiviate: *${l.length}*.`) + nota)
       if (da.length > 12) await m.rispondi(`🗄️ Ne ho *${da.length}* da ${via ? 'tirare fuori' : 'archiviare'}. Vado piano per non insospettire WhatsApp, ci metto circa ${Math.ceil(da.length * 2.5 / 60)} min.`)
-      const r = await giro(da, !via); return await m.rispondi(`${via ? `📥 Tirate fuori: *${r.ok}*. Da adesso non archivio più da solo.` : `🗄️ Archiviate adesso: *${r.ok}*\nErano già archiviate: *${l.length - da.length}*`}${r.ok < da.length ? `\n⚠️ Non riuscite: *${da.length - r.ok}*. ${perche(r.ko)}` : ''}${nota}`)
+      const r = await giro(da, !via); return await m.rispondi(`${via ? `📥 Tirate fuori: *${r.ok}*. Da adesso non archivio più da solo.` : `🗄️ Archiviate adesso: *${r.ok}*\n${da.filter(([, d]) => d.a).slice(0, 15).map(([, d]) => riga(d)).join('\n')}${r.ok > 15 ? `\n…e altre ${r.ok - 15}` : ''}\n\nErano già archiviate: *${l.length - da.length}*\n\n💌 Chi ha scritto e cosa: *${P()}posta*\n✍️ Per rispondere: *${P()}rispondi 1* e il testo`}${r.ok < da.length ? `\n⚠️ Non riuscite: *${da.length - r.ok}*. ${perche(r.ko)}` : ''}${nota}`)
     } finally { occupato = false; bot.db.salva() }
   })
 

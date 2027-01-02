@@ -181,7 +181,7 @@ export class Bot {
     if (!m.testo.startsWith(this.cfg.prefisso) && a.ciao !== g) { a.ciao = g; await m.rispondi(`👋 Sono *${this.cfg.nome}*, un bot. Qui rispondo ai comandi: parti da *${this.cfg.prefisso}menu*.`); return false }
     return true
   }
-  muto(chat) { return !this.cfg.privatoAltri && !this.apertoOra(chat) && /@(s\.whatsapp\.net|lid|c\.us)$/.test(chat) && !this.isOwner(chat) && !this.isIo(chat) }
+  muto(chat) { return !this.cfg.privatoAltri && !this.capoScrive?.has(chat) && !this.apertoOra(chat) && /@(s\.whatsapp\.net|lid|c\.us)$/.test(chat) && !this.isOwner(chat) && !this.isIo(chat) }
   spentoOra(c) { return !this.cfg.privatoAltri && !!(c.privato || ['spia', 'uno', 'tabu', 'lasciabuio', 'segnalabuio'].includes(c.nome)) }
   async manda(chat, cont, { rispondi, urgente, menziona = [], bacheca, auto } = {}) {
     if (this.muto(chat)) throw Object.assign(new ErroreUtente('🤫 In privato non scrivo a nessuno.'), { muto: true })
