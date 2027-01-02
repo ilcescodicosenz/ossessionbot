@@ -1,4 +1,4 @@
-BOT DI CESCO 7.19.3
+BOT DI CESCO 7.19.4
 
 ACCENDERLO (Windows)
 1. Estrai tutto lo zip in una cartella (tasto destro, "Estrai tutto").
@@ -34,6 +34,18 @@ messaggi del gruppo. Se sul computer c'è Ollama, può usare anche quello.
 Il bot parla come uno del gruppo: italiano semplice e risposte brevi quando
 basta. Se gli chiedi se è una persona, ti dice che è un bot con l'IA.
 Le chiavi si mandano solo in privato, mai nel gruppo.
+
+NOVITA' 7.19.4
+- Spotify 403, catena pubblica forte: se l'API Spotify rifiuta
+  token o ricerca, .spotify titolo prova Bing, DuckDuckGo,
+  iTunes, Deezer, MusicBrainz e ISRC per trovare il link
+  Spotify giusto. Ogni link viene verificato con oEmbed o
+  pagina embed pubblica Spotify, controllando titolo, artista
+  e durata per scartare omonimi e versioni sbagliate. Se
+  verifica dice Spotify letto (verifica pubblica); se fallisce
+  tutto elenca le strade provate e cosa deve controllare il
+  proprietario. .play resta con fallback e audio intero;
+  .spotify non usa YouTube al posto di Spotify.
 
 NOVITA' 7.19.3
 - Correzione Spotify 403: .spotify distingue token, ricerca e

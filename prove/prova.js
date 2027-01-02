@@ -156,13 +156,118 @@ await T('musica: play senza anteprima automatica', async () => {
       try {
         ha(await di(12, '.spotify Celentano Azzurro'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/abc123/)
         assert(ricerche403 >= 1)
-        // Fallback pubblico senza candidati: resta errore search 403 con istruzioni proprietario.
+        // Bing vuoto: iTunes identifica il brano, DuckDuckGo trova il link Spotify
+        // nella ricerca per identità e oEmbed lo verifica (titolo con artista dentro).
+        globalThis.fetch = async u => {
+          u = String(u); const dec = decodeURIComponent(u).toLowerCase()
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search')) return new Response('<rss><channel></channel></rss>')
+          if (u.includes('duckduckgo.com')) return dec.includes('swedish house mafia')
+            ? new Response('<a href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fopen.spotify.com%2Ftrack%2Fmoth123">Moth To A Flame Swedish House Mafia The Weeknd Spotify</a>')
+            : new Response('<html></html>')
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [{ trackName: 'Moth To A Flame', artistName: 'Swedish House Mafia & The Weeknd', trackTimeMillis: 234000, trackViewUrl: 'https://music.apple.com/it/song/moth/1' }] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [] })
+          if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
+          if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Moth To A Flame (with The Weeknd)', author_name: 'Swedish House Mafia' })
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify the weekend moth to a flame'), /✅ \*Spotify letto \(verifica pubblica\):\* Moth To A Flame \(with The Weeknd\) — Swedish House Mafia · ⏱️ 3:54[\s\S]*open\.spotify\.com\/track\/moth123/)
+        // Deezer identifica, Bing per identità trova il link, oEmbed senza author_name.
+        globalThis.fetch = async u => {
+          u = String(u); const dec = decodeURIComponent(u).toLowerCase()
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search')) return dec.includes('"azzurro" "celentano"')
+            ? new Response('<rss><channel><item><title>Azzurro Celentano Spotify</title><link>https://open.spotify.com/track/deezer123</link><description>Azzurro Celentano</description></item></channel></rss>')
+            : new Response('<rss><channel></channel></rss>')
+          if (u.includes('duckduckgo.com')) return new Response('<html></html>')
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [{ title: 'Azzurro', artist: { name: 'Celentano' }, duration: 220, link: 'https://www.deezer.com/track/1' }] })
+          if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
+          if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro - song and lyrics by Celentano' })
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify deezer azzurro celentano'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/deezer123/)
+        // iTunes identifica, song.link con chiave env converte in Spotify, oEmbed verifica.
+        process.env.ODESLI_API_KEY = 'chiave-prova'
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search') || u.includes('duckduckgo.com')) return new Response('<rss><channel></channel></rss>')
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [{ trackName: 'Azzurro', artistName: 'Celentano', trackTimeMillis: 220000, trackViewUrl: 'https://music.apple.com/it/song/azzurro/1' }] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [] })
+          if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
+          if (u.includes('api.song.link')) return Response.json({ linksByPlatform: { spotify: { url: 'https://open.spotify.com/track/songlink123' } } })
+          if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro', author_name: 'Celentano' })
+          return fetchPrima(u)
+        }
+        try { ha(await di(12, '.spotify celentano azzurro songlink'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/songlink123/) } finally { delete process.env.ODESLI_API_KEY }
+        // Deezer dà ISRC, MusicBrainz per ISRC dà il link Spotify nelle relazioni.
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search') || u.includes('duckduckgo.com')) return new Response('<rss><channel></channel></rss>')
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [{ trackName: 'Moth To A Flame', artistName: 'Swedish House Mafia & The Weeknd', trackTimeMillis: 234000, trackViewUrl: 'https://music.apple.com/it/song/moth/1' }] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [{ title: 'Moth To A Flame', artist: { name: 'Swedish House Mafia' }, duration: 234, link: 'https://www.deezer.com/track/1713175757', isrc: 'USUG12105524' }] })
+          if (u.includes('musicbrainz.org/ws/2/isrc/')) return Response.json({ recordings: [{ title: 'Moth To A Flame', length: 234000, 'artist-credit': [{ name: 'Swedish House Mafia' }, { name: 'The Weeknd' }], relations: [{ url: { resource: 'https://open.spotify.com/track/isrc123' } }] }] })
+          if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
+          if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Moth To A Flame (with The Weeknd)', author_name: 'Swedish House Mafia' })
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify swedish house mafia moth to a flame'), /✅ \*Spotify letto \(verifica pubblica\):\* Moth To A Flame \(with The Weeknd\) — Swedish House Mafia · ⏱️ 3:54[\s\S]*open\.spotify\.com\/track\/isrc123/)
+        // Falso positivo: stesso titolo, artista diverso da quello chiesto.
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search')) return new Response('<rss><channel><item><title>Azzurro Altro Artista Spotify</title><link>https://open.spotify.com/track/falso123</link><description>Azzurro Altro Artista</description></item></channel></rss>')
+          if (u.includes('duckduckgo.com')) return new Response('<html></html>')
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [] })
+          if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
+          if (u.includes('open.spotify.com/oembed')) return Response.json({ title: 'Azzurro', author_name: 'Altro Artista' })
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify celentano azzurro falso'), /❌ \*Spotify non letto:\* ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate: API Spotify HTTP 403; Bing[\s\S]*verifica Spotify oEmbed\/embed/)
+        // oEmbed giù: la pagina embed pubblica Spotify verifica comunque.
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('accounts.spotify.com')) return Response.json({ access_token: 'prova', expires_in: 3600 })
+          if (u.includes('api.spotify.com/v1/search')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search')) return new Response('<rss><channel><item><title>Azzurro Celentano Spotify</title><link>https://open.spotify.com/track/embed123</link><description>Azzurro Celentano</description></item></channel></rss>')
+          if (u.includes('open.spotify.com/oembed')) return new Response('', { status: 404 })
+          if (u.includes('open.spotify.com/embed/track/')) return new Response('<meta property="og:title" content="Azzurro"><meta property="og:description" content="Celentano · Azzurro · Song · 1968">')
+          return fetchPrima(u)
+        }
+        ha(await di(12, '.spotify azzurro celentano embed'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano[\s\S]*open\.spotify\.com\/track\/embed123/)
+        // Tutte le strade pubbliche vuote: errore con strade provate e prossima azione.
         const fetch403 = globalThis.fetch
-        globalThis.fetch = async u => String(u).includes('bing.com/search') ? new Response('<rss><channel></channel></rss>') : fetch403(u)
-        ha(await di(10, '.spotify Celentano Azzurro'), /❌ \*Spotify non letto:\* ricerca Spotify rifiutata, HTTP 403[\s\S]*Spotify Developer Dashboard[\s\S]*Premium[\s\S]*quota/)
-        // Token 403 distinto da search 403.
-        bot.cfg.spotify = { clientId: 'prova2', clientSecret: 'prova2' }; globalThis.fetch = async u => String(u).includes('accounts.spotify.com') ? new Response('', { status: 403 }) : fetch403(u)
-        ha(await di(10, '.spotify Celentano Azzurro'), /❌ \*Spotify non letto:\* token Spotify rifiutato, HTTP 403[\s\S]*credenziali o app Spotify/)
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('bing.com/search') || u.includes('duckduckgo.com')) return new Response('<rss><channel></channel></rss>')
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [] })
+          if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
+          return fetch403(u)
+        }
+        ha(await di(10, '.spotify azzurro celentano'), /❌ \*Spotify non letto:\* ricerca Spotify rifiutata, HTTP 403[\s\S]*Strade provate: API Spotify HTTP 403; Bing[\s\S]*DuckDuckGo[\s\S]*iTunes[\s\S]*Deezer[\s\S]*MusicBrainz[\s\S]*Spotify Developer Dashboard[\s\S]*Premium[\s\S]*quota/)
+        // Token 403: la catena pubblica verifica lo stesso; senza strade resta distinto.
+        bot.cfg.spotify = { clientId: 'prova2', clientSecret: 'prova2' }
+        globalThis.fetch = async u => String(u).includes('accounts.spotify.com') ? new Response('', { status: 403 }) : fetch403(u)
+        ha(await di(10, '.spotify celentano azzurro song'), /✅ \*Spotify letto \(verifica pubblica\):\* Azzurro — Celentano/)
+        globalThis.fetch = async u => {
+          u = String(u)
+          if (u.includes('accounts.spotify.com')) return new Response('', { status: 403 })
+          if (u.includes('bing.com/search') || u.includes('duckduckgo.com')) return new Response('<rss><channel></channel></rss>')
+          if (u.includes('itunes.apple.com/search')) return Response.json({ results: [] })
+          if (u.includes('api.deezer.com')) return Response.json({ data: [] })
+          if (u.includes('musicbrainz.org')) return Response.json({ recordings: [] })
+          return fetchPrima(u)
+        }
+        ha(await di(10, '.spotify azzurro celentano token'), /❌ \*Spotify non letto:\* token Spotify rifiutato, HTTP 403: credenziali o app Spotify[\s\S]*Strade provate: API Spotify HTTP 403/)
         // Token in cache rifiutato dalla search: rinnova una volta e riprova.
         let tokenNuovi = 0, searchGiri = 0, primaCache = true
         globalThis.fetch = async u => {

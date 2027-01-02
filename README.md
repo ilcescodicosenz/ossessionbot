@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.19.3** (branch `v3`).
+Versione attuale: **7.19.4** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -31,6 +31,10 @@ In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.19.4
+
+- **Spotify 403, catena pubblica forte:** se l'API Spotify rifiuta token o ricerca con 401/403/429, `.spotify titolo` non si ferma più a una sola ricerca Bing. Prova varianti Bing RSS e Bing HTML, DuckDuckGo, identifica il brano con iTunes, Deezer e MusicBrainz, usa l'ISRC Deezer per cercare in MusicBrainz le relazioni con link Spotify e, se è impostata `ODESLI_API_KEY`, converte link Apple/Deezer con song.link. Ogni link candidato viene verificato con oEmbed o pagina embed pubblica Spotify, con punteggio su titolo, artista e durata per scartare omonimi, remix e live non chiesti. Solo dopo la verifica dice **Spotify letto (verifica pubblica)**. Se tutte le strade falliscono, elenca in semplice le strade provate e la prossima azione del proprietario. Cache pubblica per non ripetere le stesse ricerche. `.play` resta con fallback YouTube/SoundCloud e audio intero; `.spotify` non spaccia YouTube per Spotify.
 
 ## Novità 7.19.3
 
