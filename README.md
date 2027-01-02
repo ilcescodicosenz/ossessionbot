@@ -2,7 +2,7 @@
 
 Bot WhatsApp per gruppi italiani, creato da Cesco: più di mille comandi, protezioni, giochi, IA gratuita facoltativa e un pannello di controllo sul computer.
 
-Versione attuale: **7.19.2** (branch `v3`).
+Versione attuale: **7.19.4** (branch `v3`).
 
 ## Accenderlo (Windows)
 
@@ -31,6 +31,14 @@ In più, come rete di sicurezza, ci sono OVH e Kilo senza chiave: a loro va solo
 Il bot parla come uno del gruppo: italiano semplice, risposte brevi quando basta, battute quando ci stanno. Se gli chiedi se è una persona, ti dice onestamente che è un bot con l'intelligenza artificiale.
 
 Le chiavi si mandano solo in privato, mai nel gruppo. Non pubblicare mai la cartella `dati` né `fondatore.json`: dentro ci sono accesso WhatsApp, impostazioni e chiavi.
+
+## Novità 7.19.4
+
+- **Spotify 403, catena pubblica forte:** se l'API Spotify rifiuta token o ricerca con 401/403/429, `.spotify titolo` non si ferma più a una sola ricerca Bing. Prova varianti Bing RSS e Bing HTML, DuckDuckGo, identifica il brano con iTunes, Deezer e MusicBrainz, usa l'ISRC Deezer per cercare in MusicBrainz le relazioni con link Spotify e, se è impostata `ODESLI_API_KEY`, converte link Apple/Deezer con song.link. Ogni link candidato viene verificato con oEmbed o pagina embed pubblica Spotify, con punteggio su titolo, artista e durata per scartare omonimi, remix e live non chiesti. Solo dopo la verifica dice **Spotify letto (verifica pubblica)**. Se tutte le strade falliscono, elenca in semplice le strade provate e la prossima azione del proprietario. Cache pubblica per non ripetere le stesse ricerche. `.play` resta con fallback YouTube/SoundCloud e audio intero; `.spotify` non spaccia YouTube per Spotify.
+
+## Novità 7.19.3
+
+- **Correzione Spotify 403:** `.spotify` distingue token, ricerca e link oEmbed negli errori 401/403/429, rinnova una volta il token in cache se Spotify lo rifiuta e cerca con `market=IT`. Se la ricerca API risponde 401/403, prova una lettura pubblica di riserva: trova un link Spotify pubblico e lo verifica con oEmbed prima di dire **Spotify letto (verifica pubblica)**. Se non verifica, resta **Spotify non letto** e spiega al proprietario di controllare app Spotify Developer, Premium/quota e chiavi. Nel pannello **Musica** si possono salvare Client ID e Client Secret Spotify nuovi, mascherati e solo sul computer. `.play` continua con fallback YouTube/SoundCloud; `.spotify` non usa YouTube al posto di Spotify.
 
 ## Novità 7.19.2
 
@@ -143,7 +151,7 @@ Controlla ogni notte questo ramo: qualsiasi modifica al codice viene provata e i
 
 - Il bot parla solo italiano: niente dialetto nelle frasi, nei giochi e nelle istruzioni per l'IA (deciso dal proprietario).
 - `src/moduli/`: i comandi. `src/core.js`: il motore. `src/wa.js`: il collegamento a WhatsApp. `src/ai.js`: le IA gratuite e il carattere. `src/moduli/protezioni.js`: le protezioni dei gruppi.
-- Musica: `.play artista titolo` oppure `.play link Spotify` è il comando unico: cerca il brano anche su Spotify, manda la card con link Spotify e YouTube e invia l'audio intero quando una fonte (YouTube, SoundCloud, archivio libero o API) lo restituisce. Spotify riconosce brano, artista e durata; l'audio intero non arriva da Spotify, che non lo fornisce via API. `.spotify` è distinto: dice se Spotify legge o no, con artista/durata/link; `.sp` e `.playsp` sono alias di `.spotify`. `.play`, `.canzone`, `.spotify`, `.sp` e `.playsp` funzionano anche in chat privata per tutti, con pausa anti-spam. `.play` non invia anteprime da 30 secondi: controlla la durata attesa di Spotify/YouTube e quella dell'audio trovato, scarta gli audio troppo corti e prova la fonte successiva; se nessuna fonte dà l'audio intero, lo dice e lascia i link Spotify/YouTube. `.playlibera artista titolo` invia il brano intero solo se trova un MP3 con licenza Creative Commons BY, BY-SA o CC0. `.anteprima artista titolo` invia l'estratto breve ufficiale solo su richiesta. In gruppo: `.richiedibrano`, `.coda`, `.prossimabrano`, `.branoattuale`, `.votabrano 1-5`. Le conversioni audio non tagliano il contenuto in base alla durata; restano i limiti pratici di dimensione e invio di WhatsApp.
+- Musica: `.play artista titolo` oppure `.play link Spotify` è il comando unico: cerca il brano anche su Spotify, manda la card con link Spotify e YouTube e invia l'audio intero quando una fonte (YouTube, SoundCloud, archivio libero o API) lo restituisce. Spotify riconosce brano, artista e durata; l'audio intero non arriva da Spotify, che non lo fornisce via API. `.spotify` è distinto: dice se Spotify legge o no, con artista/durata/link; se l’API Spotify risponde 401/403 prova la verifica pubblica via oEmbed e, se non basta, spiega token/ricerca e controllo app/chiavi nel pannello; `.sp` e `.playsp` sono alias di `.spotify`. `.play`, `.canzone`, `.spotify`, `.sp` e `.playsp` funzionano anche in chat privata per tutti, con pausa anti-spam. `.play` non invia anteprime da 30 secondi: controlla la durata attesa di Spotify/YouTube e quella dell'audio trovato, scarta gli audio troppo corti e prova la fonte successiva; se nessuna fonte dà l'audio intero, lo dice e lascia i link Spotify/YouTube. `.playlibera artista titolo` invia il brano intero solo se trova un MP3 con licenza Creative Commons BY, BY-SA o CC0. `.anteprima artista titolo` invia l'estratto breve ufficiale solo su richiesta. In gruppo: `.richiedibrano`, `.coda`, `.prossimabrano`, `.branoattuale`, `.votabrano 1-5`. Le conversioni audio non tagliano il contenuto in base alla durata; restano i limiti pratici di dimensione e invio di WhatsApp.
 - Canzoni tue: pannello, scheda **Musica**. Arrivano intere con `.play`.
 - Prove: `npm test`
 - Dopo ogni modifica pronta da pubblicare: aggiorna la versione in `package.json`, poi `node prove/versione.js 7.19.2 "cosa cambia"` e carica anche `versione.json`.
