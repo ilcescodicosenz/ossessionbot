@@ -11,6 +11,12 @@ export default bot => {
   bot.chatViste = l => { for (const c of l || []) { if (!c?.id) continue; const x = {}; if (typeof c.archived === 'boolean') x.a = c.archived; segna(c.id, x) } }
   /** l'ultimo messaggio di ogni chat: WhatsApp lo vuole insieme alla richiesta */
   bot.chatScritta = raw => { const k = raw?.key; if (!k?.remoteJid || !k.id) return; const d = segna(k.remoteJid, { k: { remoteJid: k.remoteJid, id: k.id, fromMe: !!k.fromMe, ...(k.participant ? { participant: bot.norma(k.participant) } : {}) }, t: Number(raw.messageTimestamp) || Math.floor(Date.now() / 1000) }); /* con questa opzione del telefono, un messaggio nuovo tira fuori la chat */ if (d && bot.sock?.authState?.creds?.accountSettings?.unarchiveChats) d.a = false }
+  /* il bot è passato su un altro numero: quello che era archiviato sul vecchio non vale più. Si riparte da zero, tenendo solo le chat in cui si è scritto adesso */
+  const stessoNumero = () => {
+    const n = String(bot.sock?.user?.id || bot.stato.io || '').split(/[:@]/)[0]; if (!n || S().io === n) return true
+    const poco = Date.now() / 1000 - 7200; for (const [k, d] of bot.db.tutti('posta')) if ((d.t || 0) > poco) { d.a = false; d.ta = 0; bot.db.tocca('posta', k) } else bot.db.elimina('posta', k)
+    Object.assign(S(), { io: n, letto: 0, ko: 0 }); bot.db.tocca('sistema', 'archivio'); bot.log('archivio', 'Numero nuovo: ricontrollo tutte le chat'); return false
+  }
   const tutte = () => { for (const [id, g] of bot.gruppi) if (!g.isCommunity) segna(id, {}); return bot.db.tutti('posta').filter(([, d]) => d.j && valida(d.j) && (!d.j.endsWith('@g.us') || bot.gruppi.has(d.j) || d.a !== undefined || d.k)) }
   const nome = d => { const g = bot.gruppi.get(d.j)?.subject; if (g) return g.normalize('NFKC'); if (d.j.endsWith('@g.us')) return 'un vecchio gruppo'; const u = bot.db.leggi('utente', bot.id(d.j))?.nome, n = bot.numero(d.j); return u || (n ? '+' + n : 'una chat privata') }
   /** chiede a WhatsApp l'elenco vero, così sa cosa è già archiviato anche dal telefono */
@@ -28,7 +34,7 @@ export default bot => {
     if (a && !['stato', 'togli', 'tutto', 'tutte'].includes(a)) stop(`Così:\n*${P()}archivia* · archivia tutto adesso\n*${P()}archivia stato* · cosa è già archiviato\n*${P()}archivia togli* · le rimette fuori\n*${P()}archivia on* / *off* · da solo sì o no`)
     if (occupato) stop('⏳ Lo sto già facendo, finisco e ti dico.'); if (!bot.sock?.chatModify) stop('📵 Non sono collegato a WhatsApp.'); occupato = true
     try {
-      let letto = false; try { letto = await leggi() } catch (e) { bot.log('errore', 'elenco archiviate: ' + e.message) } const l = tutte(), nota = letto ? '' : '\n\n⚠️ WhatsApp non mi ha dato l’elenco completo: vedo i gruppi e le chat in cui ho visto messaggi.'
+      stessoNumero(); let letto = false; try { letto = await leggi() } catch (e) { bot.log('errore', 'elenco archiviate: ' + e.message) } const l = tutte(), nota = letto ? '' : '\n\n⚠️ WhatsApp non mi ha dato l’elenco completo: vedo i gruppi e le chat in cui ho visto messaggi.'
       if (a === 'stato') return await m.rispondi(`${stato(l)}\n\nDa solo: *${bot.cfg.archivia === false ? 'no' : 'sì'}*${nota}`)
       const via = a === 'togli', da = l.filter(([, d]) => via ? d.a : !d.a); if (via) { bot.cfg.archivia = false; bot.salvaCfg() } if (!da.length) return await m.rispondi((via ? '📥 Non c’è niente da tirare fuori.' : `🗄️ Sono già tutte archiviate: *${l.length}*.`) + nota)
       if (da.length > 12) await m.rispondi(`🗄️ Ne ho *${da.length}* da ${via ? 'tirare fuori' : 'archiviare'}. Vado piano per non insospettire WhatsApp, ci metto circa ${Math.ceil(da.length * 2.5 / 60)} min.`)
@@ -38,9 +44,11 @@ export default bot => {
 
   /* da solo: la prima volta legge l'elenco, poi archivia le chat nuove, poche per volta */
   let prima = 0; bot.archiviaDaSolo = async () => {
-    if (bot.cfg.archivia === false || occupato || bot.stato.fase !== 'acceso' || !bot.sock?.chatModify) return; if (!prima) { prima = Date.now(); return } if ((S().ko || 0) > Date.now()) return; occupato = true
+    if (bot.cfg.archivia === false || occupato || bot.stato.fase !== 'acceso' || !bot.sock?.chatModify) return; if (!prima) { prima = Date.now(); return } stessoNumero(); if ((S().ko || 0) > Date.now()) return; occupato = true
     try { if (Date.now() - (S().letto || 0) > 24 * 36e5) await leggi().catch(e => bot.log('errore', 'elenco archiviate: ' + e.message)); const l = tutte().filter(([, d]) => !d.a && Date.now() - (d.ta || 0) > MEZZORA).slice(0, 5); if (!l.length) return; const r = await giro(l, true); if (r.ok) bot.log('archivio', `Archiviate da solo: ${r.ok}`); if (r.ko) { S().ko = Date.now() + 2 * MEZZORA; bot.db.tocca('sistema', 'archivio') } } finally { occupato = false }
   }
   /* parte in sottofondo: non deve far aspettare gli altri lavori del minuto */
+  /* numero cambiato: si presenta al proprietario, così la chat privata esiste e si vede subito se i messaggi gli arrivano */
+  bot.ogniMinuto(() => { if (bot.stato.fase !== 'acceso' || !bot.pronto2 || stessoNumero()) return; const dove = [...bot.gruppi].filter(([c, g]) => !g.isCommunity && !bot.bacheca?.(c)), no = dove.filter(([c]) => !bot.ioAdmin(c)).length; return bot.avvisaOwner(`👋 *Sono ${bot.cfg.nome}* e adesso ti scrivo da questo numero: salvalo.\n\n👥 Gruppi: *${dove.length}*${no ? `, in *${no}* non sono admin` : ''}\n🤫 Le risposte dei giochi arrivano qui. Per controllare: *${P()}risposte stato*\n🗄️ Le chat le archivio da solo, poche per volta.`) })
   bot.ogniMinuto(() => { bot.archiviaDaSolo().catch(e => bot.guasto('archivio', e)) })
 }
